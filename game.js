@@ -786,17 +786,23 @@ if (params.has('shot')) {
     if (kind === 'story') { const card = $('storycard'); card.classList.remove('hide'); const m = NightHuntV20.STORY[0]; card.innerHTML = `<h2>${m.title}</h2><p><b>${m.who}</b>: ${m.line}</p><p>${m.goal}</p>`; }
     if (kind === 'clothes' && locker) locker.open('clothing');
     if (kind === 'arcade') { $('minicard').classList.remove('hide'); startMini('snake', $('minibody'), () => {}); }
-    const focus = kind === 'monster' ? { x: map.w / 2, y: map.h / 2 } : kind === 'jet' || kind === 'heli' ? { x: kind === 'jet' ? 1500 : 1680, y: 1180 } : { x: (map.pens && map.pens[0] ? map.pens[0].x + 80 : map.w / 2), y: (map.pens && map.pens[0] ? map.pens[0].y + 80 : map.h / 2) };
+    if (kind === 'soccer') { const boom = document.createElement('div'); boom.id = 'goalboom'; boom.textContent = 'GOAL'; boom.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:900 84px Impact,sans-serif;color:#ffe08a;text-shadow:0 0 28px #ff6a1a,0 0 80px #ffd27a;pointer-events:none;z-index:12;background:radial-gradient(circle,rgba(255,180,60,.35),transparent 55%)'; document.body.appendChild(boom); }
+    const focus = kind === 'monster' ? { x: map.w / 2, y: map.h / 2 } : kind === 'jet' || kind === 'heli' ? { x: kind === 'jet' ? 1500 : 1680, y: 1180 } : kind === 'story' ? { x: 480, y: 760 } : kind === 'arena' || kind === 'pick' || kind === 'vote' || kind === 'wheel' ? { x: 390, y: 390 } : { x: map.w / 2, y: map.h / 2 };
     const mt = kind === 'monster' ? 'grinmaw' : null;
     const ps = [
       { id: 1, n: 'Alex', c: '#3498db', x: focus.x, y: focus.y, a: 0.4, role: mt ? 'monster' : (kind === 'jet' || kind === 'heli' || kind === 'clothes' ? 'lobby' : 'survivor'), mt, al: 1, es: 0, st: {}, lk: kind === 'clothes' ? '2,1,0,,,none,none,harbor' : '2,1,0' },
-      { id: 2, n: 'Blair', c: '#e74c3c', x: focus.x + 40, y: focus.y + 20, a: 1, role: 'monster', mt: 'blankform', al: 1, es: 0, st: {}, lk: '1,2,1' },
-      { id: 3, n: 'Casey', c: '#2ecc71', x: focus.x - 30, y: focus.y + 36, a: 2, role: 'monster', mt: 'mothwing', al: 1, es: 0, st: {}, lk: '3,1,0' },
+      { id: 2, n: 'Blair', c: '#e74c3c', x: focus.x + 50, y: focus.y + 10, a: 1, role: 'monster', mt: 'blankform', al: 1, es: 0, st: {}, lk: '1,2,1' },
+      { id: 3, n: 'Casey', c: '#2ecc71', x: focus.x - 40, y: focus.y + 30, a: 2, role: 'monster', mt: 'mothwing', al: 1, es: 0, st: {}, lk: '3,1,0' },
+      { id: 4, n: 'Drew', c: '#f1c40f', x: focus.x + 10, y: focus.y - 40, a: 3, role: 'monster', mt: 'sawdrone', al: 1, es: 0, st: {}, lk: '4,0,2' },
     ];
-    const disp = { 1: { dx: focus.x, dy: focus.y, alt: 0 }, 2: { dx: focus.x + 40, dy: focus.y + 20, alt: 0 }, 3: { dx: focus.x - 30, dy: focus.y + 36, alt: 0 } };
+    const disp = { 1: { dx: focus.x, dy: focus.y, alt: 0 }, 2: { dx: focus.x + 50, dy: focus.y + 10, alt: 0 }, 3: { dx: focus.x - 40, dy: focus.y + 30, alt: 0 }, 4: { dx: focus.x + 10, dy: focus.y - 40, alt: 0 } };
     const camS = kind === 'jet' || kind === 'heli'
-      ? { free: { x: focus.x * 0.05 + 4, y: 2.2, z: focus.y * 0.05 + 6, lx: focus.x * 0.05, ly: 1.1, lz: focus.y * 0.05 } }
-      : { free: { x: focus.x * 0.05 + 10, y: 7, z: focus.y * 0.05 + 12, lx: focus.x * 0.05, ly: 2, lz: focus.y * 0.05 } };
+      ? { free: { x: focus.x * 0.05 + 7.5, y: 3.2, z: focus.y * 0.05 + 8.5, lx: focus.x * 0.05, ly: 1.4, lz: focus.y * 0.05 } }
+      : kind === 'monster'
+        ? { free: { x: focus.x * 0.05 + 4.2, y: 2.4, z: focus.y * 0.05 + 5.4, lx: focus.x * 0.05, ly: 1.2, lz: focus.y * 0.05 } }
+        : kind === 'arena'
+          ? { free: { x: 28, y: 9, z: 28, lx: 18, ly: 3.2, lz: 18 } }
+          : { free: { x: focus.x * 0.05 + 10, y: 7, z: focus.y * 0.05 + 12, lx: focus.x * 0.05, ly: 2, lz: focus.y * 0.05 } };
     const CODE = NightHuntCore.VEH_CODE;
     const bt = map.vehicles ? map.vehicles.map(v => [v.id, v.x, v.y, v.a, CODE[v.kind] || 3, 0, 80, 120, 0]) : null;
     const snapS = { state: kind === 'jet' || kind === 'heli' || kind === 'clothes' ? 'lobby' : 'playing', ps, boarded: [], bt, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 90, soccer: map.soccer };
@@ -807,11 +813,11 @@ if (params.has('shot')) {
     shotHold = true; document.body.classList.add('ingame'); $('hud').classList.add('hide'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
     const map = NightHuntCore.genMap('Fester Street'); world.setMap(map);
     const home = (map.bld || []).find(b => b.type === 'house') || { x: 400, y: 400, w: 360, h: 300 };
-    const ps = [{ id: 1, n: 'Alex', c: '#3498db', x: home.x + home.w / 2, y: home.y - 80, a: Math.PI / 2, role: 'survivor', al: 1, es: 0, st: {}, lk: '2,1,0' }];
+    const ps = [{ id: 1, n: 'Alex', c: '#3498db', x: home.x + home.w / 2, y: home.y - 140, a: Math.PI / 2, role: 'survivor', al: 1, es: 0, st: {}, lk: '2,1,0' }];
     const disp = { 1: { dx: ps[0].x, dy: ps[0].y, alt: 0 } };
-    const camS = { free: { x: (home.x + home.w / 2) * 0.05 + 8, y: 4.6, z: (home.y - 40) * 0.05, lx: (home.x + home.w / 2) * 0.05, ly: 2.4, lz: (home.y + home.h / 2) * 0.05 } };
+    const camS = { free: { x: (home.x + home.w / 2) * 0.05 + 11, y: 5.4, z: (home.y - 180) * 0.05, lx: (home.x + home.w / 2) * 0.05, ly: 2.6, lz: (home.y + home.h / 2) * 0.05 } };
     const snapS = { state: 'playing', ps, boarded: [], me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 120 };
-    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: true, hideSelf: true, aim: 0, cam: camS }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: true, hideSelf: true, aim: 0, cam: camS, day: true }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   else if (kind === 'mall') {

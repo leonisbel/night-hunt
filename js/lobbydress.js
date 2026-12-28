@@ -55,7 +55,7 @@ function letterMat(text, w = 1024, h = 256, size = 118) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({ map: t, emissive: '#fff1cc', emissiveMap: t, emissiveIntensity: 1.8, roughness: 0.35, metalness: 0.08, side: THREE.DoubleSide });
 }
-function buildMallFacade(group, anim, map, mall, tier, focus) {
+function buildMallFacade(group, anim, map, mall, tier, focus, doorSnap) {
   const low = tier === 'low';
   const white = new THREE.MeshStandardMaterial({ color: '#f4f5f3', roughness: 0.34, metalness: 0.04 });
   const seam = new THREE.MeshStandardMaterial({ color: '#c8cdc8', roughness: 0.55, metalness: 0.08 });
@@ -162,7 +162,7 @@ function buildMallFacade(group, anim, map, mall, tier, focus) {
   }
   anim.push(() => {
     for (const d of doors) {
-      const synced = doorSnap.doors && doorSnap.doors[d.id];
+      const synced = doorSnap && doorSnap.doors && doorSnap.doors[d.id];
       const near = focus.on && Math.hypot(focus.x - d.ex, focus.y - d.ey) < d.reach;
       const target = (synced || near) ? d.open : d.shut;
       if (d.alongZ) { d.a.position.z += (d.cz - target - d.a.position.z) * 0.16; d.b.position.z += (d.cz + target - d.b.position.z) * 0.16; }
@@ -211,7 +211,7 @@ function buildMallFacade(group, anim, map, mall, tier, focus) {
     box(0.4, 0.7, 0.4, std('#3a3d42', { m: 0.4, r: 0.45 }), 2064 * S, 0.4, y * S);
   }
 }
-function buildMallInterior(group, anim, map, mall, tier, cx, cz, focus) {
+function buildMallInterior(group, anim, map, mall, tier, cx, cz, focus, doorSnap) {
   const info = map.mall, atr = info && info.atrium;
   const ax = atr ? (atr.x + atr.w / 2) * S : cx, az = atr ? (atr.y + atr.h / 2) * S : cz;
   const aw = atr ? atr.w * S : 16, ad = atr ? atr.h * S : 16;
@@ -301,7 +301,7 @@ function buildMallInterior(group, anim, map, mall, tier, cx, cz, focus) {
   const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, 1.4, 8), new THREE.MeshBasicMaterial({ color: '#e8f6ff', transparent: true, opacity: 0.65 }));
   jet.position.set(ax, 1.1, az); group.add(jet);
   anim.push(t => { jet.scale.y = 0.85 + Math.sin(t * 3) * 0.12; jet.position.y = 1.05 + Math.sin(t * 3) * 0.05; });
-  buildMallFacade(group, anim, map, mall, tier, focus);
+  buildMallFacade(group, anim, map, mall, tier, focus, doorSnap);
 }
 
 export function dressLobby(map, season, tier, when = new Date()) {
@@ -423,7 +423,7 @@ export function dressLobby(map, season, tier, when = new Date()) {
     grnM.emissiveIntensity = phase > 6 ? 1.8 : 0.12;
   });
 
-  if (mall) buildMallInterior(group, anim, map, mall, tier, cx, cz, focus);
+  if (mall) buildMallInterior(group, anim, map, mall, tier, cx, cz, focus, doorSnap);
 
   const hub = new THREE.Group(); hub.position.set(cx, 0, cz); group.add(hub);
   buildSeason(hub, group, season, tier, B, when, anim, cx, cz, leafMat, sand);

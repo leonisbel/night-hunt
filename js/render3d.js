@@ -661,7 +661,7 @@ export class World {
       if (u.pet) { u.pet.position.y = .3 + Math.abs(Math.sin(t * 3 + o.position.x)) * .08; u.pet.rotation.y = Math.sin(t * .7) * .8; } }
     if (this.flickerWins) for (const w of this.flickerWins) w.material.emissiveIntensity = Math.sin(t * 11 + w.id) + Math.sin(t * 6.3 + w.id * 2) > 1.2 ? .03 : .3;
     // vehicles (boats, ships, pickups, sedans, SUVs)
-    const VNAME = ['boat', 'ship', 'pickup', 'sedan', 'suv', 'vanta', 'solara', 'nightfang'];
+    const VNAME = ['boat', 'ship', 'pickup', 'sedan', 'suv', 'vanta', 'solara', 'nightfang', 'heli', 'jet', 'cycle', 'tank', 'atv', 'hover', 'ski', 'sub'];
     const bts = snap.bt || [], seenB = new Set();
     this.vLights = this.vLights || [];
     let li = 0;
