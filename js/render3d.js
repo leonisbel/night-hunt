@@ -284,9 +284,9 @@ export class World {
     this.sky = makeSky(); s.add(this.sky); this.playerSky = loadSky(); this.sky.material.uniforms.uLite.value = GFX.tier === 'low' ? 1 : 0;
     this.lampPool = Array.from({ length: this.mobile ? 2 : 5 }, () => { const l = new THREE.PointLight('#ffc070', 0, 22, 1.4); s.add(l); return l; });
     this.selfLight = new THREE.PointLight('#ff3020', 0, 20, 1.2); s.add(this.selfLight);
-    this.showKey = new THREE.PointLight('#fff4e4', 0, 36, 1.25); s.add(this.showKey);
-    this.showFill = new THREE.PointLight('#d7ecff', 0, 30, 1.35); s.add(this.showFill);
-    this.showRim = new THREE.PointLight('#ffd2a8', 0, 28, 1.4); s.add(this.showRim);
+    this.showKey = new THREE.PointLight('#fff4e4', 0, 64, 1.05); s.add(this.showKey);
+    this.showFill = new THREE.PointLight('#d7ecff', 0, 56, 1.1); s.add(this.showFill);
+    this.showRim = new THREE.PointLight('#ffd2a8', 0, 52, 1.15); s.add(this.showRim);
     this.exSpot = new THREE.SpotLight('#cfffd8', 0, 60, .38, .5, .8); s.add(this.exSpot, this.exSpot.target);
     this.level = new THREE.Group(); s.add(this.level);
     this.dyn = new THREE.Group(); s.add(this.dyn);
@@ -310,8 +310,8 @@ export class World {
   dressAuraWall(L, own, w, mesh, sx, sz, hgt) {
     const glow = (this.map.arena && this.map.arena.glow) || '#ff6a1a';
     const low = GFX.tier === 'low';
-    const aura = own(new THREE.Mesh(G.box(sx + .08, hgt + .12, sz + .08), new THREE.MeshBasicMaterial({ color: glow, transparent: true, opacity: .16, depthWrite: false })));
-    aura.position.copy(mesh.position); aura.userData.base = .22; aura.userData.ph = mesh.position.x; L.add(aura);
+    const aura = own(new THREE.Mesh(G.box(sx + .08, hgt + .12, sz + .08), new THREE.MeshBasicMaterial({ color: glow, transparent: true, opacity: .28, depthWrite: false })));
+    aura.position.copy(mesh.position); aura.userData.base = .34; aura.userData.ph = mesh.position.x; L.add(aura);
     this.auraBits = this.auraBits || []; this.auraBits.push(aura);
     const long = sx >= sz, len = long ? sx : sz, posts = Math.max(2, Math.round(len / 3.2));
     const pillar = new THREE.MeshStandardMaterial({ color: '#3a342c', roughness: .7, metalness: .25 });
@@ -321,12 +321,12 @@ export class World {
       p.position.set(mesh.position.x + (long ? t * len : 0), (hgt + .4) / 2, mesh.position.z + (long ? 0 : t * len));
       L.add(p);
       if (!low || i % 2 === 0) {
-        const emit = own(new THREE.Mesh(G.sph(.12, 8, 6), new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 2.2 })));
+        const emit = own(new THREE.Mesh(G.sph(.16, 8, 6), new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 3.4 })));
         emit.position.set(p.position.x, hgt + .15, p.position.z); L.add(emit);
       }
     }
     if (!low) {
-      const trim = own(new THREE.Mesh(G.box(long ? sx + .2 : .12, .1, long ? .12 : sz + .2), new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 1.4 })));
+      const trim = own(new THREE.Mesh(G.box(long ? sx + .2 : .12, .14, long ? .14 : sz + .2), new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 2.4 })));
       trim.position.set(mesh.position.x, hgt + .05, mesh.position.z); L.add(trim);
       for (let i = 0; i < 4; i++) {
         const mote = own(new THREE.Mesh(G.sph(.06, 6, 4), new THREE.MeshBasicMaterial({ color: glow, transparent: true, opacity: .7 })));
@@ -339,10 +339,17 @@ export class World {
     const A = map.arena || {}, low = GFX.tier === 'low', cx = map.w * S / 2, cz = map.h * S / 2;
     const add = (geo, mat, x, y, z) => { const m = own(new THREE.Mesh(geo, mat)); m.position.set(x, y, z); m.castShadow = !low; m.receiveShadow = true; L.add(m); return m; };
     if (A.id === 'Lava Colosseum') {
-      const lava = new THREE.MeshStandardMaterial({ color: '#ff5a12', emissive: '#ff3a00', emissiveIntensity: 1.6, roughness: .35 });
-      for (const [x, z, w, d] of [[cx, cz - 18, 28, 1.4], [cx, cz + 18, 28, 1.4], [cx - 18, cz, 1.4, 28], [cx + 18, cz, 1.4, 28]]) add(G.box(w, .12, d), lava, x, .08, z);
+      const lava = new THREE.MeshStandardMaterial({ color: '#ff6a18', emissive: '#ff3a00', emissiveIntensity: 2.4, roughness: .28 });
+      const crust = new THREE.MeshStandardMaterial({ color: '#3a1810', emissive: '#6a1808', emissiveIntensity: .35, roughness: .7 });
+      for (const [x, z, w, d] of [[cx, cz - 18, 34, 2.6], [cx, cz + 18, 34, 2.6], [cx - 18, cz, 2.6, 34], [cx + 18, cz, 2.6, 34]]) {
+        add(G.box(w + .8, .08, d + .8), crust, x, .05, z);
+        add(G.box(w, .16, d), lava, x, .1, z);
+      }
+      add(G.cyl(5.4, 5.8, .18, low ? 12 : 24), lava, cx, .1, cz);
+      add(G.cyl(6.2, 6.4, .1, low ? 12 : 24), crust, cx, .05, cz);
       const rock = new THREE.MeshStandardMaterial({ color: '#2a2420', roughness: .95 });
       for (let i = 0; i < (low ? 6 : 14); i++) add(G.sph(.6 + (i % 3) * .25, 8, 6), rock, cx + Math.sin(i * 1.7) * 22, .4, cz + Math.cos(i * 1.3) * 22);
+      if (!low) { const pit = new THREE.PointLight('#ff6a22', 18, 28, 1.2); pit.position.set(cx, 2.4, cz); L.add(pit); }
     } else if (A.id === 'Frozen Citadel') {
       const ice = new THREE.MeshPhysicalMaterial({ color: '#d8f0ff', roughness: .12, metalness: .05, transparent: true, opacity: .75, clearcoat: .8 });
       for (let i = 0; i < (low ? 5 : 12); i++) add(G.cone(.5 + (i % 3) * .2, 2.4 + (i % 4), 7), ice, cx + Math.sin(i) * 20, 1.2, cz + Math.cos(i * 1.4) * 20);
@@ -1017,11 +1024,13 @@ export class World {
       const look = (v.cam && v.cam.free) ? v.cam.free : null;
       const tx = look ? look.lx : myPos.x, ty = look ? look.ly : 1.2, tz = look ? look.lz : myPos.z;
       const cx = look ? look.x : myPos.x, cy = look ? look.y : 3, cz = look ? look.z : myPos.z + 6;
-      this.moon.position.set(cx + 3.5, Math.max(cy + 8, 10), cz + 2); this.moon.target.position.set(tx, ty, tz);
-      this.moon.intensity = Math.max(this.moon.intensity, 2.4); this.moon.color.set('#fff3dc');
-      this.showKey.position.set(cx + 1.6, cy + 2.4, cz); this.showKey.intensity = 26;
-      this.showFill.position.set(cx - 3.4, cy + 1.2, cz - 0.6); this.showFill.intensity = 14;
-      this.showRim.position.set(tx, ty + 2.2, tz - 3.6); this.showRim.intensity = 10;
+      const dx = cx - tx, dz = cz - tz, span = Math.hypot(dx, dz) || 1, fx = dx / span, fz = dz / span;
+      const reach = Math.min(7.5, Math.max(3.2, span * .42));
+      this.moon.position.set(tx + fx * 8 + 3.5, Math.max(cy + 8, 12), tz + fz * 8); this.moon.target.position.set(tx, ty, tz);
+      this.moon.intensity = Math.max(this.moon.intensity, 2.8); this.moon.color.set('#fff3dc');
+      this.showKey.position.set(tx + fx * reach + 1.8, ty + 2.8, tz + fz * reach); this.showKey.intensity = 54;
+      this.showFill.position.set(tx + fx * (reach * .7) - 2.6, ty + 1.7, tz + fz * (reach * .7)); this.showFill.intensity = 26;
+      this.showRim.position.set(tx - fx * 4.2, ty + 2.6, tz - fz * 4.2); this.showRim.intensity = 18;
     } else { this.showKey.intensity = 0; this.showFill.intensity = 0; this.showRim.intensity = 0; }
     this.mainVol.dens = (this.theme.vd ?? .05) * (isMon && playing ? .6 : ghost ? .4 : 1) * (mp.st.fog ? 2 : 1);
     this.worldTick(dt, t, snap, md, mp, playing);

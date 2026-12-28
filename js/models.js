@@ -1284,7 +1284,7 @@ function faceEyes(head, color, z = .16, y = .04, spread = .07, r = .032) {
 }
 
 B.grinmaw = r => {
-  const hide = mat('#6a4a32', { map: 'fur', bump: 'fur', bs: 2.2, r: .88 }), belly = mat('#8a6244', { map: 'skin', r: .7 });
+  const hide = mat('#8a6244', { map: 'fur', bump: 'fur', bs: 2.2, r: .82 }), belly = mat('#b07a54', { map: 'skin', r: .66 });
   const tooth = mat('#f0e6c8', { r: .35 }), gum = mat('#6a2020', { r: .45 }), claw = mat('#1a120c', { r: .3 });
   const body = grp(r, [0, 0, 0], 'body');
   add(body, G.sph(.46, 18, 14), hide, [0, .52, -.05], [.2, 0, 0], [1.35, .78, 1.55]);
@@ -1319,7 +1319,7 @@ B.blankform = r => {
   for (const sx of [-1, 1]) add(rig.head, G.sph(.028, 8, 6), mat('#2a2420', { r: .3 }), [sx * .06, .06, .16]);
 };
 B.tidefang = r => {
-  const skin = mat('#1a4a58', { map: 'skin', r: .28, m: .18 }), belly = mat('#7aa0a8', { r: .32 }), tooth = mat('#e8f4ff', { r: .25 });
+  const skin = mat('#2a6a78', { map: 'skin', r: .28, m: .14 }), belly = mat('#9ec0c4', { r: .3 }), tooth = mat('#e8f4ff', { r: .25 });
   const body = grp(r, [0, 0, 0], 'body');
   add(body, G.sph(.4, 18, 14), skin, [0, .78, 0], [0, 0, 0], [.85, .72, 1.85]);
   add(body, G.sph(.28, 14, 10), belly, [0, .62, .1], [0, 0, 0], [.8, .5, 1.5]);
@@ -1342,13 +1342,13 @@ B.tidefang = r => {
   add(body, G.cone(.08, .42, 6), skin, [0, .7, -1.15], [-Math.PI / 2, 0, 0], [1, 1, .25]);
 };
 B.sawdrone = r => {
-  const steel = mat('#6a7078', { map: 'metal', m: .86, r: .26 }), dark = mat('#1c2026', { m: .55, r: .38 }), rust = mat('#8a3a22', { map: 'metal', m: .48, r: .48 });
+  const steel = mat('#b4bcc4', { map: 'metal', m: .52, r: .28 }), dark = mat('#2a3038', { m: .4, r: .4 }), rust = mat('#a84a2c', { map: 'metal', m: .38, r: .46 });
   const blade = mat('#d0d4d8', { m: .92, r: .18 }), rig = bruteRig(r, { skin: steel, dark, claw: dark, h: 1.02, wide: 1.05, fingers: 3, clawLen: .08 });
-  add(rig.body, G.box(.72, .7, .42), steel, [0, 1.38, .02]);
-  add(rig.body, G.box(.5, .16, .46), dark, [0, 1.72, 0]);
+  add(rig.body, G.cap(.28, .42), steel, [0, 1.38, .02], [0, 0, 0], [1.25, 1, .85]);
+  add(rig.body, G.sph(.22, 14, 10), dark, [0, 1.7, 0], [0, 0, 0], [1.2, .45, 1.05]);
   for (const sx of [-1, 1]) add(rig.body, G.cyl(.05, .05, .55, 8), rust, [sx * .28, 1.4, -.16], [0, 0, sx * .2]);
-  add(rig.head, G.box(.4, .32, .34), steel, [0, .02, 0]);
-  add(rig.head, G.box(.34, .1, .08), dark, [0, .04, .16]);
+  add(rig.head, G.sph(.2, 16, 12), steel, [0, .02, 0], [0, 0, 0], [1.05, .9, 1]);
+  add(rig.head, G.box(.32, .09, .08), dark, [0, .04, .16]);
   add(rig.head, G.box(.26, .06, .04), mat('#ff3a2a', { e: '#ff2010', ei: 2.6 }), [0, .04, .2]);
   glow(rig.head, '#ff3020', [0, .04, .24], .22);
   add(rig.head, G.cyl(.025, .025, .32, 8), dark, [.12, .28, -.04]);
@@ -1366,7 +1366,7 @@ B.sawdrone = r => {
   add(saw, G.cyl(.03, .03, .18, 8), rust, [.12, .08, .05], [0, 0, Math.PI / 2]);
 };
 B.rotbrute = r => {
-  const rot = mat('#5a6a3a', { map: 'skin', bump: 'skin', bs: 2.6, r: .86 }), flesh = mat('#7a3a32', { r: .55 }), bone = mat('#d8d0b8', { r: .42 });
+  const rot = mat('#7a8a52', { map: 'skin', bump: 'skin', bs: 2.6, r: .8 }), flesh = mat('#9a4a40', { r: .52 }), bone = mat('#e8e0c8', { r: .4 });
   const rig = bruteRig(r, { skin: rot, dark: flesh, claw: bone, h: 1.08, wide: 1.28, ribs: bone, fingers: 4, clawLen: .14 });
   add(rig.body, G.sph(.28, 14, 10), flesh, [0, 1.32, .36], [0, 0, 0], [1.15, .75, .45]);
   for (let i = 0; i < 7; i++) add(rig.body, G.sph(.05, 8, 6), flesh, [Math.sin(i * 1.7) * .28, 1.15 + (i % 3) * .12, .28], [0, 0, 0], [1.4, .5, .4]);
@@ -1381,7 +1381,7 @@ B.rotbrute = r => {
   add(rig.head, G.sph(.06, 8, 6), flesh, [.16, -.02, .12], [0, 0, 0], [1, 1.4, .6]);
 };
 B.mauljack = r => {
-  const hide = mat('#6a4a38', { map: 'skin', bump: 'skin', bs: 2, r: .7 }), cloth = mat('#2a2420', { map: 'cloth', r: .82 }), iron = mat('#6a6a70', { map: 'metal', m: .78, r: .3 });
+  const hide = mat('#8a624c', { map: 'skin', bump: 'skin', bs: 2, r: .64 }), cloth = mat('#4a3c34', { map: 'cloth', r: .78 }), iron = mat('#9aa0a8', { map: 'metal', m: .62, r: .3 });
   const rig = bruteRig(r, { skin: hide, dark: cloth, claw: mat('#1a1410', { r: .35 }), h: 1.06, wide: 1.18, fingers: 4 });
   add(rig.body, G.box(.78, .62, .22), cloth, [0, 1.22, .28]);
   add(rig.body, G.box(.18, .7, .08), cloth, [-.22, 1.28, .32]);
@@ -1402,7 +1402,7 @@ B.mauljack = r => {
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) add(haft, G.cone(.035, .12, 5), iron, [sx * .22, -1.18 + sy * .1, sy * .12], [sy * .4, 0, sx * 1.2]);
 };
 B.hookshade = r => {
-  const cloth = mat('#3c4250', { map: 'cloth', bump: 'cloth', r: .82 }), skin = mat('#c8b8a0', { map: 'skin', r: .55 }), steel = mat('#b0b4b8', { map: 'metal', m: .88, r: .22 });
+  const cloth = mat('#5a6474', { map: 'cloth', bump: 'cloth', r: .78 }), skin = mat('#d8c8b0', { map: 'skin', r: .52 }), steel = mat('#d0d4d8', { map: 'metal', m: .7, r: .22 });
   const rig = bruteRig(r, { skin: cloth, dark: cloth, claw: skin, h: 1, wide: .95, fingers: 4, clawLen: .08 });
   add(rig.body, G.box(.52, .85, .16), cloth, [0, 1.32, -.2]);
   add(rig.body, G.cap(.2, .7), cloth, [0, 1.28, 0], [0, 0, 0], [1.15, 1, .7]);
@@ -1420,7 +1420,7 @@ B.hookshade = r => {
   add(rig.body, G.cyl(.012, .012, .85, 6), steel, [-.05, 1.4, .24], [.5, 0, .4]);
 };
 B.mothwing = r => {
-  const fur = mat('#5a4038', { map: 'fur', bump: 'fur', bs: 2.4, r: .92 }), wingM = mat('#8a5a4c', { map: 'cloth', r: .72 }); wingM.side = THREE.DoubleSide;
+  const fur = mat('#7a584c', { map: 'fur', bump: 'fur', bs: 2.4, r: .86 }), wingM = mat('#b07864', { map: 'cloth', r: .68 }); wingM.side = THREE.DoubleSide;
   const rig = bruteRig(r, { skin: fur, dark: fur, claw: mat('#1a120e', { r: .3 }), h: .98, wide: .9, fingers: 3, clawLen: .1 });
   add(rig.head, G.sph(.18, 16, 12), fur, [0, .02, .02]);
   add(rig.head, G.sph(.08, 10, 8), fur, [0, -.04, .14], [0, 0, 0], [1, .7, 1.1]);
@@ -1452,7 +1452,7 @@ B.keenwail = r => {
   for (let i = 0; i < 6; i++) add(rig.head, G.cone(.008, .04, 4), mat('#f0ece0', { r: .3 }), [(i - 2.5) * .018, -.07, .14], [Math.PI, 0, 0]);
 };
 B.veilpelt = r => {
-  const fur = mat('#6a5340', { map: 'fur', bump: 'fur', bs: 2.8, r: 1 }), hide = mat('#8a6a50', { map: 'skin', r: .75 });
+  const fur = mat('#8a6a50', { map: 'fur', bump: 'fur', bs: 2.8, r: .92 }), hide = mat('#b08a68', { map: 'skin', r: .7 });
   const rig = bruteRig(r, { skin: fur, dark: hide, claw: mat('#1a1410', { r: .3 }), h: 1, wide: 1.02, fingers: 4 });
   for (let i = 0; i < 14; i++) add(rig.body, G.cone(.04, .18, 5), fur, [Math.sin(i * 1.7) * .28, 1.15 + (i % 5) * .1, Math.cos(i) * .2], [Math.PI, 0, 0]);
   add(rig.head, G.sph(.2, 16, 12), fur, [0, .02, 0], [0, 0, 0], [1.05, .95, 1.05]);
@@ -1476,7 +1476,7 @@ B.brinewraith = r => {
   for (const sx of [-1, 1]) add(rig.head, G.box(.03, .18, .12), wet, [sx * .14, .02, -.02], [0, sx * .5, 0]);
 };
 B.pickvein = r => {
-  const cloth = mat('#5a4e3c', { map: 'cloth', r: .85 }), skin = mat('#a07a54', { map: 'skin', r: .58 }), helm = mat('#c8a040', { map: 'metal', m: .55, r: .35 }), steel = mat('#8a9098', { map: 'metal', m: .8, r: .28 });
+  const cloth = mat('#7a6a50', { map: 'cloth', r: .8 }), skin = mat('#c4966c', { map: 'skin', r: .54 }), helm = mat('#e0bc58', { map: 'metal', m: .48, r: .32 }), steel = mat('#c0c6cc', { map: 'metal', m: .62, r: .26 });
   const rig = bruteRig(r, { skin: cloth, dark: cloth, claw: skin, h: 1, wide: 1, fingers: 4, clawLen: .07 });
   add(rig.body, G.box(.46, .32, .2), mat('#5a4a28', { r: .8 }), [0, 1.12, .22]);
   add(rig.body, G.box(.5, .18, .28), cloth, [0, 1.48, .08]);
@@ -1499,7 +1499,7 @@ B.pickvein = r => {
   add(pick, G.cone(.03, .16, 5), steel, [-.2, -.9, 0], [0, 0, .8]);
 };
 B.hornskew = r => {
-  const hide = mat('#5c4034', { map: 'fur', bump: 'fur', bs: 2.2, r: .78 }), bone = mat('#e8dcc0', { r: .38 }), blade = mat('#c8ccd0', { map: 'metal', m: .85, r: .22 });
+  const hide = mat('#7a5648', { map: 'fur', bump: 'fur', bs: 2.2, r: .72 }), bone = mat('#f0e6cc', { r: .36 }), blade = mat('#e0e4e8', { map: 'metal', m: .68, r: .22 });
   const rig = bruteRig(r, { skin: hide, dark: hide, claw: bone, h: 1.02, wide: 1.08, fingers: 3, clawLen: .1 });
   add(rig.head, G.sph(.21, 16, 12), hide, [0, .02, .02], [0, 0, 0], [1.05, .95, 1.12]);
   add(rig.head, G.sph(.1, 12, 8), hide, [0, -.05, .16], [0, 0, 0], [1.05, .7, 1.3]);
@@ -1518,10 +1518,10 @@ B.hornskew = r => {
   }
 };
 B.ironmaul = r => {
-  const hide = mat('#6a584c', { map: 'skin', bump: 'skin', bs: 2, r: .68 }), plate = mat('#7a848c', { map: 'metal', m: .82, r: .32 }), dark = mat('#3a322c', { r: .6 });
+  const hide = mat('#8a7060', { map: 'skin', bump: 'skin', bs: 2, r: .62 }), plate = mat('#b0b8c0', { map: 'metal', m: .62, r: .3 }), dark = mat('#4a4038', { r: .55 });
   const rig = bruteRig(r, { skin: hide, dark, claw: dark, h: 1.16, wide: 1.42, fingers: 4, clawLen: .12 });
-  add(rig.body, G.box(.7, .55, .18), plate, [0, 1.42, .32]);
-  add(rig.body, G.box(.86, .22, .4), plate, [0, 1.68, .02]);
+  add(rig.body, G.sph(.34, 14, 10), plate, [0, 1.42, .28], [0, 0, 0], [1.15, .85, .42]);
+  add(rig.body, G.sph(.38, 14, 10), plate, [0, 1.68, .02], [0, 0, 0], [1.2, .38, .7]);
   for (const sx of [-1, 1]) {
     add(rig.body, G.box(.28, .22, .32), plate, [sx * .48, 1.7, .02]);
     add(rig.body, G.sph(.08, 8, 6), plate, [sx * .22, 1.5, .38]);

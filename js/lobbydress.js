@@ -473,44 +473,59 @@ function drift(group, anim, n, box, color, size, speed) {
 }
 
 function christmas(hub, group, B, anim, tier) {
-  const green = std('#1c6b34', { r: 0.75 });
+  const green = std('#1f7a3c', { r: 0.72 });
   const wood = std('#6b4428', { r: 0.8 });
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 1.1, 8), wood); trunk.position.y = 0.55; hub.add(trunk);
-  for (let i = 0; i < 4; i++) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.3 - i * 0.42, 1.7, tier === 'low' ? 7 : 12), green);
-    cone.position.y = 1.3 + i * 1.25; hub.add(cone);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 1.1, 10), wood); trunk.position.y = 0.55; hub.add(trunk);
+  for (let i = 0; i < 5; i++) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.45 - i * 0.38, 1.55, tier === 'low' ? 8 : 16), green);
+    cone.position.y = 1.2 + i * 1.12; hub.add(cone);
+    const skirt = new THREE.Mesh(new THREE.TorusGeometry(2.15 - i * 0.34, 0.05, 6, 18), std('#d4a017', { e: '#c89620', ei: 0.35, m: 0.4, r: 0.35 }));
+    skirt.rotation.x = Math.PI / 2; skirt.position.y = 0.72 + i * 1.12; hub.add(skirt);
   }
-  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.38), std('#ffe38a', { e: '#ffe38a', ei: 1.8 }));
-  star.position.y = 6.5; hub.add(star);
-  const baubles = inst(new THREE.SphereGeometry(0.12, 8, 6), std('#c0392b', { e: '#ffd0a0', ei: 0.35, r: 0.3, m: 0.3 }), B.ornaments, hub);
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.42), std('#ffe38a', { e: '#ffe38a', ei: 2.2 }));
+  star.position.y = 6.85; hub.add(star);
   const dummy = new THREE.Object3D();
-  for (let i = 0; i < B.ornaments; i++) {
-    const h = 1.2 + (i / B.ornaments) * 4.6;
-    const rad = 1.9 - (h - 1.2) * 0.28;
-    const a = i * 2.4;
-    put(baubles, dummy, Math.cos(a) * rad, h, Math.sin(a) * rad);
+  const ornamentN = Math.max(B.ornaments, tier === 'low' ? 8 : 28);
+  const baubleCols = ['#c0392b', '#d4a017', '#1f6b8a', '#f4f1e4'];
+  for (let c = 0; c < baubleCols.length; c++) {
+    const n = Math.ceil(ornamentN / baubleCols.length);
+    const baubles = inst(new THREE.SphereGeometry(0.13, 10, 8), std(baubleCols[c], { e: baubleCols[c], ei: 0.45, r: 0.22, m: 0.45 }), n, hub);
+    for (let i = 0; i < n; i++) {
+      const k = c + i * baubleCols.length;
+      const h = 1.25 + (k / ornamentN) * 4.8;
+      const rad = 2.05 - (h - 1.25) * 0.3;
+      const a = k * 2.4;
+      put(baubles, dummy, Math.cos(a) * rad, h, Math.sin(a) * rad);
+    }
+    baubles.instanceMatrix.needsUpdate = true;
   }
-  baubles.instanceMatrix.needsUpdate = true;
-  const cols = ['#b43333', '#1f6b45', '#d4a017', '#244e86'];
-  for (let i = 0; i < (tier === 'low' ? 3 : 6); i++) {
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.4, 0.5), std(cols[i % 4], { r: 0.6 }));
-    const a = i / 6 * Math.PI * 2; box.position.set(Math.cos(a) * 1.6, 0.22, Math.sin(a) * 1.6); box.rotation.y = a; hub.add(box);
+  const cols = ['#b43333', '#1f6b45', '#d4a017', '#244e86', '#8a2040', '#f4f1e4'];
+  for (let i = 0; i < (tier === 'low' ? 4 : 8); i++) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.46, 0.56), std(cols[i % cols.length], { r: 0.55 }));
+    const a = i / 8 * Math.PI * 2; box.position.set(Math.cos(a) * 1.85, 0.24, Math.sin(a) * 1.85); box.rotation.y = a; hub.add(box);
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.48, 0.58), std('#f4e8c0', { r: 0.4 }));
+    ribbon.position.copy(box.position); ribbon.rotation.y = a; hub.add(ribbon);
   }
-  const bulbs = inst(new THREE.SphereGeometry(0.08, 6, 5), std('#fff6d0', { e: '#ffe29a', ei: 1.5 }), B.lights, group);
-  for (let i = 0; i < B.lights; i++) {
-    const a = i / B.lights * Math.PI * 8;
-    put(bulbs, dummy, Math.cos(a) * (2.2 - i * 0.03), 1.4 + (i / B.lights) * 4.4, Math.sin(a) * (2.2 - i * 0.03));
+  const bulbs = inst(new THREE.SphereGeometry(0.09, 8, 6), std('#fff6d0', { e: '#ffe29a', ei: 1.8 }), Math.max(B.lights, 24), hub);
+  const lightN = Math.max(B.lights, 24);
+  for (let i = 0; i < lightN; i++) {
+    const a = i / lightN * Math.PI * 10;
+    put(bulbs, dummy, Math.cos(a) * (2.25 - i * 0.035), 1.35 + (i / lightN) * 4.6, Math.sin(a) * (2.25 - i * 0.035));
   }
   bulbs.instanceMatrix.needsUpdate = true;
   const glow = bulbs.material;
-  anim.push(t => { glow.emissiveIntensity = 1.1 + Math.sin(t * 5) * 0.6; star.rotation.y = t * 0.4; });
-  for (const [x, z] of [[-8, 6], [8, 6], [-8, -6], [8, -6]]) {
-    const cane = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.6, 6), std('#f4f4f4', { r: 0.4 }));
-    cane.position.set(x, 0.8, z); hub.add(cane);
-    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.07, 6, 8, Math.PI), std('#d23a3a', { r: 0.4 }));
-    hook.position.set(x, 1.65, z); hub.add(hook);
+  anim.push(t => { glow.emissiveIntensity = 1.3 + Math.sin(t * 5) * 0.7; star.rotation.y = t * 0.4; });
+  for (const [x, z] of [[-6.2, 4.6], [6.2, 4.6], [-6.2, -4.2], [6.2, -4.2], [-3.4, 5.4], [3.4, 5.4]]) {
+    const cane = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.7, 8), std('#f4f4f4', { r: 0.4 }));
+    cane.position.set(x, 0.85, z); hub.add(cane);
+    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.22, 8), std('#d23a3a', { r: 0.4 }));
+    stripe.position.set(x, 1.15, z); hub.add(stripe);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.075, 8, 10, Math.PI), std('#d23a3a', { r: 0.4 }));
+    hook.position.set(x + 0.18, 1.72, z); hub.add(hook);
   }
-  boardLocal(hub, 'HAPPY HOLIDAYS', 'NIGHT MALL', '#f4fff4', '#1a3a28', 0, 4.4, -4.4, 4.6);
+  const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 8, 16), std('#1f6b34', { r: 0.7 }));
+  wreath.position.set(-4.6, 2.4, 0.2); wreath.rotation.y = 0.4; hub.add(wreath);
+  boardLocal(hub, 'HAPPY HOLIDAYS', 'NIGHT MALL', '#f4fff4', '#1a3a28', 4.8, 3.6, 0.4, 4.4);
 }
 
 function thanksgiving(hub, group, B, anim, tier, leafMat) {
