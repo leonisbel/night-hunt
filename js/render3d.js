@@ -1064,6 +1064,7 @@ export class World {
     let fp = false;
     if (v.cam && v.cam.free) {
       const f = v.cam.free; this.camPos.set(f.x, f.y, f.z); this.camLook.set(f.lx, f.ly, f.lz); this.camInit = true;
+      const mine = this.chars.get(me); if (mine) mine.obj.visible = !v.hideSelf;
     } else if (v.cam) {
       // follow camera: rotates with the character (yaw), pitch from look drag, zoom from first person (0) to far third person (1)
       const { yaw, pitch, zoom } = v.cam, fwd = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
