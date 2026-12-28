@@ -284,6 +284,9 @@ export class World {
     this.sky = makeSky(); s.add(this.sky); this.playerSky = loadSky(); this.sky.material.uniforms.uLite.value = GFX.tier === 'low' ? 1 : 0;
     this.lampPool = Array.from({ length: this.mobile ? 2 : 5 }, () => { const l = new THREE.PointLight('#ffc070', 0, 22, 1.4); s.add(l); return l; });
     this.selfLight = new THREE.PointLight('#ff3020', 0, 20, 1.2); s.add(this.selfLight);
+    this.showKey = new THREE.PointLight('#fff4e4', 0, 36, 1.25); s.add(this.showKey);
+    this.showFill = new THREE.PointLight('#d7ecff', 0, 30, 1.35); s.add(this.showFill);
+    this.showRim = new THREE.PointLight('#ffd2a8', 0, 28, 1.4); s.add(this.showRim);
     this.exSpot = new THREE.SpotLight('#cfffd8', 0, 60, .38, .5, .8); s.add(this.exSpot, this.exSpot.target);
     this.level = new THREE.Group(); s.add(this.level);
     this.dyn = new THREE.Group(); s.add(this.dyn);
@@ -1010,6 +1013,16 @@ export class World {
     this.hemi.color.set(isMon && playing ? '#7a3030' : this.theme.sky);
     this.scene.fog.density = this.theme.dens * (isMon && playing ? .7 : ghost ? .5 : 1) * (GFX.vol ? .8 : 1);
     this.moon.position.copy(myPos).add(new THREE.Vector3(-26, 30, -18)); this.moon.target.position.copy(myPos);
+    if (v.showcase) {
+      const look = (v.cam && v.cam.free) ? v.cam.free : null;
+      const tx = look ? look.lx : myPos.x, ty = look ? look.ly : 1.2, tz = look ? look.lz : myPos.z;
+      const cx = look ? look.x : myPos.x, cy = look ? look.y : 3, cz = look ? look.z : myPos.z + 6;
+      this.moon.position.set(cx + 3.5, Math.max(cy + 8, 10), cz + 2); this.moon.target.position.set(tx, ty, tz);
+      this.moon.intensity = Math.max(this.moon.intensity, 2.4); this.moon.color.set('#fff3dc');
+      this.showKey.position.set(cx + 1.6, cy + 2.4, cz); this.showKey.intensity = 26;
+      this.showFill.position.set(cx - 3.4, cy + 1.2, cz - 0.6); this.showFill.intensity = 14;
+      this.showRim.position.set(tx, ty + 2.2, tz - 3.6); this.showRim.intensity = 10;
+    } else { this.showKey.intensity = 0; this.showFill.intensity = 0; this.showRim.intensity = 0; }
     this.mainVol.dens = (this.theme.vd ?? .05) * (isMon && playing ? .6 : ghost ? .4 : 1) * (mp.st.fog ? 2 : 1);
     this.worldTick(dt, t, snap, md, mp, playing);
     // lobby heli + extraction
@@ -1103,7 +1116,7 @@ export class World {
     u.uVig.value = 1.05 + danger * .35 + (mp.st.blind ? .5 : 0); u.uGrain.value = this.theme.staticNoise ? .06 : .045; u.uAb.value = .6 + danger * 3; { const gk = (performance.now() - (this.glitchT || -1e9)) / 700; if (gk < 1) { u.uAb.value += (1 - gk) * 22 * Math.random(); u.uGrain.value += (1 - gk) * .35; } } // Doctor Nowhere's form-change glitch
     u.uExp.value = st === 'lobby' ? 1.5 : 1.7; u.uFade.value = 0; u.uFlash.value = Math.max(0, u.uFlash.value - dt * 3);
     u.uBloom.value = GFX.tier === 'low' ? 0 : (this.map && this.map.theme === 'Neon Spire' ? 0.94 : 0.78);
-    if (v.day || (this.map && this.map.theme === 'Helipad Lobby' && !(this.lobbyDress && this.lobbyDress.night))) { this.hemi.intensity = 2.85; this.hemi.color.set('#fff4dc'); this.scene.fog.color.set('#cfe8f4'); this.scene.fog.density = 0.0032; this.moon.intensity = 1.35; this.moon.color.set('#fff1d0'); u.uExp.value = 1.12; u.uVig.value = 0.72; u.uBloom.value = GFX.tier === 'low' ? 0 : 0.42; if (this.sky) { const sk = this.sky.material.uniforms; sk.uTint.value.setRGB(1.42, 1.26, 1.04); sk.uMoonI.value = 0.12; sk.uFogC.value.set('#d5e8f2'); } }
+    if (v.day || (this.map && this.map.theme === 'Helipad Lobby' && !(this.lobbyDress && this.lobbyDress.night))) { this.hemi.intensity = 2.85; this.hemi.color.set('#fff4dc'); this.scene.fog.color.set('#cfe8f4'); this.scene.fog.density = 0.0032; this.moon.intensity = Math.max(this.moon.intensity, 1.55); this.moon.color.set('#fff1d0'); u.uExp.value = 1.32; u.uVig.value = 0.72; u.uBloom.value = GFX.tier === 'low' ? 0 : 0.42; if (this.sky) { const sk = this.sky.material.uniforms; sk.uTint.value.setRGB(1.42, 1.26, 1.04); sk.uMoonI.value = 0.12; sk.uFogC.value.set('#d5e8f2'); } }
     this.render(this.scene, this.camera);
     return { danger, myPos };
   }

@@ -835,9 +835,9 @@ if (params.has('shot')) {
     const ps = skins.map((sk, i) => ({ id: i + 1, n: sk, c: '#e74c3c', x: map.w / 2 - 90 + i * 36, y: map.h / 2 + 180, a: Math.PI / 2, role: 'monster', mt: 'ironmaul', sk, al: 1, es: 0, st: {}, lk: '2,1,0' }));
     const disp = Object.fromEntries(ps.map(p => [p.id, { dx: p.x, dy: p.y, alt: 0 }]));
     const focus = { x: map.w / 2, y: map.h / 2 + 180 };
-    const camS = { free: { x: focus.x * 0.05, y: 2.15, z: focus.y * 0.05 + 7.6, lx: focus.x * 0.05, ly: 1.25, lz: focus.y * 0.05 } };
+    const camS = { free: { x: focus.x * 0.05, y: 2.05, z: focus.y * 0.05 + 8.4, lx: focus.x * 0.05, ly: 1.25, lz: focus.y * 0.05 } };
     const snapS = { state: 'playing', ps, boarded: [], me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 90 };
-    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: true, hideSelf: true, aim: 0, cam: camS, day: true }); if (++n === 28) window.NH.shotReady = true; requestAnimationFrame(loop); };
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: true, hideSelf: true, aim: 0, cam: camS, day: true, showcase: true }); if (++n === 28) window.NH.shotReady = true; requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   else if (kind === 'lobby') {
@@ -919,7 +919,7 @@ if (params.has('shot')) {
     const brute = kind === 'othermons' ? ['grinmaw', 'blankform', 'tidefang', 'mothwing', 'keenwail', 'veilpelt', 'brinewraith'] : ['sawdrone', 'rotbrute', 'mauljack', 'pickvein', 'hornskew', 'hookshade', 'ironmaul'];
     const mt = kind === 'monster' ? 'grinmaw' : kind === 'newmons' ? brute[0] : kind === 'soccersize' ? null : null;
     const ps = kind === 'newmons' || kind === 'othermons'
-      ? brute.map((k, i) => ({ id: i + 1, n: kind === 'othermons' ? ['Grinmaw', 'Blankform', 'Tidefang', 'Mothwing', 'Keenwail', 'Veilpelt', 'Brinewraith'][i] : ['Sawdrone', 'Rotbrute', 'Mauljack', 'Pickvein', 'Hornskew', 'Hookshade', 'Ironmaul'][i], c: ['#e74c3c', '#2ecc71', '#f1c40f', '#3498db', '#9b59b6', '#1abc9c', '#e67e22'][i], x: focus.x - 150 + i * 50, y: focus.y, a: Math.PI / 2, role: 'monster', mt: k, al: 1, es: 0, st: {}, lk: '2,1,0' }))
+      ? brute.map((k, i) => ({ id: i + 1, n: kind === 'othermons' ? ['Grinmaw', 'Blankform', 'Tidefang', 'Mothwing', 'Keenwail', 'Veilpelt', 'Brinewraith'][i] : ['Sawdrone', 'Rotbrute', 'Mauljack', 'Pickvein', 'Hornskew', 'Hookshade', 'Ironmaul'][i], c: ['#e74c3c', '#2ecc71', '#f1c40f', '#3498db', '#9b59b6', '#1abc9c', '#e67e22'][i], x: focus.x - 132 + i * 44, y: focus.y, a: Math.PI / 2, role: 'monster', mt: k, al: 1, es: 0, st: {}, lk: '2,1,0' }))
       : kind === 'fits'
       ? ['midnight', 'coral', 'frostwear', 'venom', 'royal', 'circuit'].map((of, i) => ({ id: i + 1, n: of, c: '#3498db', x: 1180 + i * 42, y: 1410, a: Math.PI / 2, role: 'lobby', al: 1, es: 0, st: {}, lk: '2,1,0,,,none,none,' + of }))
       : kind === 'monclose'
@@ -944,10 +944,12 @@ if (params.has('shot')) {
       { id: 4, n: 'Drew', c: '#f1c40f', x: focus.x + 10, y: focus.y - 40, a: 3, role: 'monster', mt: 'sawdrone', al: 1, es: 0, st: {}, lk: '4,0,2' },
     ];
     const disp = Object.fromEntries(ps.map(p => [p.id, { dx: p.x, dy: p.y, alt: 0 }]));
-    const camS = kind === 'jet' || kind === 'heli'
-      ? { free: { x: focus.x * 0.05 + 4.4, y: 2.15, z: focus.y * 0.05 + 5.6, lx: focus.x * 0.05, ly: 0.95, lz: focus.y * 0.05 } }
+    const camS = kind === 'jet'
+      ? { free: { x: focus.x * 0.05 + 7.2, y: 3.15, z: focus.y * 0.05 + 6.4, lx: focus.x * 0.05 + 0.4, ly: 0.95, lz: focus.y * 0.05 } }
+      : kind === 'heli'
+      ? { free: { x: focus.x * 0.05 + 6.4, y: 2.8, z: focus.y * 0.05 + 6.8, lx: focus.x * 0.05, ly: 1.2, lz: focus.y * 0.05 } }
       : kind === 'newmons' || kind === 'othermons'
-        ? { free: { x: focus.x * 0.05, y: 1.7, z: focus.y * 0.05 + 6.4, lx: focus.x * 0.05, ly: 1.15, lz: focus.y * 0.05 } }
+        ? { free: { x: focus.x * 0.05, y: 1.85, z: focus.y * 0.05 + 10.2, lx: focus.x * 0.05, ly: 1.2, lz: focus.y * 0.05 } }
       : kind === 'fits'
         ? { free: { x: 64.5, y: 1.7, z: 78.2, lx: 64.5, ly: 1.05, lz: 70.5 } }
       : kind === 'flick' || kind === 'soccersize'
@@ -955,20 +957,22 @@ if (params.has('shot')) {
       : kind === 'tricks'
         ? { free: { x: focus.x * 0.05 + 8, y: 6.5, z: focus.y * 0.05 + 14, lx: focus.x * 0.05, ly: 0.6, lz: focus.y * 0.05 } }
       : kind === 'monster' || kind === 'monclose'
-        ? { free: { x: focus.x * 0.05 + (kind === 'monclose' ? 0.1 : 1.2), y: kind === 'monclose' ? 1.65 : 2.2, z: focus.y * 0.05 + (kind === 'monclose' ? 3.6 : 7.6), lx: focus.x * 0.05, ly: 1.15, lz: focus.y * 0.05 } }
+        ? { free: { x: focus.x * 0.05 + (kind === 'monclose' ? 0.15 : 1.2), y: kind === 'monclose' ? 1.7 : 2.2, z: focus.y * 0.05 + (kind === 'monclose' ? 4.6 : 7.6), lx: focus.x * 0.05, ly: 1.25, lz: focus.y * 0.05 } }
         : kind === 'arena' || kind === 'arenafrost'
-          ? { free: { x: 19.5, y: 5.4, z: 26.5, lx: 19.5, ly: 2.2, lz: 14 } }
+          ? { free: { x: 42, y: 11.2, z: 46, lx: 68, ly: 1.8, lz: 66 } }
         : kind === 'towers'
-          ? { free: { x: 188, y: 16, z: 148, lx: 292, ly: 62, lz: 84 } }
+          ? { free: { x: 214, y: 18, z: 128, lx: 292, ly: 58, lz: 84 } }
         : kind === 'supercars'
-          ? { free: { x: 58, y: 2.1, z: 82.4, lx: 66, ly: 0.55, lz: 74.8 } }
+          ? { free: { x: 66, y: 1.85, z: 81.4, lx: 66, ly: 0.58, lz: 74.5 } }
         : kind === 'harbor'
-          ? { free: { x: 70, y: 48, z: 210, lx: 150, ly: 18, lz: 70 } }
+          ? { free: { x: 88, y: 28, z: 168, lx: 148, ly: 16, lz: 86 } }
           : { free: { x: focus.x * 0.05 + 10, y: 7, z: focus.y * 0.05 + 12, lx: focus.x * 0.05, ly: 2, lz: focus.y * 0.05 } };
     const CODE = NightHuntCore.VEH_CODE;
-    const bt = map.vehicles ? map.vehicles.map(v => [v.id, v.x, v.y, v.a, CODE[v.kind] || 3, 0, 80, 120, 0]) : null;
-    const snapS = { state: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'fits' || kind === 'towers' || kind === 'supercars' ? 'lobby' : 'playing', ps: (kind === 'jet' || kind === 'supercars' || kind === 'towers' || kind === 'harbor') ? [ps[0]] : ps, boarded: [], bt, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 90, soccer: map.soccer };
-    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind !== 'monster' && kind !== 'newmons' && kind !== 'othermons' && kind !== 'monclose' && kind !== 'fits', hideSelf: kind === 'towers' || kind === 'supercars' || kind === 'harbor' || kind === 'jet' || kind === 'heli', aim: 0, cam: camS, day: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'fits' || kind === 'story' || kind === 'newmons' || kind === 'othermons' || kind === 'tricks' || kind === 'flick' || kind === 'soccersize' || kind === 'towers' || kind === 'supercars' || kind === 'harbor' || kind === 'monclose' }); if (++n === 28) window.NH.shotReady = true; requestAnimationFrame(loop); };
+    const allBt = map.vehicles ? map.vehicles.map(v => [v.id, v.x, v.y, v.a, CODE[v.kind] || 3, 0, 80, 120, 0]) : null;
+    const bt = !allBt ? null : kind === 'jet' ? allBt.filter(b => b[4] === 9) : kind === 'heli' ? allBt.filter(b => b[4] === 8) : kind === 'supercars' ? allBt.filter(b => (b[4] >= 5 && b[4] <= 7) || b[4] >= 16) : allBt;
+    const snapS = { state: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'fits' || kind === 'towers' || kind === 'supercars' ? 'lobby' : 'playing', ps: (kind === 'jet' || kind === 'heli' || kind === 'supercars' || kind === 'towers' || kind === 'harbor') ? [ps[0]] : ps, boarded: [], bt, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 90, soccer: map.soccer };
+    const showcase = kind === 'jet' || kind === 'heli' || kind === 'newmons' || kind === 'othermons' || kind === 'monclose' || kind === 'monster' || kind === 'fits' || kind === 'supercars' || kind === 'arena' || kind === 'arenafrost';
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind !== 'monster' && kind !== 'newmons' && kind !== 'othermons' && kind !== 'monclose' && kind !== 'fits', hideSelf: kind === 'towers' || kind === 'supercars' || kind === 'harbor' || kind === 'jet' || kind === 'heli', aim: 0, cam: camS, showcase, day: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'fits' || kind === 'story' || kind === 'newmons' || kind === 'othermons' || kind === 'tricks' || kind === 'flick' || kind === 'soccersize' || kind === 'towers' || kind === 'supercars' || kind === 'harbor' || kind === 'monclose' || kind === 'monster' || kind === 'arena' || kind === 'arenafrost' }); if (++n === 28) window.NH.shotReady = true; requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   else if (kind === 'house') {
@@ -1030,10 +1034,11 @@ if (params.has('shot')) {
     const ps = [{ id: 1, n: 'Alex', c: '#3498db', x: spot.x, y: spot.y, a: spot.yaw, role: 'lobby', al: 1, es: 0, st: {}, lk: '2,1,0,,,none,none,none,none,none' }];
     const disp = { 1: { dx: spot.x, dy: spot.y } };
     const camS = beach
-      ? { free: { x: 28, y: 3.2, z: 168, lx: 48, ly: 1.2, lz: 164 } }
-      : { free: { x: 166, y: 5.6, z: 84.5, lx: 166, ly: 3.2, lz: 70.5 } };
+      ? { free: { x: 36, y: 2.8, z: 172, lx: 48, ly: 1.4, lz: 164 } }
+      : { free: { x: 166, y: 2.7, z: 79.4, lx: 166, ly: 3.3, lz: 70.5 } };
     const snapS = { state: 'lobby', ps, boarded: [], max: 4, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 0 };
-    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: true, hideSelf: true, aim: spot.yaw, cam: camS }); if (++n === 24) window.NH.shotReady = true; if (n < 40) requestAnimationFrame(loop); };
+    const nightSeason = season === 'newyear' || season === 'july4';
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: true, hideSelf: true, aim: spot.yaw, cam: camS, day: !nightSeason, showcase: true }); if (++n === 24) window.NH.shotReady = true; if (n < 40) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   else if (kind === 'results') {

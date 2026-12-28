@@ -1277,9 +1277,9 @@ function bruteRig(r, o) {
 }
 function faceEyes(head, color, z = .16, y = .04, spread = .07, r = .032) {
   for (const sx of [-1, 1]) {
-    add(head, G.sph(r * 1.15, 10, 8), mat('#120c0a', { r: .4 }), [sx * spread, y, z - .02], [0, 0, 0], [1.1, .8, .5]);
-    add(head, G.sph(r, 10, 8), EYE(color, 2.4), [sx * spread, y, z]);
-    glow(head, color, [sx * spread, y, z + .02], .12);
+    add(head, G.sph(r * 1.35, 10, 8), mat('#120c0a', { r: .4 }), [sx * spread, y, z - .02], [0, 0, 0], [1.15, .85, .5]);
+    add(head, G.sph(r * 1.15, 10, 8), EYE(color, 2.8), [sx * spread, y, z]);
+    glow(head, color, [sx * spread, y, z + .03], .16);
   }
 }
 
@@ -1402,7 +1402,7 @@ B.mauljack = r => {
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) add(haft, G.cone(.035, .12, 5), iron, [sx * .22, -1.18 + sy * .1, sy * .12], [sy * .4, 0, sx * 1.2]);
 };
 B.hookshade = r => {
-  const cloth = mat('#1a1c22', { map: 'cloth', bump: 'cloth', r: .82 }), skin = mat('#c8b8a0', { map: 'skin', r: .55 }), steel = mat('#b0b4b8', { map: 'metal', m: .88, r: .22 });
+  const cloth = mat('#3c4250', { map: 'cloth', bump: 'cloth', r: .82 }), skin = mat('#c8b8a0', { map: 'skin', r: .55 }), steel = mat('#b0b4b8', { map: 'metal', m: .88, r: .22 });
   const rig = bruteRig(r, { skin: cloth, dark: cloth, claw: skin, h: 1, wide: .95, fingers: 4, clawLen: .08 });
   add(rig.body, G.box(.52, .85, .16), cloth, [0, 1.32, -.2]);
   add(rig.body, G.cap(.2, .7), cloth, [0, 1.28, 0], [0, 0, 0], [1.15, 1, .7]);
@@ -1420,7 +1420,7 @@ B.hookshade = r => {
   add(rig.body, G.cyl(.012, .012, .85, 6), steel, [-.05, 1.4, .24], [.5, 0, .4]);
 };
 B.mothwing = r => {
-  const fur = mat('#3a2a28', { map: 'fur', bump: 'fur', bs: 2.4, r: .92 }), wingM = mat('#6a4a40', { map: 'cloth', r: .72 }); wingM.side = THREE.DoubleSide;
+  const fur = mat('#5a4038', { map: 'fur', bump: 'fur', bs: 2.4, r: .92 }), wingM = mat('#8a5a4c', { map: 'cloth', r: .72 }); wingM.side = THREE.DoubleSide;
   const rig = bruteRig(r, { skin: fur, dark: fur, claw: mat('#1a120e', { r: .3 }), h: .98, wide: .9, fingers: 3, clawLen: .1 });
   add(rig.head, G.sph(.18, 16, 12), fur, [0, .02, .02]);
   add(rig.head, G.sph(.08, 10, 8), fur, [0, -.04, .14], [0, 0, 0], [1, .7, 1.1]);
@@ -1452,7 +1452,7 @@ B.keenwail = r => {
   for (let i = 0; i < 6; i++) add(rig.head, G.cone(.008, .04, 4), mat('#f0ece0', { r: .3 }), [(i - 2.5) * .018, -.07, .14], [Math.PI, 0, 0]);
 };
 B.veilpelt = r => {
-  const fur = mat('#4a3a28', { map: 'fur', bump: 'fur', bs: 2.8, r: 1 }), hide = mat('#6a5340', { map: 'skin', r: .75 });
+  const fur = mat('#6a5340', { map: 'fur', bump: 'fur', bs: 2.8, r: 1 }), hide = mat('#8a6a50', { map: 'skin', r: .75 });
   const rig = bruteRig(r, { skin: fur, dark: hide, claw: mat('#1a1410', { r: .3 }), h: 1, wide: 1.02, fingers: 4 });
   for (let i = 0; i < 14; i++) add(rig.body, G.cone(.04, .18, 5), fur, [Math.sin(i * 1.7) * .28, 1.15 + (i % 5) * .1, Math.cos(i) * .2], [Math.PI, 0, 0]);
   add(rig.head, G.sph(.2, 16, 12), fur, [0, .02, 0], [0, 0, 0], [1.05, .95, 1.05]);
@@ -1476,7 +1476,7 @@ B.brinewraith = r => {
   for (const sx of [-1, 1]) add(rig.head, G.box(.03, .18, .12), wet, [sx * .14, .02, -.02], [0, sx * .5, 0]);
 };
 B.pickvein = r => {
-  const cloth = mat('#3a3428', { map: 'cloth', r: .85 }), skin = mat('#8a6a4a', { map: 'skin', r: .58 }), helm = mat('#c8a040', { map: 'metal', m: .55, r: .35 }), steel = mat('#8a9098', { map: 'metal', m: .8, r: .28 });
+  const cloth = mat('#5a4e3c', { map: 'cloth', r: .85 }), skin = mat('#a07a54', { map: 'skin', r: .58 }), helm = mat('#c8a040', { map: 'metal', m: .55, r: .35 }), steel = mat('#8a9098', { map: 'metal', m: .8, r: .28 });
   const rig = bruteRig(r, { skin: cloth, dark: cloth, claw: skin, h: 1, wide: 1, fingers: 4, clawLen: .07 });
   add(rig.body, G.box(.46, .32, .2), mat('#5a4a28', { r: .8 }), [0, 1.12, .22]);
   add(rig.body, G.box(.5, .18, .28), cloth, [0, 1.48, .08]);
@@ -1499,7 +1499,7 @@ B.pickvein = r => {
   add(pick, G.cone(.03, .16, 5), steel, [-.2, -.9, 0], [0, 0, .8]);
 };
 B.hornskew = r => {
-  const hide = mat('#3a2820', { map: 'fur', bump: 'fur', bs: 2.2, r: .78 }), bone = mat('#e8dcc0', { r: .38 }), blade = mat('#c8ccd0', { map: 'metal', m: .85, r: .22 });
+  const hide = mat('#5c4034', { map: 'fur', bump: 'fur', bs: 2.2, r: .78 }), bone = mat('#e8dcc0', { r: .38 }), blade = mat('#c8ccd0', { map: 'metal', m: .85, r: .22 });
   const rig = bruteRig(r, { skin: hide, dark: hide, claw: bone, h: 1.02, wide: 1.08, fingers: 3, clawLen: .1 });
   add(rig.head, G.sph(.21, 16, 12), hide, [0, .02, .02], [0, 0, 0], [1.05, .95, 1.12]);
   add(rig.head, G.sph(.1, 12, 8), hide, [0, -.05, .16], [0, 0, 0], [1.05, .7, 1.3]);
@@ -1518,7 +1518,7 @@ B.hornskew = r => {
   }
 };
 B.ironmaul = r => {
-  const hide = mat('#4a4038', { map: 'skin', bump: 'skin', bs: 2, r: .68 }), plate = mat('#5a6168', { map: 'metal', m: .82, r: .32 }), dark = mat('#2a2420', { r: .6 });
+  const hide = mat('#6a584c', { map: 'skin', bump: 'skin', bs: 2, r: .68 }), plate = mat('#7a848c', { map: 'metal', m: .82, r: .32 }), dark = mat('#3a322c', { r: .6 });
   const rig = bruteRig(r, { skin: hide, dark, claw: dark, h: 1.16, wide: 1.42, fingers: 4, clawLen: .12 });
   add(rig.body, G.box(.7, .55, .18), plate, [0, 1.42, .32]);
   add(rig.body, G.box(.86, .22, .4), plate, [0, 1.68, .02]);
@@ -1910,8 +1910,8 @@ export function buildVehicle(kind = 'sedan') {
     const body = kind === 'jet' ? '#c8d0d8' : kind === 'tank' ? '#4a5438' : kind === 'cycle' ? '#1a1c22' : kind === 'hover' ? '#2a3858' : kind === 'ski' ? '#e8f0f4' : kind === 'sub' ? '#2a4a58' : '#6a4a28';
     const pm = mat(body, { m: .55, r: .35, map: 'metal' });
     if (kind === 'jet') {
-      const skin = new THREE.MeshPhysicalMaterial({ color: '#5c656e', roughness: .22, metalness: .86, clearcoat: .7, clearcoatRoughness: .16, envMapIntensity: 1.7 });
-      const panel = mat('#6e7680', { m: .7, r: .34, map: 'metal' });
+      const skin = new THREE.MeshPhysicalMaterial({ color: '#b7c0c8', roughness: .24, metalness: .78, clearcoat: .65, clearcoatRoughness: .18, envMapIntensity: 1.7 });
+      const panel = mat('#6a7380', { m: .7, r: .34, map: 'metal' });
       const canopy = new THREE.MeshPhysicalMaterial({ color: '#6aa0b8', roughness: .04, metalness: .15, transparent: true, opacity: .42, clearcoat: 1, envMapIntensity: 1.8 });
       add(g, G.cap(.42, 3.6), skin, [0, .95, -.15], [Math.PI / 2, 0, 0], [1.15, 1, .72]);
       add(g, G.cone(.38, 1.7, 14), skin, [0, .92, 2.55], [Math.PI / 2, 0, 0]);
