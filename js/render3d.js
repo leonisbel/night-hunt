@@ -11,6 +11,7 @@ import { loadSky, skyById } from './skies.js';
 import { dressLobby } from './lobbydress.js';
 import { dressFuture } from './futurecity.js';
 import { dressMiami } from './miami.js';
+import { dressHouses } from './houses.js';
 import { flyPose } from './playgate.js';
 import { buildIntroDragon, poseIntroDragon } from './introdragon.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
@@ -269,7 +270,7 @@ export class World {
     this.map = map; this.theme = THEMES[map.theme] || THEMES['Foggy Woods'];
     const T = this.theme, L = this.level;
     L.traverse(o => { if (o.isMesh && o.userData.own && !o.geometry.userData.shared) o.geometry.dispose(); });
-    L.clear(); this.lobbyDress = null; this.future = null; this.miami = null; if (this.items) { for (const e of this.items.values()) this.scene.remove(e.g); this.items.clear(); } this.lamps = []; this.bushes = []; this.lobbyHeli = null; this.omens = new Map(); this.boats = new Map(); if (this.bio) { this.scene.remove(this.bio); this.bio = null; }
+    L.clear(); this.lobbyDress = null; this.future = null; this.miami = null; this.houses = null; if (this.items) { for (const e of this.items.values()) this.scene.remove(e.g); this.items.clear(); } this.lamps = []; this.bushes = []; this.lobbyHeli = null; this.omens = new Map(); this.boats = new Map(); if (this.bio) { this.scene.remove(this.bio); this.bio = null; }
     for (const c of this.chars.values()) this.dyn.remove(c.obj); this.chars.clear();
     const s = this.scene; s.fog.color.set(T.fog); s.fog.density = T.dens; s.background.set(T.fog).multiplyScalar(.6); this.natG = null;
     { // v1.6: HDRI night sky, volumetric fog density, per-map colour grade, rain wetness + wind strength
@@ -329,16 +330,29 @@ export class World {
       if (!isOuter && T.wall !== 'wood' && !w.f && !w.cs && !inB) { const cap = own(new THREE.Mesh(boxUV(new THREE.BoxGeometry(sx + .1, .15, sz + .1), sx, .15, sz, 2), wallMat)); cap.position.set(m.position.x, hgt + .07, m.position.z); L.add(cap); }
       if (w.cs) { const long = sx > sz, n = Math.floor((long ? sx : sz) / 1.6); for (let i = 0; i < n; i++) { const mm = own(new THREE.Mesh(G.box(long ? .8 : sz + .1, .9, long ? sz + .1 : .8), stoneMat)); mm.position.set(long ? (w.x * S + .8 + i * 1.6) : m.position.x, hgt + .45, long ? m.position.z : (w.y * S + .8 + i * 1.6)); mm.castShadow = true; L.add(mm); } }
       // lit windows on the outside walls of houses (one or two storeys); every house has its own light colour
-      if (w.city && (GFX.tier !== 'low' || (w.x + w.y) % 2 < 1)) { const long = sx >= sz, c = w.light || '#ffcf7a'; const wm = own(new THREE.Mesh(G.box(long ? Math.max(.4, sx * .78) : .14, Math.max(.7, hgt * .5), long ? .14 : Math.max(.4, sz * .78)), winMat(c))); wm.position.set(m.position.x + (long ? 0 : (w.x < map.w / 2 ? .08 : -.08)), hgt * .56, m.position.z); L.add(wm); }
+      if (w.city && (GFX.tier !== 'low' || (w.x + w.y) % 2 < 1)) {
+        const long = sx >= sz, c = w.light || '#ffcf7a', len = long ? sx : sz;
+        const nWin = Math.max(1, Math.floor(len / 2.4)), pane = Math.min(1.15, len / (nWin + .4));
+        for (let i = 0; i < nWin; i++) {
+          const wm = own(new THREE.Mesh(G.box(long ? pane : .08, Math.min(1.35, hgt * .28), long ? .08 : pane), winMat(c)));
+          const off = (i + .5) * len / nWin - len / 2;
+          const out = long ? (w.y < map.h / 2 ? -.08 : .08) : (w.x < map.w / 2 ? -.08 : .08);
+          wm.position.set(m.position.x + (long ? off : out), Math.min(hgt * .52, 2.4 + (i % 3) * 2.2), m.position.z + (long ? out : off));
+          L.add(wm);
+        }
+      }
       if (w.city && GFX.tier !== 'low') { const wash = own(new THREE.Mesh(G.box(sx + .08, .1, sz + .08), new THREE.MeshStandardMaterial({ color: '#ffe8c0', emissive: w.light || '#ffd090', emissiveIntensity: 1.8, roughness: .35 }))); wash.position.set(m.position.x, hgt - .08, m.position.z); L.add(wash); }
       if (inB && inB.type === 'facility' && inB.kind !== 'spire' && (w.h <= 26 || w.w <= 26)) { const long = sx > sz, len = long ? sx : sz, n = Math.floor(len / 3.4), c = inB.light && inB.light !== 'warm' ? inB.light : '#ffd27a';
         const onEdge = long ? (Math.abs(w.y - inB.y) < 2 || Math.abs(w.y + w.h - inB.y - inB.h) < 2) : (Math.abs(w.x - inB.x) < 2 || Math.abs(w.x + w.w - inB.x - inB.w) < 2);
-        if (onEdge && n > 0) for (let i = 0; i < n; i++) { const wm = own(new THREE.Mesh(G.box(long ? 1.05 : sz + .06, 1.05, long ? sz + .06 : 1.05), winMat(c)));
-          const off = (i + .5) * len / n - len / 2; wm.position.set(m.position.x + (long ? off : 0), 1.8, m.position.z + (long ? 0 : off)); L.add(wm); } }
+        if (onEdge && n > 0) for (let i = 0; i < n; i++) { const wm = own(new THREE.Mesh(G.box(long ? 1.05 : .07, 1.05, long ? .07 : 1.05), winMat(c)));
+          const off = (i + .5) * len / n - len / 2, out = long ? (Math.abs(w.y - inB.y) < 2 ? -.06 : .06) : (Math.abs(w.x - inB.x) < 2 ? -.06 : .06);
+          wm.position.set(m.position.x + (long ? off : out), 1.8, m.position.z + (long ? out : off)); L.add(wm); } }
       if (inB && inB.type === 'house' && (w.h <= 26 || w.w <= 26)) { const long = sx > sz, len = long ? sx : sz, n = Math.floor(len / 3.2), c = inB.light || '#ffcf7a';
         const onEdge = long ? (Math.abs(w.y - inB.y) < 2 || Math.abs(w.y + w.h - inB.y - inB.h) < 2) : (Math.abs(w.x - inB.x) < 2 || Math.abs(w.x + w.w - inB.x - inB.w) < 2);
-        if (onEdge && n > 0) for (let i = 0; i < n; i++) for (let fl = 0; fl < (two ? 2 : 1); fl++) { const wm = own(new THREE.Mesh(G.box(long ? 1.15 : sz + .08, 1.2, long ? sz + .08 : 1.15), winMat(c)));
-          const off = (i + .5) * len / n - len / 2; wm.position.set(m.position.x + (long ? off : 0), 1.6 + fl * 2.9, m.position.z + (long ? 0 : off)); L.add(wm); if (c === 'flicker') this.flickerWins.push(wm); } }
+        if (onEdge && n > 0) for (let i = 0; i < n; i++) for (let fl = 0; fl < (two ? 2 : 1); fl++) { const wm = own(new THREE.Mesh(G.box(long ? 1.05 : .07, 1.12, long ? .07 : 1.05), winMat(c)));
+          const off = (i + .5) * len / n - len / 2, out = long ? (Math.abs(w.y - inB.y) < 2 ? -.07 : .07) : (Math.abs(w.x - inB.x) < 2 ? -.07 : .07);
+          wm.position.set(m.position.x + (long ? off : out), 1.55 + fl * 2.85, m.position.z + (long ? out : off)); L.add(wm); if (c === 'flicker') this.flickerWins.push(wm);
+          if (GFX.tier !== 'low') { const fr = own(new THREE.Mesh(G.box(long ? 1.18 : .05, 1.26, long ? .05 : 1.18), new THREE.MeshStandardMaterial({ color: '#d8c8a8', roughness: .55 }))); fr.position.copy(wm.position); L.add(fr); } } }
       if (inB && inB.type === 'house' && (w.h <= 26 || w.w <= 26) && GFX.tier !== 'low') {
         const long = sx > sz, onEdge = long ? (Math.abs(w.y - inB.y) < 2 || Math.abs(w.y + w.h - inB.y - inB.h) < 2) : (Math.abs(w.x - inB.x) < 2 || Math.abs(w.x + w.w - inB.x - inB.w) < 2);
         if (onEdge) {
@@ -481,6 +495,7 @@ export class World {
     }
     if (map.future) { this.future = dressFuture(map, GFX.tier); L.add(this.future.group); }
     if (map.miami) { this.miami = dressMiami(map, GFX.tier); L.add(this.miami.group); } else this.miami = null;
+    this.houses = dressHouses(map, GFX.tier); L.add(this.houses);
     this.lod = []; this.lodT = 0; const tmpS = new THREE.Sphere();
     for (const o of L.children) { if (o.isInstancedMesh || o.isLight) continue; let r = 2;
       if (o.isMesh) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); tmpS.copy(o.geometry.boundingSphere); r = tmpS.radius * Math.max(o.scale.x, o.scale.y, o.scale.z); }

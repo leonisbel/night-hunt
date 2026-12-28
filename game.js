@@ -697,6 +697,17 @@ if (params.has('shot')) {
     let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind === 'super' || kind === 'miami', hideSelf: kind === 'drive' || kind === 'drivephone' || kind === 'super' || kind === 'miami', aim: spot.yaw, cam: camS, day: lobby }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
+  else if (kind === 'house') {
+    shotHold = true; document.body.classList.add('ingame'); $('hud').classList.add('hide'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
+    const map = NightHuntCore.genMap('Fester Street'); world.setMap(map);
+    const home = (map.bld || []).find(b => b.type === 'house') || { x: 400, y: 400, w: 360, h: 300 };
+    const ps = [{ id: 1, n: 'Alex', c: '#3498db', x: home.x + home.w / 2, y: home.y - 80, a: Math.PI / 2, role: 'survivor', al: 1, es: 0, st: {}, lk: '2,1,0' }];
+    const disp = { 1: { dx: ps[0].x, dy: ps[0].y, alt: 0 } };
+    const camS = { free: { x: (home.x + home.w / 2) * 0.05 + 8, y: 4.6, z: (home.y - 40) * 0.05, lx: (home.x + home.w / 2) * 0.05, ly: 2.4, lz: (home.y + home.h / 2) * 0.05 } };
+    const snapS = { state: 'playing', ps, boarded: [], me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 120 };
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: true, hideSelf: true, aim: 0, cam: camS }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
   else if (kind === 'mall') {
     shotHold = true; document.body.classList.add('ingame', 'inlobby'); $('hud').classList.add('hide'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
     const map = NightHuntCore.LOBBY; world.setMap(map);
