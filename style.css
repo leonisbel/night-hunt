@@ -126,10 +126,11 @@ body.cutscene #hostbox,body.cutscene #lobbyhint,body.cutscene #rolebox,body.cuts
 #bhud{display:none;position:fixed;z-index:20;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;background:#000c;border:1px solid #fff6}
 body.touchmode.ingame #bhud{display:flex;align-items:center;justify-content:center}
 body.hudoff #hud,body.hudoff #touch,body.hudoff #specbar,body.hudoff #emotewheel,body.hudoff #flightcard,body.hudoff #keyguide,body.hudoff #driveguide{display:none!important}
-#driveguide{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:6;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(920px,94vw);padding:8px 12px;border-radius:10px;background:#071018d9;border:1px solid #7af6ff66;color:#e8fbff;font:bold 12px sans-serif;letter-spacing:.4px;pointer-events:none}
+#driveguide{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:6;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:min(960px,94vw);padding:10px 14px;border-radius:12px;background:#071018ee;border:1px solid #7af6ff88;color:#e8fbff;font:bold 13px sans-serif;letter-spacing:.3px;pointer-events:none;box-shadow:0 8px 24px #0008}
+#driveguide span{background:#12202c;border:1px solid #7af6ff44;border-radius:7px;padding:3px 7px}
 #driveguide.hide{display:none}
 #driveguide b{color:#7af6ff;margin-right:4px}
-body.driving #joyzone,body.driving #tsprint,body.driving #temote,body.driving #tattack,body.driving #tability,body.driving #tspeed,body.driving #tgrav,body.driving #tinvis,body.driving #topen{display:none!important}
+body.driving #joyzone,body.driving #tsprint,body.driving #temote,body.driving #tattack,body.driving #tability,body.driving #tspeed,body.driving #tgrav,body.driving #tinvis,body.driving #topen,body.driving #blocker2{display:none!important}
 #drivepad{display:none}
 body.touchmode.driving #drivepad{display:block}
 .db{position:fixed;z-index:5;min-width:74px;height:64px;border-radius:14px;border:2px solid #fff8;background:#041018e6;color:#fff;font:bold 13px sans-serif;letter-spacing:1px;touch-action:none}

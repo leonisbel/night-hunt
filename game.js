@@ -614,9 +614,9 @@ if (params.has('shot')) {
     const map = NightHuntCore.genMap('Neon Spire'); world.setMap(map);
     const view = params.get('view') || 'sky';
     const cams = {
-      street: { x: 37, y: 2.2, z: 28, lx: 37, ly: 8, lz: 62 },
-      sky: { x: 18, y: 42, z: 18, lx: 90, ly: 18, lz: 90 },
-      day: { x: 8, y: 28, z: 8, lx: 80, ly: 16, lz: 70 },
+      street: { x: 37, y: 5.2, z: 38, lx: 37, ly: 12, lz: 96 },
+      sky: { x: 18, y: 92, z: 8, lx: 110, ly: 18, lz: 118 },
+      day: { x: 37, y: 8.4, z: 40, lx: 37, ly: 14, lz: 98 },
     };
     const spot = { x: 740, y: 700, yaw: Math.PI, pitch: 0.1, zoom: 0.8 };
     const ps = [{ id: 1, n: 'Alex', c: '#3498db', x: spot.x, y: spot.y, a: spot.yaw, role: 'survivor', al: 1, es: 0, st: {}, lk: '2,1,0' }];
@@ -660,33 +660,41 @@ if (params.has('shot')) {
     setTimeout(() => { window.NH.shotReady = true; }, 700);
   }
   else if (kind === 'drive' || kind === 'drivephone' || kind === 'super' || kind === 'miami' || kind === 'lit') {
-    shotHold = true; document.body.classList.add('ingame', 'inlobby'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
+    shotHold = true; document.body.classList.add('ingame'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
     const phone = kind === 'drivephone';
-    if (phone) { document.body.classList.add('touchmode', 'driving'); $('hud').classList.remove('hide'); $('drivepad').classList.remove('hide'); }
-    else $('hud').classList.add('hide');
-    if (kind === 'drive') { $('driveguide').classList.remove('hide'); document.body.classList.add('driving'); }
+    if (phone) {
+      document.body.classList.add('touchmode', 'driving', 'inlobby');
+      $('hud').classList.remove('hide'); $('drivepad').classList.remove('hide');
+      const shops = $('blocker2'); if (shops) shops.classList.add('hide');
+    } else $('hud').classList.add('hide');
+    if (kind === 'drive') { $('driveguide').classList.remove('hide'); document.body.classList.add('driving', 'inlobby'); }
+    if (kind === 'super' || kind === 'miami') document.body.classList.add('inlobby');
     const lobby = kind !== 'lit';
-    const map = lobby ? NightHuntCore.LOBBY : NightHuntCore.genMap('Fester Street');
+    const map = lobby ? NightHuntCore.LOBBY : NightHuntCore.genMap('Neon Spire');
     world.setMap(map);
-    const car = (NightHuntCore.LOBBY.vehicles || []).find(v => v.kind === 'vanta') || { x: 620, y: 1488, a: 0 };
+    const car = (NightHuntCore.LOBBY.vehicles || []).find(v => v.kind === 'solara') || { x: 1280, y: 1510, a: 0 };
+    const ride = (NightHuntCore.LOBBY.vehicles || []).find(v => v.kind === 'vanta') || car;
     const spots = {
-      drive: { x: car.x, y: car.y, yaw: 0.2, pitch: 0.42, zoom: 0.72 },
-      drivephone: { x: car.x, y: car.y, yaw: 0.2, pitch: 0.42, zoom: 0.72 },
-      super: { x: car.x + 40, y: car.y + 70, yaw: -1.2, pitch: 0.28, zoom: 0.55 },
-      miami: { x: 1800, y: 3520, yaw: 1.35, pitch: 0.18, zoom: 0.7 },
-      lit: { x: 900, y: 900, yaw: 0.4, pitch: 0.22, zoom: 0.62 },
+      drive: { x: ride.x, y: ride.y, yaw: 0.55, pitch: 0.22, zoom: 0.62 },
+      drivephone: { x: ride.x, y: ride.y, yaw: 0.55, pitch: 0.22, zoom: 0.62 },
+      super: { x: 360, y: 900, yaw: 0.85, pitch: 0.18, zoom: 0.34 },
+      miami: { x: 400, y: 400, yaw: 1.15, pitch: 0.2, zoom: 0.58 },
+      lit: { x: 740, y: 700, yaw: 0, pitch: 0.1, zoom: 0.8 },
     };
     const spot = spots[kind];
-    if (kind === 'lit') {
-      const house = (map.bld || []).find(b => b.type === 'house') || map.bld[0];
-      spot.x = house.x + house.w / 2; spot.y = house.y + house.h + 80;
-    }
     const ps = [{ id: 1, n: 'Alex', c: '#3498db', x: spot.x, y: spot.y, a: spot.yaw, role: lobby ? 'lobby' : 'survivor', al: 1, es: 0, st: {}, lk: '2,1,0', bt: kind === 'drive' || kind === 'drivephone' ? 9 : undefined }];
-    const disp = { 1: { dx: spot.x, dy: spot.y, alt: 0 } }, camS = { yaw: spot.yaw, pitch: spot.pitch, zoom: spot.zoom };
+    const disp = { 1: { dx: spot.x, dy: spot.y, alt: 0 } };
+    const camS = kind === 'lit'
+      ? { free: { x: 37, y: 6.2, z: 40, lx: 37, ly: 16, lz: 100 } }
+      : kind === 'miami'
+        ? { free: { x: 72, y: 13.5, z: 204, lx: 86, ly: 4.6, lz: 152 } }
+        : kind === 'super'
+          ? { free: { x: car.x * 0.05 + 3.6, y: 1.15, z: car.y * 0.05 + 5.2, lx: car.x * 0.05, ly: 0.48, lz: car.y * 0.05 } }
+          : { yaw: spot.yaw, pitch: spot.pitch, zoom: spot.zoom };
     const CODE = { pickup: 2, sedan: 3, suv: 4, vanta: 5, solara: 6, nightfang: 7 };
     const bt = lobby ? (NightHuntCore.LOBBY.vehicles || []).map((v, i) => [i + 1, v.x, v.y, v.a, CODE[v.kind] || 3, (kind === 'drive' || kind === 'drivephone') && v.kind === 'vanta' ? 1 : 0, 80, 120, 0]) : null;
     const snapS = { state: lobby ? 'lobby' : 'playing', ps, boarded: [], bt, max: 4, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 0 };
-    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: false, aim: spot.yaw, cam: camS, day: kind === 'miami' }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind === 'super' || kind === 'miami', hideSelf: kind === 'drive' || kind === 'drivephone' || kind === 'super' || kind === 'miami', aim: spot.yaw, cam: camS, day: lobby }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   else if (kind === 'mall') {

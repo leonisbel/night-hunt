@@ -239,16 +239,16 @@ const LOBBY = { w: 7400, h: 5000, walls: [], trees: [], bushes: [], vents: [], p
 // Miami waterfront south of the old lobby edge, and a glass row east of the mall. Mall coordinates stay put.
 { const L = LOBBY;
   L.miami = { sand: 3180, shore: 3720 };
-  L.walls.push({ x: 40, y: 3720, w: L.w - 80, h: 28 });
+  L.walls.push({ x: 40, y: 3720, w: L.w - 80, h: 18, mh: 0.45 });
   const pastel = (x, y, w, h, floors, light) => {
     const ht = 7 + floors * 2.6;
-    L.walls.push({ x, y, w, h: 22, city: ht, light }, { x, y: y + h - 22, w, h: 22, city: ht, light },
-      { x, y, w: 22, h, city: ht, light }, { x: x + w - 22, y, w: 22, h, city: ht, light });
+    L.walls.push({ x, y, w, h: 22, city: ht, light, hide: 1 }, { x, y: y + h - 22, w, h: 22, city: ht, light, hide: 1 },
+      { x, y, w: 22, h, city: ht, light, hide: 1 }, { x: x + w - 22, y, w: 22, h, city: ht, light, hide: 1 });
   };
   const hues = ['#ffd0dc', '#ffe6b0', '#c8e8f4', '#f6d2bc', '#e4d4f6'];
   for (let i = 0; i < 6; i++) pastel(180 + i * 520, 2920, 360, 220, 2 + (i % 3), hues[i % hues.length]);
   for (let i = 0; i < 4; i++) pastel(4700 + i * 620, 520 + i * 40, 280, 340, 6 + (i % 3), '#d5e6f2');
-  for (let i = 0; i < 14; i++) L.trees.push({ x: 220 + i * 480, y: 3460 + (i % 3) * 40, r: 16, palm: 1 });
+  for (let i = 0; i < 22; i++) L.trees.push({ x: 180 + i * 320, y: 3440 + (i % 3) * 46, r: 16, palm: 1 });
   L.roads = L.roads || [];
   L.roads.push({ x: 80, y: 3360, w: L.w - 160, h: 80 });
 }

@@ -1552,18 +1552,67 @@ export function buildVehicle(kind = 'sedan') {
   const suv = kind === 'suv', pickup = kind === 'pickup';
   const superCar = kind === 'vanta' || kind === 'solara' || kind === 'nightfang';
   if (superCar) {
-    const paintHex = kind === 'vanta' ? '#14161c' : kind === 'solara' ? '#c4122e' : '#1d4f8a';
-    const gloss = new THREE.MeshPhysicalMaterial({ color: paintHex, roughness: 0.12, metalness: 0.72, clearcoat: 1, clearcoatRoughness: 0.08 });
-    const L = 4.6, W = 1.9;
-    add(g, G.box(W, 0.32, L), gloss, [0, 0.42, 0]);
-    add(g, G.box(W * 0.92, 0.22, L * 0.42), gloss, [0, 0.62, L * 0.22]);
-    add(g, G.box(W * 0.78, 0.38, L * 0.38), glass, [0, 0.86, -0.05]);
-    add(g, G.box(W * 0.7, 0.08, 0.7), gloss, [0, 0.7, -L * 0.38]);
-    wheel(-W * 0.5, L * 0.32, 0.34); wheel(W * 0.5, L * 0.32, 0.34); wheel(-W * 0.5, -L * 0.32, 0.34); wheel(W * 0.5, -L * 0.32, 0.34);
-    add(g, G.box(0.34, 0.1, 0.08), lamp, [-W * 0.28, 0.5, L * 0.5]); add(g, G.box(0.34, 0.1, 0.08), lamp, [W * 0.28, 0.5, L * 0.5]);
-    add(g, G.box(0.4, 0.08, 0.06), mat('#ff3030', { e: '#ff2020', ei: 2.2 }), [-W * 0.28, 0.5, -L * 0.5]); add(g, G.box(0.4, 0.08, 0.06), mat('#ff3030', { e: '#ff2020', ei: 2.2 }), [W * 0.28, 0.5, -L * 0.5]);
-    g.userData.lights = [[-W * 0.28, 0.55, L * 0.55], [W * 0.28, 0.55, L * 0.55]];
+    const spec = kind === 'vanta'
+      ? { paint: '#2c3344', accent: '#7af6ff', L: 4.62, W: 1.96, roof: 0.92, wing: 0.12, name: 'Vanta RS' }
+      : kind === 'solara'
+        ? { paint: '#c4122c', accent: '#f0c14a', L: 4.88, W: 1.98, roof: 0.9, wing: 0.08, name: 'Solara GT' }
+        : { paint: '#164e9a', accent: '#ff4ad2', L: 4.7, W: 2.08, roof: 0.86, wing: 0.28, name: 'Nightfang' };
+    const gloss = new THREE.MeshPhysicalMaterial({ color: spec.paint, roughness: 0.06, metalness: 0.82, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.8 });
+    const trim = new THREE.MeshPhysicalMaterial({ color: '#101218', roughness: 0.32, metalness: 0.62, clearcoat: 0.35 });
+    const canopy = new THREE.MeshPhysicalMaterial({ color: '#8ec8e4', roughness: 0.03, metalness: 0.18, transparent: true, opacity: 0.42, clearcoat: 1, envMapIntensity: 1.6 });
+    const rubber = mat('#121212', { r: 0.92 }), rim = new THREE.MeshPhysicalMaterial({ color: '#d8dde4', roughness: 0.18, metalness: 0.92, clearcoat: 0.6 });
+    const L = spec.L, W = spec.W, hl = L / 2;
+    const profile = new THREE.Shape();
+    profile.moveTo(-hl, 0.16);
+    profile.lineTo(-hl, 0.4);
+    profile.lineTo(-hl * 0.82, 0.5);
+    profile.lineTo(-hl * 0.46, 0.54);
+    profile.lineTo(-hl * 0.3, spec.roof);
+    profile.lineTo(hl * 0.04, spec.roof + 0.03);
+    profile.lineTo(hl * 0.24, 0.58);
+    profile.lineTo(hl * 0.7, 0.44);
+    profile.lineTo(hl, 0.3);
+    profile.lineTo(hl, 0.14);
+    profile.lineTo(-hl, 0.16);
+    const bodyGeo = new THREE.ExtrudeGeometry(profile, { depth: W * 0.78, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06, bevelSegments: 3, curveSegments: 8 });
+    bodyGeo.translate(0, 0, -W * 0.39);
+    bodyGeo.rotateY(-Math.PI / 2);
+    const body = new THREE.Mesh(bodyGeo, gloss); body.castShadow = true; body.receiveShadow = true; g.add(body);
+    add(g, G.box(W * 0.86, 0.08, L * 0.9), trim, [0, 0.14, 0]);
+    add(g, G.box(W * 0.92, 0.1, 0.22), trim, [0, 0.2, hl - 0.04]);
+    add(g, G.box(W * 0.7, 0.22, L * 0.28), canopy, [0, spec.roof - 0.12, -0.08]);
+    const glass = add(g, G.box(W * 0.62, 0.28, 0.06), canopy, [0, 0.72, hl * 0.16]); glass.rotation.x = -0.55;
+    add(g, G.box(0.05, 0.22, L * 0.22), canopy, [W * 0.36, 0.7, -0.12]);
+    add(g, G.box(0.05, 0.22, L * 0.22), canopy, [-W * 0.36, 0.7, -0.12]);
+    const rearGlass = add(g, G.box(W * 0.58, 0.24, 0.05), canopy, [0, 0.7, -hl * 0.22]); rearGlass.rotation.x = 0.5;
+    add(g, G.box(W * 0.22, 0.03, L * 0.55), new THREE.MeshStandardMaterial({ color: spec.accent, emissive: spec.accent, emissiveIntensity: 0.55, roughness: 0.28, metalness: 0.4 }), [0, 0.5, 0.08]);
+    add(g, G.box(0.16, 0.08, 0.22), gloss, [W * 0.48, 0.62, hl * 0.12]);
+    add(g, G.box(0.16, 0.08, 0.22), gloss, [-W * 0.48, 0.62, hl * 0.12]);
+    if (spec.wing > 0.1) {
+      add(g, G.box(W * 0.92, 0.05, 0.28), gloss, [0, 0.78, -hl + 0.18]);
+      add(g, G.box(0.05, spec.wing, 0.22), trim, [W * 0.4, 0.64, -hl + 0.2]);
+      add(g, G.box(0.05, spec.wing, 0.22), trim, [-W * 0.4, 0.64, -hl + 0.2]);
+    } else {
+      add(g, G.box(W * 0.7, 0.05, 0.16), gloss, [0, 0.58, -hl + 0.12]);
+    }
+    add(g, G.box(W * 0.62, 0.08, 0.16), trim, [0, 0.22, -hl + 0.06]);
+    add(g, G.cyl(0.045, 0.045, 0.12, 10), trim, [-0.18, 0.24, -hl + 0.02], [Math.PI / 2, 0, 0]);
+    add(g, G.cyl(0.045, 0.045, 0.12, 10), trim, [0.18, 0.24, -hl + 0.02], [Math.PI / 2, 0, 0]);
+    const wr = 0.34, ww = 0.24;
+    const sportWheel = (x, z) => {
+      add(g, G.cyl(wr, wr, ww, 18), rubber, [x, wr, z], [0, 0, Math.PI / 2]);
+      add(g, G.cyl(wr * 0.62, wr * 0.62, ww + 0.02, 16), rim, [x, wr, z], [0, 0, Math.PI / 2]);
+      add(g, G.cyl(wr * 0.16, wr * 0.16, ww + 0.04, 10), trim, [x, wr, z], [0, 0, Math.PI / 2]);
+    };
+    sportWheel(-W * 0.48, L * 0.3); sportWheel(W * 0.48, L * 0.3); sportWheel(-W * 0.48, -L * 0.3); sportWheel(W * 0.48, -L * 0.3);
+    const head = mat('#fff6d8', { e: '#fff1c4', ei: 2.8 }), tail = mat('#ff3030', { e: '#ff2020', ei: 3 });
+    add(g, G.box(0.38, 0.07, 0.08), head, [-W * 0.28, 0.4, hl - 0.02]); add(g, G.box(0.38, 0.07, 0.08), head, [W * 0.28, 0.4, hl - 0.02]);
+    add(g, G.box(W * 0.72, 0.05, 0.05), tail, [0, 0.46, -hl + 0.02]);
+    glow(g, '#fff4d0', [-W * 0.28, 0.4, hl + 0.04], 0.38); glow(g, '#fff4d0', [W * 0.28, 0.4, hl + 0.04], 0.38);
+    glow(g, '#ff4040', [0, 0.46, -hl - 0.02], 0.32);
+    g.userData.lights = [[-W * 0.28, 0.42, hl + 0.06], [W * 0.28, 0.42, hl + 0.06]];
     g.userData.super = 1;
+    g.userData.label = spec.name;
     return g;
   }
   const L = pickup ? 4.8 : suv ? 4.3 : 4.4, H = suv ? 1.55 : pickup ? 1.45 : 1.15, W = suv ? 1.85 : 1.75;

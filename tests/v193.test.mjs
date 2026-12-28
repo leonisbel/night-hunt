@@ -77,8 +77,17 @@ check('driving controls, supercars, and the Miami lobby are in the build', () =>
   assert.ok(Core.LOBBY.vehicles.some(v => v.kind === 'vanta'));
   assert.ok(Core.LOBBY.w > 4600 && Core.LOBBY.h > 2800);
   assert.ok(Core.LOBBY.miami && Core.LOBBY.miami.shore > 3000);
-  assert.ok(Core.LOBBY.trees.some(t => t.palm));
+  assert.ok(Core.LOBBY.trees.filter(t => t.palm).length >= 16);
+  assert.ok(readFileSync(new URL('../js/models.js', import.meta.url), 'utf8').includes('ExtrudeGeometry'));
+  assert.ok(readFileSync(new URL('../js/miami.js', import.meta.url), 'utf8').includes('artDeco'));
   assert.ok(Core.LOBBY.mall && Core.LOBBY.zones.some(z => z.k === 'weapons'));
+  assert.equal(Core.VEH_DEF.vanta.name, 'Vanta RS');
+  assert.equal(Core.VEH_DEF.solara.name, 'Solara GT');
+  assert.equal(Core.VEH_DEF.nightfang.name, 'Nightfang');
+  assert.ok(Core.LOBBY.vehicles.filter(v => Core.VEH_DEF[v.kind] && Core.VEH_DEF[v.kind].super).length >= 3);
+  const city = Core.genMap('Neon Spire');
+  assert.ok(city.vehicles.filter(v => Core.VEH_DEF[v.kind] && Core.VEH_DEF[v.kind].super).length >= 3);
+  assert.ok(Core.LOBBY.miami.sand < Core.LOBBY.miami.shore);
 });
 
 check('a supercar accelerates, brakes, and steers from the driving controls', () => {

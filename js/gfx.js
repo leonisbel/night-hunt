@@ -18,9 +18,9 @@ export const AUTO = DOC && !new URLSearchParams(location.search).get('gfx') && !
 const PRESETS = {
   //       pixel ratio cap, MSAA, moon shadow map, flashlight shadow, SSAO taps, volumetric steps (+shadowed shafts), bloom mips, DOF, foliage density, PCSS
   low:   { pr: 1,    msaa: 0, shadow: 0,    flashShadow: 256,  ssao: 0,  vol: 0,  volShadow: false, bloom: 0, dof: false, fol: .28, pcss: false, aniso: 1,  realFol: false },
-  med:   { pr: 1.25, msaa: 0, shadow: 1024, flashShadow: 512,  ssao: 0,  vol: 10, volShadow: false, bloom: 4, dof: false, fol: .55, pcss: false, aniso: 4,  realFol: false },
-  high:  { pr: 1.75, msaa: 4, shadow: 2048, flashShadow: 1024, ssao: 12, vol: 22, volShadow: true,  bloom: 6, dof: true,  fol: 1,   pcss: true,  aniso: 8,  realFol: true },
-  ultra: { pr: 2,    msaa: 4, shadow: 4096, flashShadow: 2048, ssao: 18, vol: 32, volShadow: true,  bloom: 7, dof: true,  fol: 1.5, pcss: true,  aniso: 16, realFol: true },
+  med:   { pr: 1.3,  msaa: 0, shadow: 1024, flashShadow: 512,  ssao: 0,  vol: 14, volShadow: false, bloom: 6, dof: false, fol: .58, pcss: false, aniso: 4,  realFol: false },
+  high:  { pr: 1.85, msaa: 4, shadow: 2048, flashShadow: 1024, ssao: 16, vol: 26, volShadow: true,  bloom: 8, dof: true,  fol: 1,   pcss: true,  aniso: 8,  realFol: true },
+  ultra: { pr: 2,    msaa: 4, shadow: 4096, flashShadow: 2048, ssao: 22, vol: 38, volShadow: true,  bloom: 8, dof: true,  fol: 1.5, pcss: true,  aniso: 16, realFol: true },
 };
 export const GFX = { tier: TIER, ...PRESETS[TIER] };
 export function setTier(t) { try { if (t === 'auto') localStorage.removeItem('nh_gfx'); else localStorage.setItem('nh_gfx', t); } catch (e) { /* ignore */ } }
@@ -419,7 +419,7 @@ export class PostFX {
     const defs = {}; if (this.needDepth) defs.USE_DEPTH = 1; if (g.ssao) defs.USE_AO = 1; if (g.vol) defs.USE_VOL = 1; if (g.bloom) defs.USE_BLOOM = 1; if (g.dof) defs.USE_DOF = 1;
     this.comp = quad(COMP_FS, { tDiffuse: { value: this.rt.texture }, tDepth: { value: this.rt.depthTexture }, tAO: { value: this.aoT?.texture }, tVol: { value: this.volT?.texture }, tBloom: { value: this.bl[0]?.texture }, tDofA: { value: this.dA?.texture }, tDofB: { value: this.dB?.texture },
       uTime: { value: 0 }, uVig: { value: 1 }, uGrain: { value: .06 }, uGrey: { value: 0 }, uRed: { value: 0 }, uAb: { value: .6 }, uExp: { value: 1.6 }, uFade: { value: 0 }, uFlash: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uHalfTexel: { value: new THREE.Vector2() },
-      uAO: { value: .85 }, uVolK: { value: 1 }, uVolExt: { value: .2 }, uBloom: { value: .55 }, uDof: { value: 0 }, uFocus: { value: 10 }, uFocusR: { value: 8 }, uNear: { value: .3 }, uFar: { value: 260 }, uSat: { value: 1 },
+      uAO: { value: .9 }, uVolK: { value: 1 }, uVolExt: { value: .2 }, uBloom: { value: .72 }, uDof: { value: 0 }, uFocus: { value: 10 }, uFocusR: { value: 8 }, uNear: { value: .3 }, uFar: { value: 260 }, uSat: { value: 1.06 },
       uLift: { value: new THREE.Vector3(0, 0, 0) }, uGamma: { value: new THREE.Vector3(1, 1, 1) }, uGain: { value: new THREE.Vector3(1, 1, 1) } }, defs);
     this.scene = new THREE.Scene(); this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.comp); this.mesh.frustumCulled = false; this.scene.add(this.mesh); this.cam = new THREE.Camera();
     this.u = this.comp.uniforms; this.vol = { moon: null, flash: null, lights: [], dens: .04, on: true };

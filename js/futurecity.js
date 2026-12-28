@@ -1,4 +1,4 @@
-// Neon Spire dressing: a dense downtown of varied towers, storefronts, traffic and a far skyline.
+// Neon Spire dressing: a dense downtown of glass and steel towers, storefronts, traffic and a far skyline.
 // Traffic, drones, bridges and the horizon skyline do not collide. Counts shrink on the low tier.
 import * as THREE from '../vendor/three.module.min.js';
 
@@ -11,6 +11,7 @@ const BUDGET = {
 };
 const SHOPS = ['LUMEN MART', 'COPPER NOODLE', 'VOID CAFE', 'PULSE ARCADE', 'MIST TEA', 'IRON BAKERY', 'DRIFT RECORDS', 'ASH BOOKS'];
 const NEON = ['#3ee0ff', '#ff3ec8', '#ffb020', '#b388ff', '#7dffc3'];
+const STONE = ['#8d97a3', '#6f7c88', '#9aa3ad', '#5c6874', '#a8b0b8'];
 
 function holo(text, color) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 160;
@@ -22,19 +23,33 @@ function holo(text, color) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false });
 }
-function facadeTex(hex) {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
-  g.fillStyle = '#1a2430'; g.fillRect(0, 0, 128, 256);
-  g.strokeStyle = '#c5d4e2'; g.lineWidth = 2;
-  for (let y = 0; y <= 256; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); }
-  for (let x = 0; x <= 128; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
-  for (let y = 2; y < 256; y += 16) for (let x = 2; x < 128; x += 16) {
-    const lit = ((x * 5 + y * 3) % 40) > 6;
-    g.fillStyle = !lit ? '#243040' : ((x + y) % 48 === 0 ? '#ffd27a' : (x % 32 === 0 ? '#ff7ad4' : hex));
-    g.fillRect(x, y, 12, 12);
+function facadeTex(accent, stone) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d');
+  g.fillStyle = stone; g.fillRect(0, 0, 256, 512);
+  g.fillStyle = '#1a222c';
+  for (let y = 0; y < 512; y += 32) g.fillRect(0, y, 256, 3);
+  for (let y = 6; y < 512; y += 32) for (let x = 6; x < 256; x += 28) {
+    const n = (x * 13 + y * 7) % 17;
+    const lit = n > 3;
+    g.fillStyle = !lit ? '#15202c' : n > 13 ? '#ffe7b0' : n > 9 ? '#d7f3ff' : '#f0c98a';
+    g.fillRect(x, y, 18, 20);
+    g.fillStyle = '#0c1218'; g.fillRect(x + 8, y, 2, 20);
+    if (lit) { g.fillStyle = accent; g.globalAlpha = 0.35; g.fillRect(x, y + 18, 18, 2); g.globalAlpha = 1; }
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
   return t;
+}
+function tiledBox(w, h, d, tile = 7.5) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const uv = geo.attributes.uv;
+  const faces = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let f = 0; f < 6; f++) {
+    const ru = Math.max(1, faces[f][0] / tile), rv = Math.max(1, faces[f][1] / tile);
+    for (let i = 0; i < 4; i++) { const k = f * 4 + i; uv.setXY(k, uv.getX(k) * ru, uv.getY(k) * rv); }
+  }
+  uv.needsUpdate = true;
+  return geo;
 }
 function std(color, o = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: o.r ?? 0.42, metalness: o.m ?? 0.28, emissive: o.e || '#000', emissiveIntensity: o.ei || 0 });
@@ -42,28 +57,35 @@ function std(color, o = {}) {
 function heightOf(b) {
   const floors = b.floors || 4;
   if (b.shape === 'needle') return 78 + floors * 6;
-  if (b.shape === 'slab' || b.shape === 'midrise') return 14 + floors * 4.2;
-  return 36 + floors * 7.2;
+  if (b.shape === 'slab' || b.shape === 'midrise') return 16 + floors * 4.4;
+  return 38 + floors * 7.4;
 }
 
 export function dressFuture(map, tier) {
   const group = new THREE.Group(); group.name = 'future';
   const B = BUDGET[tier] || BUDGET.high;
   const low = tier === 'low';
-  const steel = std('#c5d0da', { m: 0.78, r: 0.24 });
-  const dark = std('#141820', { m: 0.4, r: 0.5 });
+  const steel = std('#c5d0da', { m: 0.82, r: 0.22 });
+  const dark = std('#1a212b', { m: 0.45, r: 0.42 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#9eb4c6', roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.55, emissive: '#1a3040', emissiveIntensity: 0.25 });
   const facades = {};
-  const facade = (hex) => facades[hex] || (facades[hex] = new THREE.MeshPhysicalMaterial({
-    map: facadeTex(hex), emissiveMap: facadeTex(hex), color: '#f2f7fb', emissive: hex, emissiveIntensity: low ? 0.85 : 1.15,
-    roughness: 0.14, metalness: 0.62, envMapIntensity: 1.35, clearcoat: low ? 0 : 0.55, clearcoatRoughness: 0.18,
-  }));
-  const neonMats = NEON.map(c => std('#10141c', { e: c, ei: 2.1, m: 0.3, r: 0.28 }));
+  const facade = (accent, stone) => {
+    const key = accent + stone;
+    if (facades[key]) return facades[key];
+    const tex = facadeTex(accent, stone);
+    return facades[key] = new THREE.MeshPhysicalMaterial({
+      map: tex, emissiveMap: tex, color: '#e7eef4', emissive: '#ffffff', emissiveIntensity: low ? 0.5 : 0.78,
+      roughness: 0.28, metalness: 0.42, envMapIntensity: 1.35, clearcoat: low ? 0.15 : 0.55, clearcoatRoughness: 0.18,
+    });
+  };
+  const neonMats = NEON.map(c => std('#10141c', { e: c, ei: 2.4, m: 0.3, r: 0.28 }));
   const spires = (map.bld || []).filter(b => b.kind === 'spire');
   const dummy = new THREE.Object3D();
   const flick = [];
 
-  const addBox = (w, h, d, mat, x, y, z, ry = 0) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const addBox = (w, h, d, mat, x, y, z, ry = 0, tile = 0) => {
+    const geo = tile ? tiledBox(w, h, d, tile) : new THREE.BoxGeometry(w, h, d);
+    const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = !low; m.receiveShadow = true; group.add(m); return m;
   };
 
@@ -72,34 +94,42 @@ export function dressFuture(map, tier) {
     const w = b.w * S * 0.9, d = b.h * S * 0.9;
     const cx = (b.x + b.w / 2) * S, cz = (b.y + b.h / 2) * S;
     const col = b.light || NEON[i % NEON.length];
-    const mat = facade(col);
+    const mat = facade(col, STONE[i % STONE.length]);
     const shape = b.shape || 'setback';
+    const shaft = (bw, bh, bd, x, y, z, ry = 0) => addBox(bw, bh, bd, mat, x, y, z, ry, 7.2);
     if (low || shape === 'slab' || shape === 'midrise') {
-      addBox(w, H, d, mat, cx, H / 2, cz);
+      shaft(w, H, d, cx, H / 2, cz);
     } else if (shape === 'needle') {
-      addBox(w * 0.42, H, d * 0.42, mat, cx, H / 2, cz);
-      addBox(w * 0.62, H * 0.18, d * 0.62, mat, cx, H * 0.12, cz);
+      shaft(w * 0.46, H, d * 0.46, cx, H / 2, cz);
+      shaft(w * 0.7, H * 0.16, d * 0.7, cx, H * 0.1, cz);
     } else if (shape === 'taper') {
-      addBox(w, H * 0.46, d, mat, cx, H * 0.23, cz);
-      addBox(w * 0.72, H * 0.32, d * 0.72, mat, cx, H * 0.62, cz);
-      addBox(w * 0.42, H * 0.22, d * 0.42, mat, cx, H * 0.89, cz);
+      shaft(w, H * 0.46, d, cx, H * 0.23, cz);
+      shaft(w * 0.72, H * 0.32, d * 0.72, cx, H * 0.62, cz);
+      shaft(w * 0.42, H * 0.22, d * 0.42, cx, H * 0.89, cz);
     } else if (shape === 'twist') {
-      const steps = 5;
+      const steps = low ? 3 : 6;
       for (let s = 0; s < steps; s++) {
-        const sc = 1 - s * 0.08;
-        addBox(w * sc, H / steps + 0.2, d * sc, mat, cx, (s + 0.5) * (H / steps), cz, s * 0.16);
+        const sc = 1 - s * 0.07;
+        shaft(w * sc, H / steps + 0.25, d * sc, cx, (s + 0.5) * (H / steps), cz, s * 0.14);
       }
     } else {
-      addBox(w, H * 0.52, d, mat, cx, H * 0.26, cz);
-      addBox(w * 0.74, H * 0.28, d * 0.74, mat, cx, H * 0.66, cz);
-      addBox(w * 0.46, H * 0.2, d * 0.46, mat, cx, H * 0.9, cz);
+      shaft(w, H * 0.5, d, cx, H * 0.25, cz);
+      shaft(w * 0.76, H * 0.28, d * 0.76, cx, H * 0.64, cz);
+      shaft(w * 0.48, H * 0.22, d * 0.48, cx, H * 0.89, cz);
     }
-    const podium = addBox(w * 1.02, 3.4, d * 1.02, dark, cx, 1.7, cz);
-    podium.castShadow = false;
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(8.5, w * 0.72), 1.15), holo(SHOPS[i % SHOPS.length], col));
-    sign.position.set(cx, 2.5, cz - d * 0.52); group.add(sign);
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, 0.1, 0.1), neonMats[i % neonMats.length]);
-    strip.position.set(cx, 3.55, cz - d * 0.5); group.add(strip); flick.push(strip);
+    addBox(w * 1.04, 4.2, d * 1.04, dark, cx, 2.1, cz);
+    const shopGlass = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, 2.4, 0.08), glass);
+    shopGlass.position.set(cx, 1.7, cz - d * 0.53); group.add(shopGlass);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(8.5, w * 0.72), 1.05), holo(SHOPS[i % SHOPS.length], col));
+    sign.position.set(cx, 3.55, cz - d * 0.54); group.add(sign);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(w * 0.94, 0.12, 0.12), neonMats[i % neonMats.length]);
+    strip.position.set(cx, 4.35, cz - d * 0.52); group.add(strip); flick.push(strip);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(w * 0.5, 0.16, 0.16), neonMats[(i + 2) % neonMats.length]);
+    crown.position.set(cx, H + 0.15, cz - d * 0.2); group.add(crown); flick.push(crown);
+    if (!low) {
+      const ledge = addBox(w * 0.98, 0.18, d * 0.98, steel, cx, Math.min(H * 0.5, 22), cz);
+      ledge.castShadow = false;
+    }
     if (!low && i % 3 === 0) {
       const pad = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(3.2, w * 0.22), Math.min(3.2, w * 0.22), 0.18, 16), steel);
       pad.position.set(cx, H + 0.2, cz); group.add(pad);
@@ -111,49 +141,51 @@ export function dressFuture(map, tier) {
     mast.position.set(cx, H + mastH / 2, cz); group.add(mast);
     const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshBasicMaterial({ color: i % 2 ? '#ff4a4a' : col }));
     beacon.position.set(cx, H + mastH + 0.2, cz); group.add(beacon); flick.push(beacon);
-    if (!low && b.name && i % 5 === 0) {
+    if (!low && b.name && i % 4 === 0) {
       const board = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(10, w * 0.7), 1.8), holo(b.name, col));
-      board.position.set(cx, Math.min(H * 0.55, 28), cz - d * 0.52); group.add(board); flick.push(board);
+      board.position.set(cx, Math.min(H * 0.42, 26), cz - d * 0.52); group.add(board); flick.push(board);
     }
   });
 
-  // sky bridges between neighboring towers
   if (B.bridge) {
     let made = 0;
     for (let i = 0; i < spires.length && made < B.bridge; i++) {
       const a = spires[i], b = spires[i + 1];
       if (!b || Math.abs(a.y - b.y) > 8) continue;
-      const y = 16 + (i % 3) * 6;
+      const y = 18 + (i % 3) * 6;
       const x0 = (a.x + a.w) * S, x1 = b.x * S;
       const z = (a.y + a.h / 2) * S;
       const len = Math.max(1, x1 - x0);
-      addBox(len, 0.45, 1.6, steel, (x0 + x1) / 2, y, z);
+      addBox(len, 0.55, 2.1, steel, (x0 + x1) / 2, y, z);
       const glow = new THREE.Mesh(new THREE.BoxGeometry(len, 0.06, 0.12), neonMats[i % neonMats.length]);
-      glow.position.set((x0 + x1) / 2, y - 0.28, z); group.add(glow);
+      glow.position.set((x0 + x1) / 2, y - 0.32, z); group.add(glow);
       made++;
     }
   }
 
-  // wet streets and crosswalks
-  const roadMat = new THREE.MeshStandardMaterial({ color: '#1a1e24', roughness: 0.18, metalness: 0.42, envMapIntensity: 1.2 });
+  const roadMat = new THREE.MeshStandardMaterial({ color: '#1c232b', roughness: 0.08, metalness: 0.62, envMapIntensity: 1.6 });
   const spanX = map.w * S, spanZ = map.h * S;
   for (const y of map.roadY || []) {
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(spanX - 8, 9.2), roadMat);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(spanX - 8, 11.4), roadMat);
     road.rotation.x = -Math.PI / 2; road.position.set(spanX / 2, 0.04, y * S); road.receiveShadow = true; group.add(road);
   }
   for (const x of map.roadX || []) {
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(9.2, spanZ - 8), roadMat);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(11.4, spanZ - 8), roadMat);
     road.rotation.x = -Math.PI / 2; road.position.set(x * S, 0.045, spanZ / 2); road.receiveShadow = true; group.add(road);
   }
-  const stripe = new THREE.MeshBasicMaterial({ color: '#e8eef4' });
+  const stripe = new THREE.MeshBasicMaterial({ color: '#f2f6fa' });
+  const lane = new THREE.MeshBasicMaterial({ color: '#e6c15a' });
   for (const x of map.roadX || []) for (const y of map.roadY || []) {
-    for (let k = -3; k <= 3; k++) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.03, 2.4), stripe);
-      bar.position.set(x * S + k * 0.7, 0.06, y * S); group.add(bar);
+    for (let k = -4; k <= 4; k++) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 2.6), stripe);
+      bar.position.set(x * S + k * 0.72, 0.06, y * S); group.add(bar);
     }
   }
+  for (const y of map.roadY || []) for (let x = 12; x < spanX - 12; x += 8) {
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.025, 0.16), lane);
+    dash.position.set(x, 0.055, y * S); group.add(dash);
+  }
 
-  // planters, lamps
   const nLamp = B.lamp;
   const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.1, 5.4, 6), steel, nLamp);
   const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.85, 0.08, 0.22), neonMats[0], nLamp);
@@ -164,8 +196,8 @@ export function dressFuture(map, tier) {
   const roadsX = map.roadX || [map.w / 2], roadsY = map.roadY || [map.h / 2];
   for (let i = 0; i < nLamp; i++) {
     const alongX = i % 2 === 0;
-    const x = alongX ? 12 + (i * 19) % Math.max(20, spanX - 24) : roadsX[i % roadsX.length] * S + (i % 4 < 2 ? 5.4 : -5.4);
-    const z = alongX ? roadsY[i % roadsY.length] * S + (i % 4 < 2 ? 5.2 : -5.2) : 12 + (i * 17) % Math.max(20, spanZ - 24);
+    const x = alongX ? 12 + (i * 19) % Math.max(20, spanX - 24) : roadsX[i % roadsX.length] * S + (i % 4 < 2 ? 6.2 : -6.2);
+    const z = alongX ? roadsY[i % roadsY.length] * S + (i % 4 < 2 ? 6.1 : -6.1) : 12 + (i * 17) % Math.max(20, spanZ - 24);
     dummy.position.set(x, 2.7, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
     poles.setMatrixAt(poles.count++, dummy.matrix);
     dummy.position.set(x, 5.45, z); dummy.updateMatrix(); heads.setMatrixAt(heads.count++, dummy.matrix);
@@ -175,7 +207,6 @@ export function dressFuture(map, tier) {
   }
   poles.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = pots.instanceMatrix.needsUpdate = leaves.instanceMatrix.needsUpdate = true;
 
-  // holographic billboards
   if (!low) {
     const boards = [['VOID MARKET', '#ff3ec8'], ['GLASS ORBIT', '#3ee0ff'], ['DRIFT HALL', '#ffb020'], ['NIGHT ANNEX', '#b388ff'], ['LUMEN ARC', '#7dffc3']];
     boards.forEach((pair, i) => {
@@ -187,7 +218,6 @@ export function dressFuture(map, tier) {
     });
   }
 
-  // maglev
   const trains = [];
   for (const rail of map.rails || []) {
     const z = rail.y * S;
@@ -209,7 +239,6 @@ export function dressFuture(map, tier) {
     }
   }
 
-  // flying cars on several sky lanes
   const flyers = [];
   const lanes = map.lanes || [];
   for (let i = 0; i < B.fly; i++) {
@@ -230,18 +259,26 @@ export function dressFuture(map, tier) {
     group.add(g); flyers.push(g);
   }
 
-  // street-level parked cars, visual only
-  const parked = new THREE.InstancedMesh(new THREE.BoxGeometry(3.6, 0.7, 1.5), std('#2a3344', { m: 0.55, r: 0.28 }), B.parked);
-  parked.count = 0; group.add(parked);
+  const parkedBody = new THREE.InstancedMesh(new THREE.BoxGeometry(3.7, 0.55, 1.55), std('#2c3848', { m: 0.62, r: 0.22 }), B.parked);
+  const parkedCab = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 0.42, 1.35), new THREE.MeshPhysicalMaterial({ color: '#9ec4d8', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.55 }), B.parked);
+  parkedBody.count = parkedCab.count = 0; group.add(parkedBody, parkedCab);
   for (let i = 0; i < B.parked; i++) {
-    const y = roadsY[i % roadsY.length] * S + (i % 2 ? 3.6 : -3.6);
-    const x = 16 + (i * 23) % Math.max(20, spanX - 30);
-    dummy.position.set(x, 0.4, y); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-    parked.setMatrixAt(parked.count++, dummy.matrix);
+    const alongAve = i < Math.ceil(B.parked * 0.45);
+    const x = alongAve ? roadsX[0] * S + (i % 2 ? 4.5 : -4.5) : 16 + (i * 23) % Math.max(20, spanX - 30);
+    const z = alongAve ? 18 + (i * 11) % Math.max(20, spanZ - 36) : roadsY[i % roadsY.length] * S + (i % 2 ? 4.4 : -4.4);
+    dummy.position.set(x, 0.38, z); dummy.rotation.set(0, alongAve ? Math.PI / 2 : 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    parkedBody.setMatrixAt(parkedBody.count++, dummy.matrix);
+    dummy.position.set(x, 0.78, z); dummy.updateMatrix();
+    parkedCab.setMatrixAt(parkedCab.count++, dummy.matrix);
   }
-  parked.instanceMatrix.needsUpdate = true;
+  parkedBody.instanceMatrix.needsUpdate = parkedCab.instanceMatrix.needsUpdate = true;
+  const walkMat = std('#3a4450', { r: 0.7, m: 0.08 });
+  for (const x of roadsX) {
+    const walk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, spanZ - 10), walkMat);
+    walk.position.set(x * S + 6.6, 0.05, spanZ / 2); walk.receiveShadow = true; group.add(walk);
+    const walk2 = walk.clone(); walk2.position.x = x * S - 6.6; group.add(walk2);
+  }
 
-  // drones
   const drones = [];
   const dMat = std('#d7f6ff', { e: '#7af6ff', ei: 2.0, m: 0.4, r: 0.25 });
   for (let i = 0; i < B.drone; i++) {
@@ -255,7 +292,6 @@ export function dressFuture(map, tier) {
     group.add(d); drones.push(d);
   }
 
-  // steam
   const steam = [];
   for (let i = 0; i < B.steam; i++) {
     const v = (map.vents || [])[i];
@@ -264,7 +300,6 @@ export function dressFuture(map, tier) {
     group.add(puff); steam.push(puff);
   }
 
-  // light shafts
   for (let i = 0; i < B.shaft; i++) {
     const shaft = new THREE.Mesh(new THREE.ConeGeometry(1.6, 9, 10, 1, true), new THREE.MeshBasicMaterial({ color: NEON[i % NEON.length], transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
     const x = (roadsX[i % roadsX.length] || 700) * S;
@@ -272,9 +307,8 @@ export function dressFuture(map, tier) {
     shaft.position.set(x + 4, 4.6, z + 4); group.add(shaft);
   }
 
-  // distant skyline filling the horizon
   const skyN = B.sky;
-  const skyMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), facade(NEON[0]), skyN);
+  const skyMesh = new THREE.InstancedMesh(tiledBox(1, 1, 1, 0.35), facade(NEON[1], '#6d7884'), skyN);
   skyMesh.count = 0; group.add(skyMesh);
   for (let i = 0; i < skyN; i++) {
     const side = i % 4;
