@@ -400,7 +400,18 @@ function hud(mp, ghost) {
 // ---------- v1.4: the walk-in lobby store, boats, storm / weather overlays, Father Fester stage ----------
 const ZONE_TAB = { shop: 'food', mirror: 'clothing', skins: 'skinshop' };
 let lastZone = null;
-function storeZone() { if (!snap || snap.state !== 'lobby' || !map || !map.zones) return null; const md = disp[me]; if (!md) return null; const fl = (snap.ps.find(p => p.id === me) || {}).fl || 0; return map.zones.find(z => (z.fl || 0) === fl && md.dx > z.x && md.dx < z.x + z.w && md.dy > z.y && md.dy < z.y + z.h) || null; }
+function storeZone() {
+  if (!snap || snap.state !== 'lobby' || !map || !map.zones) return null;
+  const md = disp[me]; if (!md) return null;
+  const fl = (snap.ps.find(p => p.id === me) || {}).fl || 0;
+  let best = null, bd = 150;
+  for (const z of map.zones) {
+    if ((z.fl || 0) !== fl) continue;
+    const cx = z.x + z.w / 2, cy = z.y + z.h / 2, d = Math.hypot(md.dx - cx, md.dy - cy);
+    if (d < bd) { bd = d; best = z; }
+  }
+  return best;
+}
 const AURA_NAME = { shadow: 'Shadow', toxic: 'Radiation', frost: 'Frost', blood: 'Blood', lava: 'Heat', neon: 'Neon', ghost: 'Veil', zombie: 'Rot', abyss: 'Abyss', golden: 'Shine' };
 function paintAura() {
   document.body.classList.toggle('photo', !!opt.photo);
@@ -417,10 +428,10 @@ function paintSky(on) {
 }
 function p2Hud(mp, ghost) {
   const z = storeZone(), zp = $('zoneprompt');
-  if (z !== lastZone) { lastZone = z; if (z && z.k !== 'sky') { sfx('click'); locker.open(ZONE_TAB[z.k] || z.k); } }
+  if (z !== lastZone) lastZone = z;
   paintSky(!!(z && z.k === 'sky'));
   paintAura();
-  zp.classList.toggle('hide', !z); if (z) { zp.innerHTML = `${z.ic || '🛒'} ${z.name}<small>${z.k === 'sky' ? 'Pick a sky below. Walk out to close.' : (touch.active ? 'Tap here' : 'Press E') + ' to browse · walk out to leave'}</small>`; zp.onclick = () => { if (z.k !== 'sky') locker.open(ZONE_TAB[z.k] || z.k); }; }
+  zp.classList.toggle('hide', !z); if (z) { zp.innerHTML = `${z.ic || '🛒'} ${z.name}<small>${z.k === 'sky' ? 'Pick a sky below. Walk away to close.' : (touch.active ? 'Tap this button' : 'Press E') + ' to open this shop'}</small>`; zp.onclick = () => { if (z.k !== 'sky') locker.open(ZONE_TAB[z.k] || z.k); }; }
   const live = snap.state === 'playing' && !ghost, S2 = mp.st || {}, ov = $('p2over');
   const cls = live ? (S2.burn ? 'burn' : S2.fog ? 'fog' : S2.snow ? 'snow' : S2.storm ? 'storm' : S2.soak ? 'soak' : '') : '';
   if (ov.className !== cls) ov.className = cls;

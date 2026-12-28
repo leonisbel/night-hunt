@@ -455,8 +455,7 @@ export class World {
       if (!b.nolight && GFX.tier !== 'low') for (let i = 0; i < (many ? 1 : 2); i++) { const l = new THREE.PointLight(many ? b.c : '#ffe2b0', many ? 18 : 16, many ? 28 : 22, 1.2); if (many) l.color.lerp(new THREE.Color('#ffe8c8'), .6); l.position.set((b.x + b.w * (many ? (i + .5) : .62)) * S, 3.2, (b.y + b.h * .5) * S); L.add(l); }
       if (b.kind === 'mall') { const n = GFX.tier === 'low' ? 2 : 5; for (let i = 0; i < n; i++) { const l = new THREE.PointLight('#ffe6c4', GFX.tier === 'low' ? 8 : 16, 40, 1.4); l.position.set((b.x + b.w * (i + 1) / (n + 1)) * S, 7.4, (b.y + b.h * .45) * S); L.add(l); } }
       const sg = textSprite(many ? b.name : '★ STORE ★', many ? b.c : '#ff4a4a', 46); sg.material.depthTest = true; if (many) sg.position.set((b.x + b.w / 2) * S, b.kind === 'mall' ? 9.2 : 6.4, (b.y + b.h / 2) * S); else sg.position.set(b.x * S - .2, 5.2, (b.y + b.h / 2) * S); sg.scale.set(many ? (b.kind === 'mall' ? 18 : 14) : 9, many ? 2.4 : 1.7, 1); L.add(sg); }
-    for (const z of (map.zones || [])) { const col = z.c || (z.k === 'shop' ? '#ffd27a' : z.k === 'mirror' ? '#9ad8ff' : '#ff9af0'); const fy = (z.fl || 0) * 4.2; const zs = textSprite((z.ic ? z.ic + ' ' : '') + (z.c ? z.name : 'COUNTER'), col, 34); zs.material.depthTest = true; const bS = (map.bld || []).find(b => b.store === z.k), cy2 = bS ? (bS.north ? bS.y + 120 : bS.y + bS.h - 120) : z.y + z.h / 2; zs.position.set((z.x + z.w / 2) * S, 2.4 + fy, cy2 * S); zs.scale.set(z.c ? 3 : 5.5, z.c ? .56 : 1, 1); L.add(zs);
-      const rug = own(new THREE.Mesh(new THREE.PlaneGeometry(z.w * S * .9, z.h * S * .85), new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(.22), roughness: .9 }))); rug.rotation.x = -Math.PI / 2; rug.position.set((z.x + z.w / 2) * S, .05 + fy, (z.y + z.h / 2) * S); L.add(rug); }
+    for (const z of (map.zones || [])) { const col = z.c || (z.k === 'shop' ? '#ffd27a' : z.k === 'mirror' ? '#9ad8ff' : '#ff9af0'); const fy = (z.fl || 0) * 4.2; const zs = textSprite((z.ic ? z.ic + ' ' : '') + (z.c ? z.name : 'COUNTER'), col, 34); zs.material.depthTest = true; const bS = (map.bld || []).find(b => b.store === z.k), cy2 = bS ? (bS.north ? bS.y + 120 : bS.y + bS.h - 120) : z.y + z.h / 2; zs.position.set((z.x + z.w / 2) * S, 2.4 + fy, cy2 * S); zs.scale.set(z.c ? 3 : 5.5, z.c ? .56 : 1, 1); L.add(zs); }
     // loot containers
     this.loot = new Map();
     for (const c of map.loot || []) { const o = c.kind === 'chest' ? buildChest() : buildBag(); o.position.set(c.x * S, 0, c.y * S); o.rotation.y = c.a || 0; L.add(o); this.loot.set(c.id, { o, c, open: false, t: 0 }); }
@@ -630,7 +629,7 @@ export class World {
     if ((this.lodT -= dt) <= 0 && this.lod) { this.lodT = .25; const R0 = this.map.theme === 'Helipad Lobby' ? 1e9 : this.map.islands ? 150 : 115;
       for (const o of this.lod) { const dx = o.position.x - px, dz = o.position.z - pz, rr = R0 + o.userData.lr; o.visible = dx * dx + dz * dz < rr * rr; } }
     GU.uTime.value = t; this.fx.u.uTime.value = t;
-    if (this.lobbyDress) this.lobbyDress.tick(t, dt, md);
+    if (this.lobbyDress) this.lobbyDress.tick(t, dt, md, snap);
     if (this.future) this.future.tick(t);
     if (this.miami) this.miami.tick(t);
     { const sk = this.sky.material.uniforms; sk.uMoonDir.value.copy(this.moon.position).sub(this.moon.target.position).normalize(); sk.uMoonDir.value.y = Math.max(.32, sk.uMoonDir.value.y * .55); sk.uMoonDir.value.normalize();

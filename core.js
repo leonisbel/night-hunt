@@ -162,6 +162,7 @@ const LOBBY = { w: 7400, h: 5000, walls: [], trees: [], bushes: [], vents: [], p
     { id: 'north', name: 'NORTH ENTRY', x: n0, y: Y, w: n1 - n0, h: T, face: 'n' },
     { id: 'south', name: 'SOUTH ENTRY', x: s0, y: Y + H - T, w: s1 - s0, h: T, face: 's' },
   ] };
+  for (const e of L.mall.entrances) L.walls.push({ x: e.x, y: e.y, w: e.w, h: e.h, door: e.id, hide: 1, mh: 3.4 });
   L.walls.push({ x: AX, y: AY, w: AW, h: R, fl: 1, mh: 1.05, base: 4.2 }, { x: AX, y: AY + AH - R, w: AW, h: R, fl: 1, mh: 1.05, base: 4.2 },
     { x: AX, y: AY, w: R, h: AH, fl: 1, mh: 1.05, base: 4.2 }, { x: AX + AW - R, y: AY, w: R, h: AH, fl: 1, mh: 1.05, base: 4.2 });
   const P = (k, x, y, w, h, extra = {}) => L.props.push(Object.assign({ k, x: Math.round(x), y: Math.round(y), w, h, solid: extra.solid !== false, fl: extra.fl || 0 }, extra));
@@ -429,7 +430,7 @@ function freeSpot(m, r, near, spread, where) { // where: undefined = land on the
 }
 function collides(m, x, y, r, fl) {
   const F = fl || 0;
-  const wall = w => (w.fl == null || w.fl === F) && x + r > w.x && x - r < w.x + w.w && y + r > w.y && y - r < w.y + w.h;
+  const wall = w => (w.fl == null || w.fl === F) && !(w.door && m._doors && m._doors[w.door]) && x + r > w.x && x - r < w.x + w.w && y + r > w.y && y - r < w.y + w.h;
   const prop = o => o.solid && (o.fl == null || o.fl === F) && x + r > o.x && x - r < o.x + o.w && y + r > o.y && y - r < o.y + o.h;
   return m.walls.some(wall) || m.trees.some(t => Math.hypot(t.x - x, t.y - y) < t.r + r) || (m.poles && m.poles.some(t => Math.hypot(t.x - x, t.y - y) < t.r + r)) || (m.props && m.props.some(prop));
 }
@@ -451,8 +452,25 @@ function send(p, o) { if (p.ws && p.ws.readyState === 1) p.ws.send(JSON.stringif
 function bcast(r, o) { const s = JSON.stringify(o); for (const p of r.players.values()) if (p.ws && p.ws.readyState === 1) p.ws.send(s); }
 function event(r, msg, kind) { bcast(r, { t: 'event', msg, kind: kind || 'info' }); }
 function recolor(r) { const used = new Set(); for (const p of r.players.values()) { if (!used.has(p.color) && p.colorSet) { used.add(p.color); continue; } p.color = COLORS.find(c => !used.has(c)) || '#fff'; p.colorSet = true; used.add(p.color); } }
+function doorNear(e, p) {
+  const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+  return Math.hypot(p.x - cx, p.y - cy) < 130;
+}
+function tickDoors(r, t) {
+  if (!r.map || !r.map.mall) { if (r.map) r.map._doors = null; return; }
+  r.doors = r.doors || {};
+  r.doorHold = r.doorHold || {};
+  const open = {};
+  for (const e of r.map.mall.entrances) {
+    const near = [...r.players.values()].some(p => (p.fl || 0) === 0 && doorNear(e, p));
+    if (near) r.doorHold[e.id] = t + 1.15;
+    open[e.id] = (r.doorHold[e.id] || 0) > t ? 1 : 0;
+    r.doors[e.id] = open[e.id];
+  }
+  r.map._doors = open;
+}
 function toLobby(r) {
-  r.state = 'lobby'; r.map = LOBBY; r.traps = []; r.portal = null; r.extract = null; r.items = []; r.opened = new Set(); bindVehicles(r, LOBBY.vehicles);
+  r.state = 'lobby'; r.map = LOBBY; r.traps = []; r.portal = null; r.extract = null; r.items = []; r.opened = new Set(); r.doors = {}; r.doorHold = {}; bindVehicles(r, LOBBY.vehicles);
   for (const p of r.players.values()) { Object.assign(p, { role: 'lobby', mt: null, alive: true, escaped: false, st: {}, r: 16, stamina: 100, boat: null, esc: 0, seated: false, fl: 0, alt: 0, climb: null, lift: null }, freshKit()); Object.assign(p, freeSpot(LOBBY, 16, LOBBY.spawn, 80)); }
   sendMap(r);
 }
@@ -1064,6 +1082,7 @@ function step() {
       checkEnd(r);
     }
     if (r.state === 'playing') applyAuras(r, dt, t);
+    if (r.state === 'lobby') tickDoors(r, t);
     for (const p of r.players.values()) {
       if (p.bot && !(ENV.TEST_ROLES === 'human-monster' && p.role === 'survivor')) botThink(r, p, t); // kill-cam screenshot hook: survivor bots stand still
       const k = p.keys || {}; let dx = (k.right ? 1 : 0) - (k.left ? 1 : 0), dy = (k.down ? 1 : 0) - (k.up ? 1 : 0);
@@ -1170,7 +1189,7 @@ function snapshot(r, t) {
       if (r.state === 'playing') { q.hp = Math.round(p.hp / p.maxHp * 100); if (p.role === 'survivor') { const s = p.inv[p.sel]; q.w = s ? s.k : null; q.ar = (p.vest > 0 ? 1 : 0) | (p.helmet > 0 ? 2 : 0); } }
       ps.push(q);
     }
-    const o = { t: 's', state: r.state, ps, ex: r.extract, max: r.max, boarded: r.boarded || [],
+    const o = { t: 's', state: r.state, ps, ex: r.extract, max: r.max, boarded: r.boarded || [], doors: r.doors || null,
       tl: r.state === 'playing' ? Math.max(0, Math.ceil(r.roundEnd - t)) : r.state === 'flight' ? Math.ceil(r.flightEnd - t) : r.state === 'results' ? Math.ceil(r.resultsEnd - t) : 0,
       me: { esc: me.esc || 0, fm: me.form || 0, fmT: me.formT ? Math.max(0, Math.ceil(me.formT - t)) : 0, stamina: Math.round(me.stamina), cd: Math.max(0, +(me.cdUntil - t).toFixed(1)), hp: Math.ceil(me.hp), mhp: me.maxHp, inv: me.inv.map(s => s ? [s.k, s.n] : 0), sel: me.sel, ammo: me.ammo, vest: Math.round(me.vest), helmet: Math.round(me.helmet), gear: gearState(me, t), au: me.auraKind || '', fl: me.fl || 0 }, rl: r.roundLen };
     if (om.length) o.om = om;
@@ -1197,7 +1216,7 @@ function handleConnection(ws) {
           if (r) return;
           const max = clamp(parseInt(m.max) || 4, MIN_START, MAX_CAP);
           const nr = { code: code(), name: clean(m.name, 24) || 'Night Hunt Server', max, isPublic: !!m.isPublic, players: new Map(), state: 'lobby', map: LOBBY, traps: [], items: [], opened: new Set(), itemId: 1, roundLen: ROUND_LENS.includes(+m.roundLen) ? +m.roundLen : DEFAULT_LEN, themePick: THEMES.includes(m.theme) ? m.theme : null, diff: ['story', 'normal', 'hard'].includes(m.diff) ? m.diff : 'normal' };
-          bindVehicles(nr, LOBBY.vehicles); rooms.set(nr.code, nr); p = makePlayer(clean(m.player, 16) || 'Player', ws); nr.host = p.id; addToRoom(nr, p); break; }
+          bindVehicles(nr, LOBBY.vehicles); nr.doors = {}; nr.doorHold = {}; rooms.set(nr.code, nr); p = makePlayer(clean(m.player, 16) || 'Player', ws); nr.host = p.id; addToRoom(nr, p); break; }
         case 'join': {
           if (r) return;
           const jr = rooms.get(String(m.code || '').toUpperCase().trim());
@@ -1240,6 +1259,6 @@ function handleConnection(ws) {
     close() { if (p) removeFromRoom(p); p = null; }
   };
 }
-const api = { STORES, LOBBY, genMap, THEMES, inWater, DN_FORMS, WG_FORMS, useAbility, handleConnection, step, rooms, MONSTERS, ITEMS, TICK, MAX_CAP, roomInfo, ROUND_LENS, HATS, ACCS, MSKINS, GEAR, EMOTES, ownerAuthorized, VEH_DEF, VEH_CODE, DRIVE_KEYS: { gas: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', hand: 'Space', horn: 'KeyF', exit: 'KeyE' } };
+const api = { STORES, LOBBY, genMap, THEMES, inWater, DN_FORMS, WG_FORMS, useAbility, handleConnection, step, rooms, MONSTERS, ITEMS, TICK, MAX_CAP, roomInfo, ROUND_LENS, HATS, ACCS, MSKINS, GEAR, EMOTES, ownerAuthorized, VEH_DEF, VEH_CODE, DRIVE_KEYS: { gas: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', hand: 'Space', horn: 'KeyF', exit: 'KeyE' }, collides };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NightHuntCore = api;
 })(typeof self !== 'undefined' ? self : this);

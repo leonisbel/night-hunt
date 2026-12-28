@@ -158,12 +158,13 @@ function buildMallFacade(group, anim, map, mall, tier, focus) {
       s.position.set(cx + slide, 3.55, cz + (e.face === 'n' ? -1.8 : e.face === 's' ? 1.8 : 0));
       s.rotation.y = e.face === 'n' ? Math.PI : 0; group.add(s);
     }
-    doors.push({ a, b, alongZ, cx, cz, shut: paneW * 0.52, open: paneW * 0.96, ex: e.x + e.w / 2, ey: e.y + e.h / 2, reach: Math.max(e.w, e.h) + 220 });
+    doors.push({ id: e.id, a, b, alongZ, cx, cz, shut: paneW * 0.52, open: paneW * 0.96, ex: e.x + e.w / 2, ey: e.y + e.h / 2, reach: Math.max(e.w, e.h) + 220 });
   }
   anim.push(() => {
     for (const d of doors) {
+      const synced = doorSnap.doors && doorSnap.doors[d.id];
       const near = focus.on && Math.hypot(focus.x - d.ex, focus.y - d.ey) < d.reach;
-      const target = near ? d.open : d.shut;
+      const target = (synced || near) ? d.open : d.shut;
       if (d.alongZ) { d.a.position.z += (d.cz - target - d.a.position.z) * 0.16; d.b.position.z += (d.cz + target - d.b.position.z) * 0.16; }
       else { d.a.position.x += (d.cx - target - d.a.position.x) * 0.16; d.b.position.x += (d.cx + target - d.b.position.x) * 0.16; }
     }
@@ -308,7 +309,12 @@ export function dressLobby(map, season, tier, when = new Date()) {
   const anim = [];
   const night = season === 'july4' || season === 'newyear';
   const focus = { x: 0, y: 0, on: false };
-  const done = () => ({ group, night, tick(t, dt, md) { focus.on = !!(md && md.dx != null); if (focus.on) { focus.x = md.dx; focus.y = md.dy; } for (const fn of anim) fn(t, dt); } });
+  const doorSnap = { doors: null };
+  const done = () => ({ group, night, tick(t, dt, md, snap) {
+    focus.on = !!(md && md.dx != null); if (focus.on) { focus.x = md.dx; focus.y = md.dy; }
+    doorSnap.doors = snap && snap.doors;
+    for (const fn of anim) fn(t, dt);
+  } });
   if (!map || typeof document === 'undefined') return done();
   const B = BUDGET[tier] || BUDGET.high;
   const dummy = new THREE.Object3D();
