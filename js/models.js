@@ -1550,6 +1550,22 @@ export function buildVehicle(kind = 'sedan') {
     return g;
   }
   const suv = kind === 'suv', pickup = kind === 'pickup';
+  const superCar = kind === 'vanta' || kind === 'solara' || kind === 'nightfang';
+  if (superCar) {
+    const paintHex = kind === 'vanta' ? '#14161c' : kind === 'solara' ? '#c4122e' : '#1d4f8a';
+    const gloss = new THREE.MeshPhysicalMaterial({ color: paintHex, roughness: 0.12, metalness: 0.72, clearcoat: 1, clearcoatRoughness: 0.08 });
+    const L = 4.6, W = 1.9;
+    add(g, G.box(W, 0.32, L), gloss, [0, 0.42, 0]);
+    add(g, G.box(W * 0.92, 0.22, L * 0.42), gloss, [0, 0.62, L * 0.22]);
+    add(g, G.box(W * 0.78, 0.38, L * 0.38), glass, [0, 0.86, -0.05]);
+    add(g, G.box(W * 0.7, 0.08, 0.7), gloss, [0, 0.7, -L * 0.38]);
+    wheel(-W * 0.5, L * 0.32, 0.34); wheel(W * 0.5, L * 0.32, 0.34); wheel(-W * 0.5, -L * 0.32, 0.34); wheel(W * 0.5, -L * 0.32, 0.34);
+    add(g, G.box(0.34, 0.1, 0.08), lamp, [-W * 0.28, 0.5, L * 0.5]); add(g, G.box(0.34, 0.1, 0.08), lamp, [W * 0.28, 0.5, L * 0.5]);
+    add(g, G.box(0.4, 0.08, 0.06), mat('#ff3030', { e: '#ff2020', ei: 2.2 }), [-W * 0.28, 0.5, -L * 0.5]); add(g, G.box(0.4, 0.08, 0.06), mat('#ff3030', { e: '#ff2020', ei: 2.2 }), [W * 0.28, 0.5, -L * 0.5]);
+    g.userData.lights = [[-W * 0.28, 0.55, L * 0.55], [W * 0.28, 0.55, L * 0.55]];
+    g.userData.super = 1;
+    return g;
+  }
   const L = pickup ? 4.8 : suv ? 4.3 : 4.4, H = suv ? 1.55 : pickup ? 1.45 : 1.15, W = suv ? 1.85 : 1.75;
   add(g, G.box(W, .45, L), paint, [0, .62, 0]);
   if (pickup) { add(g, G.box(W * .96, .35, L * .42), paint, [0, .95, -L * .22]); add(g, G.box(W * .9, H * .7, L * .38), paint, [0, 1.15, L * .12]); add(g, G.box(W * .82, .45, L * .32), glass, [0, 1.35, L * .14]); }

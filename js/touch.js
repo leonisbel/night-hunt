@@ -44,6 +44,15 @@ export function initTouch(o) {
   document.addEventListener('touchmove', e => { if (document.body.classList.contains('ingame') && !e.target.closest('#locker, .showcase, #emotewheel, #admin, .panel')) e.preventDefault(); }, { passive: false });
   if (window.visualViewport) visualViewport.addEventListener('resize', () => o.onResize && o.onResize());
   addEventListener('orientationchange', () => setTimeout(() => o.onResize && o.onResize(), 250));
+  T.drive = { gas: false, brake: false, hand: false, left: false, right: false };
+  const hold = (id, key) => { const n = $(id); if (!n) return;
+    const down = e => { e.preventDefault(); e.stopPropagation(); T.drive[key] = true; n.classList.add('press'); };
+    const up = e => { e.preventDefault(); T.drive[key] = false; n.classList.remove('press'); };
+    n.addEventListener('pointerdown', down); n.addEventListener('pointerup', up); n.addEventListener('pointercancel', up); n.addEventListener('pointerleave', up);
+  };
+  hold('dgas', 'gas'); hold('dbrake', 'brake'); hold('dhand', 'hand'); hold('dleft', 'left'); hold('dright', 'right');
+  const ex = $('dexit'); if (ex) ex.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); o.onOpen && o.onOpen(); });
+  T.setDriving = on => { document.body.classList.toggle('driving', !!on); const pad = $('drivepad'); if (pad) pad.classList.toggle('hide', !on); if (!on) T.drive = { gas: false, brake: false, hand: false, left: false, right: false }; };
   T.setSprint = setSprint; T.root = root;
   // block page gestures (pinch zoom / double-tap / scroll) during play
   for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault());

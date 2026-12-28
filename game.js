@@ -36,7 +36,7 @@ function startIntro() {
   if (flyover) { finishIntro(); return; }
   const gate = playGate({ photo: opt.photo, reduced: reducedNow() });
   if (!gate.dragon) { if ($('intro')) $('intro').classList.add('gone'); setTimeout(finishIntro, gate.ms); return; }
-  sfx('whoosh'); if ($('intro')) $('intro').classList.add('hide'); flyover = { t0: performance.now(), dur: gate.ms };
+  sfx('whoosh'); sfx('roar'); if ($('intro')) $('intro').classList.add('hide'); flyover = { t0: performance.now(), dur: gate.ms };
 }
 if ($('bplay')) $('bplay').onclick = e => { e.stopPropagation(); startIntro(); };
 if ($('breduce')) $('breduce').onclick = e => { e.stopPropagation(); opt.photo = true; localStorage.nhPhoto = '1'; document.body.classList.add('photo'); startIntro(); };
@@ -235,7 +235,8 @@ addEventListener('keydown', e => {
   if (document.activeElement.tagName === 'INPUT') return;
   audio.unlock();
   if (KM[e.code]) { keys[KM[e.code]] = 1; e.preventDefault(); }
-  if (e.code === 'Space') { if (!e.repeat) { primary(true); } e.preventDefault(); }
+  if (e.code === 'Space') { if (drivingLand()) keys.hand = 1; else if (!e.repeat) primary(true); e.preventDefault(); }
+  if (e.code === 'KeyF' && drivingLand() && !e.repeat) { send({ t: 'horn' }); sfx('horn'); e.preventDefault(); }
   if (e.code === 'KeyE') { const z = storeZone(); if (z) locker.open(ZONE_TAB[z.k] || z.k); else if (snap && (snap.state === 'lobby' || amSurvivor())) send({ t: 'open' }); else send({ t: 'ability' }); e.preventDefault(); }
   if (e.code === 'KeyZ') send({ t: 'gear', k: 'speed' });
   if (e.code === 'KeyX') send({ t: 'gear', k: 'grav' });
@@ -250,7 +251,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyB' && !e.repeat && snap) armWheel();
   if (spec && (e.code === 'ArrowRight' || e.code === 'KeyN')) startSpec(1); if (spec && e.code === 'ArrowLeft') startSpec(-1);
 });
-addEventListener('keyup', e => { if (KM[e.code]) keys[KM[e.code]] = 0; if (e.code === 'Space') primary(false); if (e.code === 'Tab') showBoard(false); if (e.code === 'KeyB') releaseWheel(); });
+addEventListener('keyup', e => { if (KM[e.code]) keys[KM[e.code]] = 0; if (e.code === 'Space') { keys.hand = 0; primary(false); } if (e.code === 'Tab') showBoard(false); if (e.code === 'KeyB') releaseWheel(); });
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
 // camera look: pointer lock (click the game) or drag with any mouse button; wheel zooms first person <-> third person
 const locked = () => document.pointerLockElement === $('c');
@@ -263,6 +264,8 @@ addEventListener('mouseup', () => { dragBtn = false; });
 function zoomBy(d) { cam.zoom = Math.max(0, Math.min(1, cam.zoom + d)); if (cam.zoom < .08 && d < 0) cam.zoom = 0; localStorage.nhZoom = cam.zoom; }
 $('c').addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY * .0011); }, { passive: false });
 function amSurvivor() { const mp = snap && snap.ps.find(p => p.id === me); return !!(mp && snap.state === 'playing' && mp.role === 'survivor' && mp.al && !mp.es); }
+function myRide() { const mp = snap && snap.ps.find(p => p.id === me); if (!mp || !mp.bt || !snap.bt) return null; return snap.bt.find(b => b[0] === mp.bt) || null; }
+function drivingLand() { const b = myRide(); return !!(b && b[5] === me && b[4] >= 2); }
 // primary action: survivors attack / shoot / eat the selected item (held = auto-fire); monsters use their ability
 function primary(down) { if (!room) return; if (down && !amSurvivor()) { send({ t: 'ability' }); return; } fireHeld = down; if (down) fireLatch = true; }
 $('c').addEventListener('mousedown', e => { if (touch.active && e.sourceCapabilities?.firesTouchEvents) return; audio.unlock(); if (e.button === 0) primary(true); });
@@ -279,7 +282,18 @@ setInterval(() => {
   let mv = null; if (ix || iy) { mv = [rx * ix + fx * iy, ry * ix + fy * iy]; const l = Math.hypot(mv[0], mv[1]); if (l > 1) mv = [mv[0] / l, mv[1] / l]; }
   const k = { sprint: keys.sprint || touch.sprint ? 1 : 0 };
   const f = fireHeld || fireLatch; fireLatch = false;
-  send({ t: 'input', k, a: aimA, mv, f });
+  const driveOn = drivingLand();
+  if (touch.setDriving) touch.setDriving(driveOn && touch.active);
+  document.body.classList.toggle('driving', driveOn);
+  const guide = $('driveguide'); if (guide) guide.classList.toggle('hide', !driveOn || touch.active || document.body.classList.contains('hudoff'));
+  let drive = null;
+  if (driveOn) {
+    const td = touch.drive || {};
+    const steer = (keys.right || keys.turnR || td.right ? 1 : 0) - (keys.left || keys.turnL || td.left ? 1 : 0);
+    drive = { gas: !!(keys.up || td.gas), brake: !!(keys.down || td.brake), hand: !!(keys.hand || td.hand), steer };
+    mv = null;
+  }
+  send({ t: 'input', k, a: aimA, mv, f, drive });
 }, 50);
 function showBoard(on) {
   const b = $('board'); b.classList.toggle('hide', !on || !snap); if (!on || !snap) return;
@@ -321,7 +335,7 @@ function frame(now) {
   if (!room || !map || !snap) { world.frame(dt, t, {}); syncGuide(now); return; }
   for (const p of snap.ps) { const d = disp[p.id] || (disp[p.id] = { dx: p.x, dy: p.y }); const k = Math.min(1, dt * 14); if (Math.hypot(p.x - d.dx, p.y - d.dy) > 300) { d.dx = p.x; d.dy = p.y; } d.dx += (p.x - d.dx) * k; d.dy += (p.y - d.dy) * k; const alt = p.alt != null ? p.alt : (p.fl || 0) * 4.2; if (d.alt == null || Math.abs(alt - d.alt) > 2.5) d.alt = alt; else d.alt += (alt - d.alt) * k; }
   const mp = snap.ps.find(p => p.id === me), md = disp[me]; if (!mp || !md) return;
-  { const mine = snap.bt && mp.bt && snap.bt.find(b => b[0] === mp.bt); setEngine(mine && mine[5] === me ? Math.min(1, (mine[8] || 0) / 220) : 0, mine ? Math.min(1.4, (mine[8] || 0) / 180) : 0); }
+  { const mine = snap.bt && mp.bt && snap.bt.find(b => b[0] === mp.bt); const superCar = mine && mine[4] >= 5; setEngine(mine && mine[5] === me ? Math.min(1, Math.abs(mine[8] || 0) / (superCar ? 280 : 220)) : 0, mine ? Math.min(superCar ? 1.9 : 1.4, Math.abs(mine[8] || 0) / (superCar ? 150 : 180)) : 0); }
   const ghost = snap.state === 'playing' && (!mp.al || mp.es || mp.role === 'ghost');
   updateAim(mp, md, dt);
   const prev = md.px != null ? Math.hypot(md.dx - md.px, md.dy - md.py) : 0; md.px = md.dx; md.py = md.dy;
@@ -417,7 +431,7 @@ function p2Hud(mp, ghost) {
   else if (live && mp.role === 'monster' && mp.mt === 'fester') warn = `Father Fester · stage ${mp.fm || 0}/6`;
   const pw = $('p2warn'); pw.classList.toggle('hide', !warn); if (warn && pw.textContent !== warn) pw.textContent = warn;
 }
-const VLABEL = ['boat', 'ship', 'pickup', 'sedan', 'SUV'];
+const VLABEL = ['boat', 'ship', 'pickup', 'sedan', 'SUV', 'Vanta RS', 'Solara GT', 'Nightfang'];
 function boatPrompt(mp) {
   if (!snap.bt || !snap.bt.length) return null; if (snap.state === 'playing' && mp.role !== 'survivor') return null; const md = disp[me]; if (!md) return null;
   if (mp.bt) return 'E — get out';
@@ -598,9 +612,15 @@ if (params.has('shot')) {
   else if (kind === 'city') {
     shotHold = true; $('warn').classList.add('hide'); $('menu').classList.add('hide'); $('hud').classList.add('hide');
     const map = NightHuntCore.genMap('Neon Spire'); world.setMap(map);
-    const spot = { x: 1400, y: 900, yaw: Math.PI, pitch: 0.1, zoom: 0.8 };
+    const view = params.get('view') || 'sky';
+    const cams = {
+      street: { x: 37, y: 2.2, z: 28, lx: 37, ly: 8, lz: 62 },
+      sky: { x: 18, y: 42, z: 18, lx: 90, ly: 18, lz: 90 },
+      day: { x: 8, y: 28, z: 8, lx: 80, ly: 16, lz: 70 },
+    };
+    const spot = { x: 740, y: 700, yaw: Math.PI, pitch: 0.1, zoom: 0.8 };
     const ps = [{ id: 1, n: 'Alex', c: '#3498db', x: spot.x, y: spot.y, a: spot.yaw, role: 'survivor', al: 1, es: 0, st: {}, lk: '2,1,0' }];
-    const disp = { 1: { dx: spot.x, dy: spot.y, alt: 0 } }, camS = { free: { x: 78, y: 16, z: 72, lx: 24, ly: 28, lz: 24 } };
+    const disp = { 1: { dx: spot.x, dy: spot.y, alt: 0 } }, camS = { free: cams[view] || cams.sky };
     const snapS = { state: 'playing', ps, boarded: [], me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 120 };
     const day = params.get('tod') === 'day';
     let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: false, aim: spot.yaw, cam: camS, day }); if (++n === 8) window.NH.shotReady = true; if (n < 14) requestAnimationFrame(loop); };
@@ -608,7 +628,9 @@ if (params.has('shot')) {
   }
   else if (kind === 'fly') {
     shotHold = true; $('warn').classList.add('hide'); $('intro').classList.add('hide');
-    const u = +(params.get('u') || 0.45);
+    const frame = params.get('frame') || 'swoop';
+    const u = +(params.get('u') || (frame === 'wing' ? 0.84 : frame === 'close' ? 0.4 : 0.32));
+    world.flyFrame = frame;
     const pose = flyPose(u);
     if (pose.reveal && pose.cover < 0.45) { $('menu').classList.remove('hide'); const card = $('smap'); if (card && $('menu')) $('menu').scrollTop = Math.max(0, card.offsetTop - 80); }
     else $('menu').classList.add('hide');
@@ -636,6 +658,36 @@ if (params.has('shot')) {
   else if (kind === 'intro') {
     $('warn').classList.add('hide'); $('menu').classList.add('hide'); $('intro').classList.remove('hide');
     setTimeout(() => { window.NH.shotReady = true; }, 700);
+  }
+  else if (kind === 'drive' || kind === 'drivephone' || kind === 'super' || kind === 'miami' || kind === 'lit') {
+    shotHold = true; document.body.classList.add('ingame', 'inlobby'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
+    const phone = kind === 'drivephone';
+    if (phone) { document.body.classList.add('touchmode', 'driving'); $('hud').classList.remove('hide'); $('drivepad').classList.remove('hide'); }
+    else $('hud').classList.add('hide');
+    if (kind === 'drive') { $('driveguide').classList.remove('hide'); document.body.classList.add('driving'); }
+    const lobby = kind !== 'lit';
+    const map = lobby ? NightHuntCore.LOBBY : NightHuntCore.genMap('Fester Street');
+    world.setMap(map);
+    const car = (NightHuntCore.LOBBY.vehicles || []).find(v => v.kind === 'vanta') || { x: 620, y: 1488, a: 0 };
+    const spots = {
+      drive: { x: car.x, y: car.y, yaw: 0.2, pitch: 0.42, zoom: 0.72 },
+      drivephone: { x: car.x, y: car.y, yaw: 0.2, pitch: 0.42, zoom: 0.72 },
+      super: { x: car.x + 40, y: car.y + 70, yaw: -1.2, pitch: 0.28, zoom: 0.55 },
+      miami: { x: 1800, y: 3520, yaw: 1.35, pitch: 0.18, zoom: 0.7 },
+      lit: { x: 900, y: 900, yaw: 0.4, pitch: 0.22, zoom: 0.62 },
+    };
+    const spot = spots[kind];
+    if (kind === 'lit') {
+      const house = (map.bld || []).find(b => b.type === 'house') || map.bld[0];
+      spot.x = house.x + house.w / 2; spot.y = house.y + house.h + 80;
+    }
+    const ps = [{ id: 1, n: 'Alex', c: '#3498db', x: spot.x, y: spot.y, a: spot.yaw, role: lobby ? 'lobby' : 'survivor', al: 1, es: 0, st: {}, lk: '2,1,0', bt: kind === 'drive' || kind === 'drivephone' ? 9 : undefined }];
+    const disp = { 1: { dx: spot.x, dy: spot.y, alt: 0 } }, camS = { yaw: spot.yaw, pitch: spot.pitch, zoom: spot.zoom };
+    const CODE = { pickup: 2, sedan: 3, suv: 4, vanta: 5, solara: 6, nightfang: 7 };
+    const bt = lobby ? (NightHuntCore.LOBBY.vehicles || []).map((v, i) => [i + 1, v.x, v.y, v.a, CODE[v.kind] || 3, (kind === 'drive' || kind === 'drivephone') && v.kind === 'vanta' ? 1 : 0, 80, 120, 0]) : null;
+    const snapS = { state: lobby ? 'lobby' : 'playing', ps, boarded: [], bt, max: 4, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 0 };
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: false, aim: spot.yaw, cam: camS, day: kind === 'miami' }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
   }
   else if (kind === 'mall') {
     shotHold = true; document.body.classList.add('ingame', 'inlobby'); $('hud').classList.add('hide'); $('menu').classList.add('hide'); $('warn').classList.add('hide');

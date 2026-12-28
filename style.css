@@ -125,7 +125,21 @@ body.touchmode #hostbox{width:170px;font-size:12px}
 body.cutscene #hostbox,body.cutscene #lobbyhint,body.cutscene #rolebox,body.cutscene #stam,body.cutscene #ability,body.cutscene #touch,body.cutscene #timer{display:none!important}
 #bhud{display:none;position:fixed;z-index:20;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;background:#000c;border:1px solid #fff6}
 body.touchmode.ingame #bhud{display:flex;align-items:center;justify-content:center}
-body.hudoff #hud,body.hudoff #touch,body.hudoff #specbar,body.hudoff #emotewheel,body.hudoff #flightcard,body.hudoff #keyguide{display:none!important}
+body.hudoff #hud,body.hudoff #touch,body.hudoff #specbar,body.hudoff #emotewheel,body.hudoff #flightcard,body.hudoff #keyguide,body.hudoff #driveguide{display:none!important}
+#driveguide{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:6;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(920px,94vw);padding:8px 12px;border-radius:10px;background:#071018d9;border:1px solid #7af6ff66;color:#e8fbff;font:bold 12px sans-serif;letter-spacing:.4px;pointer-events:none}
+#driveguide.hide{display:none}
+#driveguide b{color:#7af6ff;margin-right:4px}
+body.driving #joyzone,body.driving #tsprint,body.driving #temote,body.driving #tattack,body.driving #tability,body.driving #tspeed,body.driving #tgrav,body.driving #tinvis,body.driving #topen{display:none!important}
+#drivepad{display:none}
+body.touchmode.driving #drivepad{display:block}
+.db{position:fixed;z-index:5;min-width:74px;height:64px;border-radius:14px;border:2px solid #fff8;background:#041018e6;color:#fff;font:bold 13px sans-serif;letter-spacing:1px;touch-action:none}
+.db.press,.db.lit{background:#1d6f88;border-color:#7af6ff}
+#dleft{left:calc(16px + env(safe-area-inset-left));bottom:calc(28px + env(safe-area-inset-bottom))}
+#dright{left:calc(100px + env(safe-area-inset-left));bottom:calc(28px + env(safe-area-inset-bottom))}
+#dbrake{left:calc(16px + env(safe-area-inset-left));bottom:calc(104px + env(safe-area-inset-bottom))}
+#dgas{right:calc(16px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));background:#1d6a32e6}
+#dhand{right:calc(16px + env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom))}
+#dexit{right:calc(108px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom))}
 #keyguide{position:fixed;z-index:7;left:calc(12px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));width:min(420px,46vw);max-height:46vh;overflow:auto;background:rgba(8,10,16,.88);border:1px solid #9ad0ff66;border-radius:12px;padding:10px 12px;color:#e8eef8;box-shadow:0 8px 30px #000a}
 #keyguide h3{margin:0 0 6px;font-size:14px;letter-spacing:1px}
 #keyguide table{width:100%;border-collapse:collapse;font-size:13px}

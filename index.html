@@ -67,6 +67,7 @@
 </div>
 <button id="bhud" type="button" aria-label="Hide on-screen controls" title="Hide controls">👁</button>
 <div id="keyguide" class="hide" aria-label="Keyboard controls"></div>
+<div id="driveguide" class="hide" aria-label="Driving controls"><b>DRIVING</b><span>W accelerate</span><span>S brake / reverse</span><span>A D steer</span><span>Space handbrake</span><span>F horn</span><span>E exit</span><span>Mouse camera</span></div>
 <div id="overlay" class="hide"></div>
 <div id="deathscreen" class="hide"></div><div id="killpop" class="hide"></div>
 <div id="specbar" class="hide"><button id="specprev">◀</button><span id="specname">Spectating</span><button id="specnext">▶</button><button id="specstats">📊 Stats</button><button id="speclobby">🏠 Lobby</button></div>
@@ -89,5 +90,13 @@
   <button id="topen" class="tb hide" title="Open or interact" aria-label="Open">📦<small>OPEN</small></button>
   <button id="tboard" class="tb sm" title="Player list" aria-label="Player list">📋<small>LIST</small></button>
   <button id="tmute" class="tb sm" title="Mute" aria-label="Mute">🔊<small>MUTE</small></button>
+  <div id="drivepad" class="hide">
+    <button id="dgas" class="db" type="button" title="Gas" aria-label="Gas">GAS</button>
+    <button id="dbrake" class="db" type="button" title="Brake" aria-label="Brake">BRAKE</button>
+    <button id="dleft" class="db" type="button" title="Steer left" aria-label="Steer left">LEFT</button>
+    <button id="dright" class="db" type="button" title="Steer right" aria-label="Steer right">RIGHT</button>
+    <button id="dhand" class="db" type="button" title="Handbrake" aria-label="Handbrake">HAND</button>
+    <button id="dexit" class="db" type="button" title="Exit" aria-label="Exit">EXIT</button>
+  </div>
 </div>
 <script src="vendor/peerjs.min.js"></script><script src="vendor/nostr.bundle.js"></script><script src="js/auras.js"></script><script src="core.js"></script><script src="net.js"></script><script type="module" src="game.js"></script></body></html>
