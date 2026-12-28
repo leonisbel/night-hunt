@@ -10,6 +10,7 @@ import { initTouch } from './js/touch.js';
 import { initLocker } from './js/locker.js';
 import { EMOTES } from './js/emotes.js';
 import { showcaseStats, closeShowcase } from './js/showcase.js';
+import { startMini, GAMES } from './js/minigames.js';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const cam = { yaw: -Math.PI / 2, pitch: .55, zoom: localStorage.nhZoom != null ? +localStorage.nhZoom : .5 };
@@ -58,18 +59,73 @@ $('smax').oninput = () => $('maxv').textContent = $('smax').value;
 function pname() { const n = $('pname').value.trim() || 'Player' + Math.floor(Math.random() * 900 + 100); localStorage.nhName = n; return n; }
 document.querySelectorAll('#smap .mapcard').forEach(b => b.onclick = () => { document.querySelectorAll('#smap .mapcard').forEach(x => x.classList.toggle('on', x === b)); if ($('smapv')) $('smapv').value = b.dataset.map || ''; });
 $('bcreate').onclick = () => { audio.unlock(); $('merr').textContent = ''; NET.create({ player: pname(), name: $('sname').value, max: +$('smax').value, roundLen: +$('sround').value, isPublic: document.querySelector('input[name=priv]:checked').value === 'public', theme: $('smapv') ? $('smapv').value : '', diff: $('sdiff') ? $('sdiff').value : 'normal' }); };
+if ($('bstory')) $('bstory').onclick = () => { if ($('smapv')) $('smapv').value = 'Vice Harbor'; if ($('sdiff')) $('sdiff').value = 'story'; document.querySelectorAll('#smap .mapcard').forEach(x => x.classList.toggle('on', x.dataset.map === 'Vice Harbor')); $('bcreate').click(); };
+if ($('hstory')) $('hstory').onclick = () => send({ t: 'story' });
 $('bjoin').onclick = () => { audio.unlock(); joinCode($('jcode').value); };
-function joinCode(code) { code = code.toUpperCase().trim(); if (!/^[A-Z0-9]{5}$/.test(code)) { $('merr').textContent = 'Codes are 5 letters/numbers.'; return; } $('merr').textContent = 'Connecting…'; NET.join(code, pname()); }
+function joinCode(code) { code = code.toUpperCase().trim(); if (!/^[A-Z0-9]{5}$/.test(code)) { $('merr').textContent = 'Codes are 5 letters/numbers.'; if ($('joinstatus')) $('joinstatus').textContent = 'Codes are 5 letters or numbers.'; return; } $('merr').textContent = 'Connecting…'; if ($('joinstatus')) $('joinstatus').textContent = 'Connecting to ' + code + '…'; NET.join(code, pname()); }
 $('brefresh').onclick = refreshList;
-async function refreshList() {
-  if (params.get('shot') === 'lobby') return;
-  $('slist').textContent = 'Loading…';
+let serverCache = [];
+function mapThumb(name) {
+  const n = String(name || '').toLowerCase();
+  if (n.includes('neon') || n.includes('arcade')) return 'neon';
+  if (n.includes('lava')) return 'lava';
+  if (n.includes('frozen') || n.includes('snow')) return 'frost';
+  if (n.includes('ruin') || n.includes('haunt')) return 'ruins';
+  if (n.includes('jungle')) return 'jungle';
+  if (n.includes('pitch') || n.includes('soccer')) return 'pitch';
+  if (n.includes('harbor') || n.includes('vice')) return 'harbor';
+  if (n.includes('wood') || n.includes('forest')) return 'woods';
+  if (n.includes('castle')) return 'castle';
+  if (n.includes('street')) return 'street';
+  return 'any';
+}
+function bestServer(list) {
+  return list.filter(s => s.players < s.max && s.state !== 'playing').sort((a, b) => (b.players - a.players) || String(a.name).localeCompare(String(b.name)))[0] || null;
+}
+async function quickJoin() {
+  audio.unlock();
+  if ($('joinstatus')) $('joinstatus').textContent = 'Looking for an open server…';
   try {
-    const l = await NET.list();
-    $('slist').innerHTML = l.length ? '' : '<p>No public servers right now. Create one!</p>';
-    for (const s of l) { const d = document.createElement('div'); d.className = 'srv'; const ping = s.ping == null ? '—' : s.ping + ' ms'; d.innerHTML = `<span><b></b><br><small>${s.players}/${s.max} players · ${s.map || s.theme || 'any map'} · ${s.diff || 'normal'} · ping ${ping}</small></span>`; d.querySelector('b').textContent = s.name;
-      const b = document.createElement('button'); b.textContent = s.players >= s.max ? 'Full' : 'Join'; b.disabled = s.players >= s.max; b.onclick = () => { audio.unlock(); joinCode(s.code); }; d.appendChild(b); $('slist').appendChild(d); }
-  } catch (e) { $('slist').textContent = 'Could not load server list.'; }
+    const list = serverCache.length ? serverCache : await NET.list();
+    const best = bestServer(list);
+    if (!best) { $('merr').textContent = 'No open public server right now.'; if ($('joinstatus')) $('joinstatus').textContent = 'No open public server right now. Create one or join with a code.'; return; }
+    joinCode(best.code);
+  } catch (e) { $('merr').textContent = 'Could not reach the server list.'; if ($('joinstatus')) $('joinstatus').textContent = 'Could not reach the server list. Try Refresh.'; }
+}
+if ($('bquick')) $('bquick').onclick = quickJoin;
+if ($('bquick2')) $('bquick2').onclick = quickJoin;
+if ($('smapf')) {
+  const maps = ['Neon Spire', 'Foggy Woods', 'Lava Colosseum', 'Frozen Citadel', 'Vice Harbor', 'Night Pitch', 'Neon Arcade'];
+  for (const name of maps) { const o = document.createElement('option'); o.value = name; o.textContent = name; $('smapf').appendChild(o); }
+  $('smapf').onchange = () => paintServers(serverCache);
+  $('smodef').onchange = () => paintServers(serverCache);
+  $('ssearch').oninput = () => paintServers(serverCache);
+}
+function paintServers(list) {
+  const q = (($('ssearch') && $('ssearch').value) || '').trim().toLowerCase();
+  const mapF = ($('smapf') && $('smapf').value) || '';
+  const modeF = ($('smodef') && $('smodef').value) || '';
+  const shown = list.filter(s => (!q || `${s.name} ${s.host || ''} ${s.code}`.toLowerCase().includes(q)) && (!mapF || (s.map || s.theme) === mapF) && (!modeF || (s.diff || 'normal') === modeF));
+  $('slist').innerHTML = '';
+  if (!shown.length) { $('slist').innerHTML = '<div class="empty">No servers match. Try another filter, or create one.</div>'; return; }
+  for (const s of shown) {
+    const d = document.createElement('div'); d.className = 'srv';
+    const ping = s.ping == null ? '—' : s.ping + ' ms';
+    const pct = Math.max(0, Math.min(100, Math.round((s.players / Math.max(1, s.max)) * 100)));
+    d.innerHTML = `<i class="thumb ${mapThumb(s.map || s.theme)}"></i><div class="meta"><b></b><small></small><div class="bar"><i></i></div></div>`;
+    d.querySelector('b').textContent = s.name;
+    d.querySelector('small').textContent = `${s.host || 'Host'} · ${s.players}/${s.max} · ${s.map || s.theme || 'any map'} · ${s.diff || 'normal'} · ${ping}`;
+    d.querySelector('.bar i').style.width = pct + '%';
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = s.players >= s.max ? 'Full' : 'Join'; b.disabled = s.players >= s.max; b.onclick = () => { audio.unlock(); joinCode(s.code); }; d.appendChild(b); $('slist').appendChild(d);
+  }
+}
+async function refreshList() {
+  if (params.get('shot') === 'lobby' || params.get('shot') === 'join' || params.get('shot') === 'joinphone') return;
+  $('slist').innerHTML = '<div class="empty">Loading servers…</div>';
+  try {
+    serverCache = await NET.list();
+    paintServers(serverCache);
+  } catch (e) { $('slist').innerHTML = '<div class="errbox">Could not load the server list. Check the connection and tap Refresh.</div>'; }
 }
 if (params.get('room')) { document.querySelector('[data-tab=join]').click(); $('jcode').value = params.get('room'); }
 
@@ -128,9 +184,14 @@ function onMsg(m) {
     case 'host': isHost = true; addEvent('You are now the host', 'good'); break;
     case 'settings': if (m.roundLen) $('hround').value = m.roundLen; $('hmax').value = m.max; $('hpub').checked = m.isPublic; $('hcode').textContent = $('hcode').textContent.replace(/🌍 Public|🔒 Friends only/, m.isPublic ? '🌍 Public' : '🔒 Friends only'); break;
     case 'map': map = m.map; disp = {}; clearEnd(); cam.yaw = -Math.PI / 2; cam.pitch = .55; if (world) world.camInit = false; results = null; $('overlay').classList.add('hide'); if (world) world.setMap(map); setAmbience(map.heli ? 'lobby' : map.theme); break;
-    case 's': snap = m; break;
+    case 's': snap = m; paintTricks(); paintStory(); break;
+    case 'trick': break;
     case 'event': addEvent(m.msg, m.kind); break;
-    case 'flight': { const mine = m.roles.find(r => r.id === me); flight = { start: performance.now(), until: performance.now() + m.secs * 1000, theme: m.theme, mine }; showFlightCard(); sfx('heli'); break; }
+    case 'flight': { const mine = m.roles.find(r => r.id === me); flight = { start: performance.now(), until: performance.now() + m.secs * 1000, theme: m.theme, mine }; showFlightCard(); sfx('heli'); $('votecard').classList.add('hide'); $('wheelcard').classList.add('hide'); break; }
+    case 'vote': showVote(m); break;
+    case 'wheel': showWheelReveal(m); break;
+    case 'pick': showPick(m); break;
+    case 'cheatok': if (m.k === 'unlock' && locker) locker.unlockAll(); break;
     case 'caught': jumpscare = { type: m.by, fm: m.fm || 0, start: performance.now(), until: performance.now() + scareLen(m.by, m.fm || 0) * 1000, death: { by: m.by, fm: m.fm || 0, killer: m.killer, stats: m.stats || {} } }; sfx(scareSound(m.by)); if (navigator.vibrate) navigator.vibrate([80, 40, 200]); break;
     case 'scare': if (m.mid === me && world) { // the monster who made the catch sees the kill from its own view
         const v = snap && snap.ps.find(p => p.id === m.id); world.addWitness(m, disp);
@@ -222,6 +283,72 @@ function showWheel(on) {
 }
 function armWheel() { clearTimeout(wheelTimer); wheelTimer = setTimeout(() => showWheel(true), 280); }
 function releaseWheel() { clearTimeout(wheelTimer); if (wheelOn) { const items = wheelItems(); if (items[wheelPick]) playEmote(items[wheelPick].id); showWheel(false); } else playEmote(); }
+async function hashCheat(raw) {
+  const norm = String(raw || '').trim().toUpperCase();
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('nighthunt:' + norm));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function redeemCheat() {
+  const box = $('cheatbox'); if (!box) return;
+  const hex = await hashCheat(box.value);
+  box.value = '';
+  const table = (window.NightHuntV20 && NightHuntV20.CHEATS) || {};
+  const hit = Object.values(table).includes(hex);
+  if (!hit) { addEvent('That code did nothing.', 'bad'); return; }
+  if (hex === table.coins && locker) { locker.addCoins(1000); addEvent('Coins added.', 'good'); }
+  else if (hex === table.skins && locker) locker.unlockAll();
+  else send({ t: 'cheat', h: hex });
+}
+if ($('bcheat')) $('bcheat').onclick = () => redeemCheat();
+function showVote(m) {
+  const el = $('votecard'); if (!el) return; el.classList.remove('hide');
+  el.innerHTML = '<h2>Vote for the map</h2><p>Everyone in the room can pick. The most votes wins.</p>' + (m.maps || []).map(name => `<button type="button" data-map="${name}">${name}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => send({ t: 'vote', map: b.dataset.map }));
+}
+function showWheelReveal(m) {
+  const el = $('wheelcard'); if (!el) return; el.classList.remove('hide');
+  const names = (m.wheel && m.wheel.names) || (m.roles || []).map(r => r.name);
+  const pick = m.roles && m.roles.find(r => r.role === 'monster');
+  const reduce = reducedNow();
+  el.innerHTML = `<h2>Who is the monster?</h2><canvas id="wheelcv" width="280" height="280"></canvas><p id="wheelout">${reduce ? ((pick && pick.name) || 'Someone') + ' is the monster.' : 'The wheel is spinning…'}</p>`;
+  const cv = $('wheelcv'), g = cv.getContext('2d');
+  const draw = (ang, knife) => {
+    g.clearRect(0, 0, 280, 280); const cx = 140, cy = 140, r = 120;
+    names.forEach((n, i) => { const a0 = ang + i / names.length * Math.PI * 2, a1 = ang + (i + 1) / names.length * Math.PI * 2; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r, a0, a1); g.fillStyle = i % 2 ? '#3a2030' : '#1a2838'; g.fill(); g.fillStyle = '#fff'; g.fillText(n, cx + Math.cos((a0 + a1) / 2) * 62, cy + Math.sin((a0 + a1) / 2) * 62); });
+    if (knife) { g.strokeStyle = '#ddd'; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, 18); g.lineTo(cx, 70); g.stroke(); }
+  };
+  if (reduce) { draw(0, true); return; }
+  const start = performance.now(), dur = (m.secs || 4) * 1000;
+  const spin = t => {
+    const u = Math.min(1, (t - start) / dur), ang = (1 - u) * (1 - u) * 18;
+    draw(ang, u > 0.82);
+    if (u < 1) requestAnimationFrame(spin);
+    else if ($('wheelout')) $('wheelout').textContent = ((pick && pick.name) || 'Someone') + ' is the monster.';
+  };
+  requestAnimationFrame(spin);
+}
+function showPick(m) {
+  const el = $('pickcard'); if (!el) return; el.classList.remove('hide');
+  const chosen = [];
+  el.innerHTML = `<h2>${(m.arena && m.arena.id) || 'Arena'} weapons</h2><p>Pick up to 3. Walls drop when everyone is ready or the timer ends.</p><div class="wgrid">${(m.weapons || []).map(w => `<button type="button" data-k="${w.k}">${w.name}</button>`).join('')}</div><button type="button" id="pickgo" class="big">Ready</button>`;
+  el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (chosen.includes(b.dataset.k)) return; if (chosen.length >= 3) chosen.shift(); chosen.push(b.dataset.k); b.classList.add('on'); });
+  $('pickgo').onclick = () => { send({ t: 'loadout', k: chosen.length ? chosen : ['rifle', 'pistol', 'knife'] }); el.classList.add('hide'); };
+}
+function paintTricks() {
+  const bar = $('trickbar'); if (!bar) return;
+  const on = !!(snap && snap.state === 'playing' && snap.soccer);
+  bar.classList.toggle('hide', !on);
+  if (!on || bar.dataset.built) return;
+  bar.dataset.built = '1';
+  bar.innerHTML = (NightHuntV20.TRICKS || []).map(t => `<button type="button" data-k="${t.k}">${t.name}<small> ${t.key}</small></button>`).join('');
+  bar.querySelectorAll('button').forEach(b => b.onclick = () => send({ t: 'trick', k: b.dataset.k }));
+}
+function paintStory() {
+  const card = $('storycard'); if (!card || !map || !map.story || !snap || snap.state !== 'playing') { if (card && !(map && map.story && snap && snap.state === 'playing')) card.classList.add('hide'); return; }
+  const m = map.mission || NightHuntV20.STORY[0];
+  card.classList.remove('hide');
+  card.innerHTML = `<h2>${m.title}</h2><p><b>${m.who}</b>: ${m.line}</p><p>${m.goal}</p>`;
+}
 function showFlightCard() {
   const f = flight, M = f.mine && f.mine.role === 'monster' ? MON[f.mine.mt] : null, c = $('flightcard');
   c.classList.remove('hide'); c.classList.toggle('mon', !!M);
@@ -237,12 +364,13 @@ addEventListener('keydown', e => {
   if (KM[e.code]) { keys[KM[e.code]] = 1; e.preventDefault(); }
   if (e.code === 'Space') { if (drivingLand()) keys.hand = 1; else if (!e.repeat) primary(true); e.preventDefault(); }
   if (e.code === 'KeyF' && drivingLand() && !e.repeat) { send({ t: 'horn' }); sfx('horn'); e.preventDefault(); }
-  if (e.code === 'KeyE') { const z = storeZone(); if (z) locker.open(ZONE_TAB[z.k] || z.k); else if (snap && (snap.state === 'lobby' || amSurvivor())) send({ t: 'open' }); else send({ t: 'ability' }); e.preventDefault(); }
+  if (e.code === 'KeyE') { const z = storeZone(); if (z) locker.open(ZONE_TAB[z.k] || z.k); else if (tryCabinet()) { /* arcade */ } else if (snap && (snap.state === 'lobby' || amSurvivor())) send({ t: 'open' }); else send({ t: 'ability' }); e.preventDefault(); }
   if (e.code === 'KeyZ') send({ t: 'gear', k: 'speed' });
   if (e.code === 'KeyX') send({ t: 'gear', k: 'grav' });
   if (e.code === 'KeyC') send({ t: 'gear', k: 'invis' });
   if (e.code === 'KeyQ' && !amSurvivor()) send({ t: 'ability' });
-  if (/^Digit[1-6]$/.test(e.code)) send({ t: 'sel', i: +e.code[5] - 1 });
+  if (/^Digit[1-8]$/.test(e.code) && snap && snap.soccer && snap.state === 'playing') { const trick = (NightHuntV20.TRICKS || [])[+e.code[5] - 1]; if (trick) send({ t: 'trick', k: trick.k }); e.preventDefault(); }
+  else if (/^Digit[1-6]$/.test(e.code)) send({ t: 'sel', i: +e.code[5] - 1 });
   if (e.code === 'KeyG') send({ t: 'drop' });
   if (e.code === 'Tab') { e.preventDefault(); showBoard(true); }
   if (e.code === 'KeyM') muted = audio.toggleMute();
@@ -370,8 +498,12 @@ function arrows(list, md) {
     el.classList.toggle('inside', inside); el.style.transform = `translate(${x}px,${y}px)`; el.querySelector('i').style.transform = `rotate(${inside ? Math.PI / 2 : ang}rad)`;
   });
 }
+let hudSig = '';
 function hud(mp, ghost) {
   const st = snap.state; const M = mp.role === 'monster' ? MON[mp.mt] : null;
+  const sig = [st, snap.ps.length, snap.max, snap.tl, mp.role, mp.mt, snap.me && snap.me.cd, snap.me && snap.me.stamina, snap.boarded && snap.boarded.length, isHost].join('|');
+  if (sig === hudSig && st !== 'playing') { $('hostbox').classList.toggle('hide', !(isHost && st === 'lobby')); return; }
+  hudSig = sig;
   $('hcount').textContent = `👥 ${snap.ps.length}/${snap.max}`;
   $('timer').textContent = st === 'playing' ? `${Math.floor(snap.tl / 60)}:${String(snap.tl % 60).padStart(2, '0')}` : st === 'lobby' ? 'HELIPAD' : '';
   const alive = snap.ps.filter(p => p.role === 'survivor' && p.al && !p.es).length;
@@ -386,6 +518,7 @@ function hud(mp, ghost) {
   $('tsprint').classList.toggle('hide', ghost || st === 'results');
   $('stam').classList.toggle('hide', !(st === 'playing' && mp.role === 'survivor' && !ghost)); $('stam').firstChild.style.width = snap.me.stamina + '%'; $('stam').firstChild.style.background = mp.st.grey ? '#777' : snap.me.stamina < 25 ? '#c33' : '#3c3';
   $('hostbox').classList.toggle('hide', !(isHost && st === 'lobby'));
+  if ($('hostfold') && !$('hostfold').dataset.bound) { $('hostfold').dataset.bound = '1'; $('hostfold').onclick = () => { const box = $('hostbox'); const folded = box.classList.toggle('folded'); $('hostfold').setAttribute('aria-expanded', folded ? 'false' : 'true'); }; }
   document.body.classList.toggle('inlobby', st === 'lobby');
   invHud(mp, ghost); p2Hud(mp, ghost);
   const boarded = snap.boarded.length, humans = snap.ps.filter(p => !p.b), hb = humans.filter(p => snap.boarded.includes(p.id)).length;
@@ -400,7 +533,29 @@ function hud(mp, ghost) {
 // ---------- v1.4: the walk-in lobby store, boats, storm / weather overlays, Father Fester stage ----------
 const ZONE_TAB = { shop: 'food', mirror: 'clothing', skins: 'skinshop' };
 let lastZone = null;
-function storeZone() { if (!snap || snap.state !== 'lobby' || !map || !map.zones) return null; const md = disp[me]; if (!md) return null; const fl = (snap.ps.find(p => p.id === me) || {}).fl || 0; return map.zones.find(z => (z.fl || 0) === fl && md.dx > z.x && md.dx < z.x + z.w && md.dy > z.y && md.dy < z.y + z.h) || null; }
+function tryCabinet() {
+  if (!snap || snap.state !== 'playing' || !map || !map.cabinets) return false;
+  const md = disp[me]; if (!md) return false;
+  const cab = map.cabinets.find(c => Math.hypot(md.dx - (c.x + c.w / 2), md.dy - (c.y + c.h / 2)) < 70);
+  if (!cab) return false;
+  const card = $('minicard'); card.classList.remove('hide');
+  $('minibody').innerHTML = '';
+  startMini(cab.game, $('minibody'), () => { send({ t: 'task', id: cab.id }); card.classList.add('hide'); addEvent((GAMES[cab.game] || 'Cabinet') + ' cleared.', 'good'); });
+  return true;
+}
+if ($('miniclose')) $('miniclose').onclick = () => $('minicard').classList.add('hide');
+function storeZone() {
+  if (!snap || snap.state !== 'lobby' || !map || !map.zones) return null;
+  const md = disp[me]; if (!md) return null;
+  const fl = (snap.ps.find(p => p.id === me) || {}).fl || 0;
+  let best = null, bd = 150;
+  for (const z of map.zones) {
+    if ((z.fl || 0) !== fl) continue;
+    const cx = z.x + z.w / 2, cy = z.y + z.h / 2, d = Math.hypot(md.dx - cx, md.dy - cy);
+    if (d < bd) { bd = d; best = z; }
+  }
+  return best;
+}
 const AURA_NAME = { shadow: 'Shadow', toxic: 'Radiation', frost: 'Frost', blood: 'Blood', lava: 'Heat', neon: 'Neon', ghost: 'Veil', zombie: 'Rot', abyss: 'Abyss', golden: 'Shine' };
 function paintAura() {
   document.body.classList.toggle('photo', !!opt.photo);
@@ -417,10 +572,10 @@ function paintSky(on) {
 }
 function p2Hud(mp, ghost) {
   const z = storeZone(), zp = $('zoneprompt');
-  if (z !== lastZone) { lastZone = z; if (z && z.k !== 'sky') { sfx('click'); locker.open(ZONE_TAB[z.k] || z.k); } }
+  if (z !== lastZone) lastZone = z;
   paintSky(!!(z && z.k === 'sky'));
   paintAura();
-  zp.classList.toggle('hide', !z); if (z) { zp.innerHTML = `${z.ic || '🛒'} ${z.name}<small>${z.k === 'sky' ? 'Pick a sky below. Walk out to close.' : (touch.active ? 'Tap here' : 'Press E') + ' to browse · walk out to leave'}</small>`; zp.onclick = () => { if (z.k !== 'sky') locker.open(ZONE_TAB[z.k] || z.k); }; }
+  zp.classList.toggle('hide', !z); if (z) { zp.innerHTML = `${z.ic || '🛒'} ${z.name}<small>${z.k === 'sky' ? 'Pick a sky below. Walk away to close.' : (touch.active ? 'Tap this button' : 'Press E') + ' to open this shop'}</small>`; zp.onclick = () => { if (z.k !== 'sky') locker.open(ZONE_TAB[z.k] || z.k); }; }
   const live = snap.state === 'playing' && !ghost, S2 = mp.st || {}, ov = $('p2over');
   const cls = live ? (S2.burn ? 'burn' : S2.fog ? 'fog' : S2.snow ? 'snow' : S2.storm ? 'storm' : S2.soak ? 'soak' : '') : '';
   if (ov.className !== cls) ov.className = cls;
@@ -637,13 +792,61 @@ if (params.has('shot')) {
     let n = 0; const loop = () => { const ready = world.renderFlyover(u); n++; if (ready || n > 240) window.NH.shotReady = true; else requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
+  else if (kind === 'join' || kind === 'joinphone') {
+    $('warn').classList.add('hide'); $('intro').classList.add('hide'); $('menu').classList.remove('hide');
+    if (kind === 'joinphone') document.body.classList.add('touchmode');
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'browse'));
+    document.querySelectorAll('.tab').forEach(x => x.classList.add('hide'));
+    $('tab-browse').classList.remove('hide');
+    $('slist').innerHTML = '';
+    const demo = [
+      { name: 'Neon Night', host: 'Mara', players: 3, max: 8, map: 'Neon Spire', diff: 'normal', ping: 38 },
+      { name: 'Harbor Run', host: 'Nico', players: 2, max: 6, map: 'Vice Harbor', diff: 'story', ping: 54 },
+      { name: 'Frost Watch', host: 'Rhee', players: 5, max: 8, map: 'Frozen Citadel', diff: 'hard', ping: 71 },
+    ];
+    for (const s of demo) {
+      const d = document.createElement('div'); d.className = 'srv';
+      d.innerHTML = `<i class="thumb ${s.map.includes('Neon') ? 'neon' : s.map.includes('Vice') ? 'harbor' : 'frost'}"></i><div class="meta"><b>${s.name}</b><small>${s.host} · ${s.players}/${s.max}<br>${s.map} · ${s.diff} · ${s.ping} ms</small><div class="bar"><i style="width:${Math.round(s.players / s.max * 100)}%"></i></div></div><button type="button">Join</button>`;
+      $('slist').appendChild(d);
+    }
+    $('menu').scrollTop = Math.max(0, $('tab-browse').offsetTop - 40);
+    window.NH.shotReady = true;
+  }
+  else if (kind === 'hostdrive') {
+    shotHold = true; document.body.classList.add('ingame', 'inlobby', 'touchmode');
+    $('hud').classList.remove('hide'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
+    document.querySelectorAll('#touch .tb').forEach(b => b.classList.remove('hide'));
+    const map = NightHuntCore.LOBBY; world.setMap(map);
+    const car = (map.vehicles || []).find(v => v.kind === 'solara') || { x: 1280, y: 1510 };
+    const ps = [{ id: 1, n: 'Alex', c: '#3498db', x: car.x + 36, y: car.y + 18, a: 0, role: 'lobby', al: 1, es: 0, st: {}, lk: '2,1,0' }];
+    const disp = { 1: { dx: ps[0].x, dy: ps[0].y } };
+    const camS = { yaw: 0.4, pitch: 0.28, zoom: 0.7 };
+    const snapS = { state: 'lobby', ps, boarded: [], max: 4, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 0 };
+    $('hostbox').classList.remove('hide');
+    const showDrive = () => { $('hostbox').classList.remove('hide'); $('topen').classList.remove('hide'); $('topen').style.display = 'flex'; $('topen').querySelector('small').textContent = 'DRIVE'; };
+    showDrive();
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: false, aim: 0, cam: camS, day: true }); showDrive(); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+  else if (kind === 'skinshow') {
+    shotHold = true; document.body.classList.add('ingame'); $('hud').classList.add('hide'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
+    const map = NightHuntCore.genMap('Lava Colosseum'); world.setMap(map);
+    const skins = (params.get('skins') || 'lava,frost,neon,storm,crystal,void').split(',');
+    const ps = skins.map((sk, i) => ({ id: i + 1, n: sk, c: '#e74c3c', x: map.w / 2 - 90 + i * 36, y: map.h / 2 + 180, a: Math.PI / 2, role: 'monster', mt: 'ironmaul', sk, al: 1, es: 0, st: {}, lk: '2,1,0' }));
+    const disp = Object.fromEntries(ps.map(p => [p.id, { dx: p.x, dy: p.y, alt: 0 }]));
+    const focus = { x: map.w / 2, y: map.h / 2 + 180 };
+    const camS = { free: { x: focus.x * 0.05, y: 2.05, z: focus.y * 0.05 + 8.4, lx: focus.x * 0.05, ly: 1.25, lz: focus.y * 0.05 } };
+    const snapS = { state: 'playing', ps, boarded: [], me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 90 };
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: true, hideSelf: true, aim: 0, cam: camS, day: true, showcase: true }); if (++n === 28) window.NH.shotReady = true; requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
   else if (kind === 'lobby') {
     $('warn').classList.add('hide'); $('intro').classList.add('hide'); $('menu').classList.remove('hide');
     const tab = params.get('tab') || 'create';
     document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
     document.querySelectorAll('.tab').forEach(x => x.classList.add('hide'));
     if ($('tab-' + tab)) $('tab-' + tab).classList.remove('hide');
-    if (tab === 'browse') $('slist').innerHTML = '<div class="srv"><span><b>Neon Night</b><br><small>2/8 players · Neon Spire · normal · ping —</small></span><button type="button">Join</button></div>';
+    if (tab === 'browse') $('slist').innerHTML = '<div class="srv"><i class="thumb neon"></i><div class="meta"><b>Neon Night</b><small>Mara · 2/8 · Neon Spire · normal · 42 ms</small><div class="bar"><i style="width:25%"></i></div></div><button type="button">Join</button></div>';
     const anchor = tab === 'browse' ? $('slist') : $('smap');
     if (anchor) $('menu').scrollTop = Math.max(0, anchor.offsetTop - 70);
     window.NH.shotReady = true;
@@ -697,6 +900,92 @@ if (params.has('shot')) {
     let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind === 'super' || kind === 'miami', hideSelf: kind === 'drive' || kind === 'drivephone' || kind === 'super' || kind === 'miami', aim: spot.yaw, cam: camS, day: lobby }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
+  else if (['arena', 'arenafrost', 'pick', 'monster', 'arcade', 'jet', 'heli', 'story', 'clothes', 'soccer', 'vote', 'wheel', 'tricks', 'flick', 'soccersize', 'storymenu', 'newmons', 'othermons', 'monclose', 'harbor', 'towers', 'supercars', 'fits'].includes(kind)) {
+    shotHold = true; document.body.classList.add('ingame'); $('hud').classList.add('hide'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
+    const theme = kind === 'arcade' ? 'Neon Arcade' : (kind === 'soccer' || kind === 'tricks' || kind === 'flick' || kind === 'soccersize') ? 'Night Pitch' : (kind === 'story' || kind === 'storymenu' || kind === 'harbor') ? 'Vice Harbor' : kind === 'arenafrost' ? 'Frozen Citadel' : kind === 'monster' || kind === 'monclose' || kind === 'newmons' || kind === 'othermons' ? 'Haunted Ruins' : 'Lava Colosseum';
+    const map = (kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'fits' || kind === 'towers' || kind === 'supercars') ? NightHuntCore.LOBBY : NightHuntCore.genMap(theme);
+    if (map.soccer) map.soccer.stadium = 'Harbor Bowl';
+    world.setMap(map);
+    if (kind === 'vote') showVote({ maps: NightHuntCore.THEMES });
+    if (kind === 'wheel') showWheelReveal({ secs: 0.2, wheel: { names: ['Alex', 'Blair', 'Casey', 'Drew'] }, roles: [{ name: 'Casey', role: 'monster' }] });
+    if (kind === 'pick') showPick({ arena: map.arena, weapons: NightHuntV20.ARENA_WEAPONS });
+    if (kind === 'story') { const card = $('storycard'); card.classList.remove('hide'); const m = NightHuntV20.STORY[0]; card.innerHTML = `<h2>${m.title}</h2><p><b>${m.who}</b>: ${m.line}</p><p>${m.goal}</p>`; }
+    if (kind === 'clothes' && locker) locker.open('clothing');
+    if (kind === 'arcade') { $('minicard').classList.remove('hide'); startMini('snake', $('minibody'), () => {}); }
+    if (kind === 'soccer') { const boom = document.createElement('div'); boom.id = 'goalboom'; boom.textContent = 'GOAL'; boom.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:900 84px Impact,sans-serif;color:#ffe08a;text-shadow:0 0 28px #ff6a1a,0 0 80px #ffd27a;pointer-events:none;z-index:12;background:radial-gradient(circle,rgba(255,180,60,.35),transparent 55%)'; document.body.appendChild(boom); }
+    if (kind === 'tricks' || kind === 'flick') { snap = { state: 'playing', soccer: map.soccer }; paintTricks(); if (kind === 'flick' && map.soccer) { map.soccer.ball.h = 2.35; map.soccer.ball.x = map.w / 2 + 18; } }
+    if (kind === 'storymenu') { $('hud').classList.add('hide'); $('menu').classList.remove('hide'); $('warn').classList.add('hide'); const b = $('bstory'); if (b) $('menu').scrollTop = Math.max(0, b.offsetTop - 80); }
+    const focus = kind === 'monster' || kind === 'monclose' || kind === 'newmons' || kind === 'othermons' ? { x: map.w / 2, y: map.h / 2 } : kind === 'fits' ? { x: 1300, y: 1500 } : kind === 'jet' || kind === 'heli' ? { x: kind === 'jet' ? 1100 : 1680, y: kind === 'jet' ? 1420 : 1180 } : kind === 'story' ? { x: 480, y: 760 } : kind === 'harbor' ? { x: 1800, y: 1540 } : kind === 'towers' ? { x: 5200, y: 1500 } : kind === 'supercars' ? { x: 1320, y: 1490 } : kind === 'arena' || kind === 'arenafrost' || kind === 'pick' || kind === 'vote' || kind === 'wheel' ? { x: 390, y: 390 } : { x: map.w / 2, y: map.h / 2 };
+    const brute = kind === 'othermons' ? ['grinmaw', 'blankform', 'tidefang', 'mothwing', 'keenwail', 'veilpelt', 'brinewraith'] : ['sawdrone', 'rotbrute', 'mauljack', 'pickvein', 'hornskew', 'hookshade', 'ironmaul'];
+    const mt = kind === 'monster' ? 'grinmaw' : kind === 'newmons' ? brute[0] : kind === 'soccersize' ? null : null;
+    const ps = kind === 'newmons' || kind === 'othermons'
+      ? brute.map((k, i) => ({ id: i + 1, n: kind === 'othermons' ? ['Grinmaw', 'Blankform', 'Tidefang', 'Mothwing', 'Keenwail', 'Veilpelt', 'Brinewraith'][i] : ['Sawdrone', 'Rotbrute', 'Mauljack', 'Pickvein', 'Hornskew', 'Hookshade', 'Ironmaul'][i], c: ['#e74c3c', '#2ecc71', '#f1c40f', '#3498db', '#9b59b6', '#1abc9c', '#e67e22'][i], x: focus.x - 156 + i * 52, y: focus.y, a: Math.PI / 2, role: 'monster', mt: k, al: 1, es: 0, st: {}, lk: '2,1,0' }))
+      : kind === 'fits'
+      ? ['midnight', 'coral', 'frostwear', 'venom', 'royal', 'circuit'].map((of, i) => ({ id: i + 1, n: of, c: '#3498db', x: 1180 + i * 42, y: 1410, a: Math.PI / 2, role: 'lobby', al: 1, es: 0, st: {}, lk: '2,1,0,,,none,none,' + of }))
+      : kind === 'monclose'
+      ? [
+        { id: 1, n: 'Sawdrone', c: '#e74c3c', x: focus.x - 32, y: focus.y, a: Math.PI / 2, role: 'monster', mt: 'sawdrone', al: 1, es: 0, st: {}, lk: '2,1,0' },
+        { id: 2, n: 'Ironmaul', c: '#e67e22', x: focus.x + 34, y: focus.y, a: Math.PI / 2, role: 'monster', mt: 'ironmaul', al: 1, es: 0, st: {}, lk: '1,2,1' },
+      ]
+      : kind === 'soccersize'
+        ? [
+          { id: 1, n: 'Alex', c: '#3498db', x: focus.x - 28, y: focus.y, a: 0.15, role: 'survivor', al: 1, es: 0, st: {}, lk: '2,1,0' },
+          { id: 2, n: 'T-Rex', c: '#e74c3c', x: focus.x + 28, y: focus.y, a: -0.15, role: 'monster', mt: 'trex', al: 1, es: 0, st: {}, lk: '1,2,1', sz: 1 },
+        ]
+      : kind === 'flick'
+        ? [
+          { id: 1, n: 'Alex', c: '#3498db', x: focus.x - 70, y: focus.y + 20, a: 0.4, role: 'survivor', al: 1, es: 0, st: {}, lk: '2,1,0' },
+          { id: 2, n: 'Drew', c: '#f1c40f', x: focus.x, y: focus.y, a: -Math.PI / 2, role: 'survivor', al: 1, es: 0, st: {}, lk: '4,0,2', tr: 'rainbow' },
+        ]
+      : [
+      { id: 1, n: 'Alex', c: '#3498db', x: focus.x, y: focus.y, a: 0.4, role: mt ? 'monster' : (kind === 'jet' || kind === 'heli' || kind === 'clothes' ? 'lobby' : 'survivor'), mt, al: 1, es: 0, st: {}, lk: kind === 'clothes' ? '2,1,0,,,none,none,harbor' : '2,1,0' },
+      { id: 2, n: 'Blair', c: '#e74c3c', x: focus.x + 50, y: focus.y + 10, a: 1, role: 'monster', mt: 'blankform', al: 1, es: 0, st: {}, lk: '1,2,1' },
+      { id: 3, n: 'Casey', c: '#2ecc71', x: focus.x - 40, y: focus.y + 30, a: 2, role: 'monster', mt: 'mothwing', al: 1, es: 0, st: {}, lk: '3,1,0' },
+      { id: 4, n: 'Drew', c: '#f1c40f', x: focus.x + 10, y: focus.y - 40, a: 3, role: 'monster', mt: 'sawdrone', al: 1, es: 0, st: {}, lk: '4,0,2' },
+    ];
+    const disp = Object.fromEntries(ps.map(p => [p.id, { dx: p.x, dy: p.y, alt: 0 }]));
+    const camS = kind === 'jet'
+      ? { free: { x: focus.x * 0.05 + 5.6, y: 2.05, z: focus.y * 0.05 + 4.8, lx: focus.x * 0.05 + 0.15, ly: 0.92, lz: focus.y * 0.05 } }
+      : kind === 'heli'
+      ? { free: { x: focus.x * 0.05 + 6.4, y: 2.8, z: focus.y * 0.05 + 6.8, lx: focus.x * 0.05, ly: 1.2, lz: focus.y * 0.05 } }
+      : kind === 'newmons' || kind === 'othermons'
+        ? { free: { x: focus.x * 0.05, y: 2.15, z: focus.y * 0.05 + 15.4, lx: focus.x * 0.05, ly: 1.28, lz: focus.y * 0.05 } }
+      : kind === 'fits'
+        ? { free: { x: 64.5, y: 1.7, z: 78.2, lx: 64.5, ly: 1.05, lz: 70.5 } }
+      : kind === 'flick' || kind === 'soccersize'
+        ? { free: { x: focus.x * 0.05 + 2.4, y: 1.55, z: focus.y * 0.05 + 3.5, lx: focus.x * 0.05, ly: 1.15, lz: focus.y * 0.05 } }
+      : kind === 'tricks'
+        ? { free: { x: focus.x * 0.05 + 8, y: 6.5, z: focus.y * 0.05 + 14, lx: focus.x * 0.05, ly: 0.6, lz: focus.y * 0.05 } }
+      : kind === 'monster' || kind === 'monclose'
+        ? { free: { x: focus.x * 0.05 + (kind === 'monclose' ? 0.1 : 1.2), y: kind === 'monclose' ? 1.62 : 2.2, z: focus.y * 0.05 + (kind === 'monclose' ? 5.4 : 7.6), lx: focus.x * 0.05, ly: 1.22, lz: focus.y * 0.05 } }
+        : kind === 'arena' || kind === 'arenafrost'
+          ? { free: { x: 18, y: 36, z: 16, lx: 70, ly: 1.6, lz: 70 } }
+        : kind === 'towers'
+          ? { free: { x: 198, y: 34, z: 176, lx: 292, ly: 52, lz: 82 } }
+        : kind === 'supercars'
+          ? { free: { x: 66, y: 2.35, z: 86.8, lx: 66, ly: 0.62, lz: 74.5 } }
+        : kind === 'harbor'
+          ? { free: { x: 42, y: 16, z: 54, lx: 118, ly: 18, lz: 16 } }
+          : { free: { x: focus.x * 0.05 + 10, y: 7, z: focus.y * 0.05 + 12, lx: focus.x * 0.05, ly: 2, lz: focus.y * 0.05 } };
+    const CODE = NightHuntCore.VEH_CODE;
+    const allBt = map.vehicles ? map.vehicles.map(v => [v.id, v.x, v.y, v.a, CODE[v.kind] || 3, 0, 80, 120, 0]) : null;
+    const bt = !allBt ? null : kind === 'jet' ? [[17, focus.x, focus.y, 0.55, 9, 0, 80, 120, 0]] : kind === 'heli' ? allBt.filter(b => b[4] === 8) : kind === 'supercars' ? [[20, 1080, 1490, 0.18, 16, 0, 80, 120, 0], [10, 1280, 1490, 0.12, 6, 0, 80, 120, 0], [21, 1480, 1490, 0.06, 17, 0, 80, 120, 0], [11, 1680, 1490, 0.02, 7, 0, 80, 120, 0]] : allBt;
+    const snapS = { state: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'fits' || kind === 'towers' || kind === 'supercars' ? 'lobby' : 'playing', ps: (kind === 'jet' || kind === 'heli' || kind === 'supercars' || kind === 'towers' || kind === 'harbor') ? [ps[0]] : ps, boarded: [], bt, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 90, soccer: map.soccer };
+    const showcase = kind === 'jet' || kind === 'heli' || kind === 'newmons' || kind === 'othermons' || kind === 'monclose' || kind === 'monster' || kind === 'fits' || kind === 'supercars' || kind === 'arena' || kind === 'arenafrost';
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind !== 'monster' && kind !== 'newmons' && kind !== 'othermons' && kind !== 'monclose' && kind !== 'fits', hideSelf: kind === 'towers' || kind === 'supercars' || kind === 'harbor' || kind === 'jet' || kind === 'heli', aim: 0, cam: camS, showcase, day: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'fits' || kind === 'story' || kind === 'newmons' || kind === 'othermons' || kind === 'tricks' || kind === 'flick' || kind === 'soccersize' || kind === 'towers' || kind === 'supercars' || kind === 'harbor' || kind === 'monclose' || kind === 'monster' || kind === 'arena' || kind === 'arenafrost' }); if (++n === 28) window.NH.shotReady = true; requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+  else if (kind === 'house') {
+    shotHold = true; document.body.classList.add('ingame'); $('hud').classList.add('hide'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
+    const map = NightHuntCore.genMap('Fester Street'); world.setMap(map);
+    const home = (map.bld || []).find(b => b.type === 'house') || { x: 400, y: 400, w: 360, h: 300 };
+    const ps = [{ id: 1, n: 'Alex', c: '#3498db', x: home.x + home.w / 2, y: home.y - 140, a: Math.PI / 2, role: 'survivor', al: 1, es: 0, st: {}, lk: '2,1,0' }];
+    const disp = { 1: { dx: ps[0].x, dy: ps[0].y, alt: 0 } };
+    const camS = { free: { x: (home.x + home.w / 2) * 0.05 + 11, y: 5.4, z: (home.y - 180) * 0.05, lx: (home.x + home.w / 2) * 0.05, ly: 2.6, lz: (home.y + home.h / 2) * 0.05 } };
+    const snapS = { state: 'playing', ps, boarded: [], me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 120 };
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: true, hideSelf: true, aim: 0, cam: camS, day: true }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
   else if (kind === 'mall') {
     shotHold = true; document.body.classList.add('ingame', 'inlobby'); $('hud').classList.add('hide'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
     const map = NightHuntCore.LOBBY; world.setMap(map);
@@ -741,11 +1030,15 @@ if (params.has('shot')) {
     const map = NightHuntCore.LOBBY; world.setMap(map);
     const season = params.get('season') || '';
     const beach = season === 'summer';
-    const spot = beach ? { x: 640, y: 2660, yaw: 0.2, pitch: 0.4, zoom: 0.86 } : { x: 3320, y: 1680, yaw: -Math.PI / 2, pitch: 0.55, zoom: 0.96 };
+    const spot = beach ? { x: 900, y: 3180, yaw: 0.2, pitch: 0.15, zoom: 0.7 } : { x: 3180, y: 1470, yaw: Math.PI / 2, pitch: 0.12, zoom: 0.55 };
     const ps = [{ id: 1, n: 'Alex', c: '#3498db', x: spot.x, y: spot.y, a: spot.yaw, role: 'lobby', al: 1, es: 0, st: {}, lk: '2,1,0,,,none,none,none,none,none' }];
-    const disp = { 1: { dx: spot.x, dy: spot.y } }, camS = { yaw: spot.yaw, pitch: spot.pitch, zoom: spot.zoom };
+    const disp = { 1: { dx: spot.x, dy: spot.y } };
+    const camS = beach
+      ? { free: { x: 36, y: 2.8, z: 172, lx: 48, ly: 1.4, lz: 164 } }
+      : { free: { x: 163.2, y: 2.45, z: 81.4, lx: 166.4, ly: 2.85, lz: 70.5 } };
     const snapS = { state: 'lobby', ps, boarded: [], max: 4, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 0 };
-    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: false, aim: spot.yaw, cam: camS }); if (++n === 24) window.NH.shotReady = true; if (n < 40) requestAnimationFrame(loop); };
+    const nightSeason = season === 'newyear' || season === 'july4';
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: true, hideSelf: true, aim: spot.yaw, cam: camS, day: !nightSeason, showcase: true }); if (++n === 24) window.NH.shotReady = true; if (n < 40) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   else if (kind === 'results') {

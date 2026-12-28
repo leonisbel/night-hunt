@@ -1,6 +1,6 @@
 // Night Hunt v1.6 graphics layer: quality tiers, post-processing (SSAO, bloom, volumetric fog + god rays, depth of field,
 // colour grading), PCSS soft shadows, photo-scanned PBR surface sets with anti-tiling, wet-surface + wind-sway shader patches,
-// a moonlit HDRI sky dome and the ocean / swamp water shader. Everything degrades gracefully on phones (?gfx=low|med|high|ultra).
+// a moonlit HDRI sky dome and the ocean / swamp water shader. Auto keeps phones on High; Low is an explicit lighter option (?gfx=low|med|high|ultra).
 import * as THREE from '../vendor/three.module.min.js';
 
 const DOC = typeof document !== 'undefined';
@@ -10,7 +10,7 @@ function pickTier() {
   if (!DOC) return 'low';
   const q = new URLSearchParams(location.search).get('gfx'); if (TIER_NAMES.includes(q)) return q;
   try { const s = localStorage.getItem('nh_gfx'); if (TIER_NAMES.includes(s)) return s; } catch (e) { /* private mode */ }
-  if (coarse) return Math.min(screen.width, screen.height) >= 700 && (navigator.hardwareConcurrency || 4) >= 6 ? 'med' : 'low';
+  if (coarse) return 'high';
   return 'high';
 }
 export const TIER = pickTier();
@@ -18,9 +18,9 @@ export const AUTO = DOC && !new URLSearchParams(location.search).get('gfx') && !
 const PRESETS = {
   //       pixel ratio cap, MSAA, moon shadow map, flashlight shadow, SSAO taps, volumetric steps (+shadowed shafts), bloom mips, DOF, foliage density, PCSS
   low:   { pr: 1,    msaa: 0, shadow: 0,    flashShadow: 256,  ssao: 0,  vol: 0,  volShadow: false, bloom: 0, dof: false, fol: .28, pcss: false, aniso: 1,  realFol: false },
-  med:   { pr: 1.3,  msaa: 0, shadow: 1024, flashShadow: 512,  ssao: 0,  vol: 14, volShadow: false, bloom: 6, dof: false, fol: .58, pcss: false, aniso: 4,  realFol: false },
-  high:  { pr: 1.85, msaa: 4, shadow: 2048, flashShadow: 1024, ssao: 16, vol: 26, volShadow: true,  bloom: 8, dof: true,  fol: 1,   pcss: true,  aniso: 8,  realFol: true },
-  ultra: { pr: 2,    msaa: 4, shadow: 4096, flashShadow: 2048, ssao: 22, vol: 38, volShadow: true,  bloom: 8, dof: true,  fol: 1.5, pcss: true,  aniso: 16, realFol: true },
+  med:   { pr: 1.5,  msaa: 0, shadow: 1024, flashShadow: 512,  ssao: 8,  vol: 22, volShadow: false, bloom: 9, dof: false, fol: .82, pcss: false, aniso: 4,  realFol: false },
+  high:  { pr: 2,    msaa: 4, shadow: 2048, flashShadow: 1024, ssao: 26, vol: 44, volShadow: true,  bloom: 12, dof: true,  fol: 1.42, pcss: true,  aniso: 8,  realFol: true },
+  ultra: { pr: 2,    msaa: 4, shadow: 4096, flashShadow: 2048, ssao: 36, vol: 64, volShadow: true,  bloom: 14, dof: true,  fol: 2.1, pcss: true,  aniso: 16, realFol: true },
 };
 export const GFX = { tier: TIER, ...PRESETS[TIER] };
 export function setTier(t) { try { if (t === 'auto') localStorage.removeItem('nh_gfx'); else localStorage.setItem('nh_gfx', t); } catch (e) { /* ignore */ } }

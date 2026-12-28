@@ -7,11 +7,11 @@ import { TIER } from './gfx.js';
 const DOC = typeof document !== 'undefined';
 let LOW = false, ENV = null; const PENDING = new Set();
 const qs = DOC ? new URLSearchParams(location.search) : new URLSearchParams();
-if (DOC) LOW = TIER === 'low' || TIER === 'med'; // v1.6 quality tiers (gfx.js): low / med use the lighter monster materials
+if (DOC) LOW = TIER === 'low'; // low stays light on phones; med and up use the full monster PBR
 export const isLow = () => LOW;
 // called once by the renderer: phone flag + a soft moonlit environment for reflections (eyes, wet skin, rust)
 export function realSetup(renderer, mobile) {
-  if (DOC) LOW = TIER === 'low' || TIER === 'med';
+  if (DOC) LOW = TIER === 'low';
   if (ENV || !renderer) return ENV;
   const s = new THREE.Scene(), sky = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
@@ -171,6 +171,15 @@ const MON = {
   wendigo_h: { skin: 'human', '#7a1414': 'flesh', '#e6dcc4': 'horn', '#6a3a24': 'leather', cloth: 'wool', '#1a1410': 'claw', '#e6dcc0': 'enamel' },
   dn_guilt: { skin: 'human', '#e8e2cc': 'enamel', def: 'matte' },
   dn_conezone: { fur: 'hair', skin: 'human', def: 'matte' }, dn_nightmare: { '#050507': 'matte', '#e8e4d8': 'enamel' }, dn_sixarm: { skin: 'human', '#2a2622': 'wool' },
+  grinmaw: { def: 'hide', skin: 'flesh' }, blankform: { def: 'matte' }, tidefang: { def: 'wetskin' },
+  sawdrone: { def: 'steel', metal: 'steel', '#1c2026': 'rubber', '#8a3a22': 'rust' },
+  rotbrute: { def: 'hide', skin: 'flesh', '#7a3a32': 'flesh', '#d8d0b8': 'enamel' },
+  mauljack: { def: 'hide', skin: 'hide', cloth: 'wool', '#6a6a70': 'steel' },
+  hookshade: { def: 'wool', cloth: 'wool', '#c8b8a0': 'human', '#b0b4b8': 'steel' },
+  mothwing: { def: 'hair', fur: 'hair' }, keenwail: { def: 'matte' }, veilpelt: { def: 'hair', fur: 'hair' }, brinewraith: { def: 'wetskin' },
+  pickvein: { def: 'wool', cloth: 'wool', '#8a6a4a': 'human', '#c8a040': 'steel', '#8a9098': 'steel' },
+  hornskew: { def: 'hair', fur: 'hair', '#e8dcc0': 'horn', '#c8ccd0': 'steel' },
+  ironmaul: { def: 'hide', skin: 'hide' },
 };
 const CS = { trex: .85, spinosaurus: .8, megalodon: .9, mosasaurus: .7, nessie: .6, leviathan: .6, dragon: .5, chupacabra: .6, quetzalcoatlus: .4, kraken: .3 };
 function classify(kind, m, o) {
@@ -275,7 +284,7 @@ function makeMat(src, name, span, o) {
   const [ux, uy] = span; let rx = ux * (s.d || 1), ry = uy * (s.d || 1);
   if (o.isSkinnedMesh && o.geometry.userData.boxUV) { rx = ry = (o.userData.lenM || 8) * (s.d || 1); }
   if (s.keepMap && src.map) { m.map = src.map; if (o.isSkinnedMesh) rx = ry = 18; }
-  if (LOW) { rx *= .7; ry *= .7; } // phones: coarser, softer detail (less shimmer on small screens)
+  if (LOW) { rx *= .7; ry *= .7; } // Low tier only: coarser detail. Phones on High keep the full maps.
   if (set) { m.normalMap = rep(set.nor, rx, ry); const k = (s.ns ?? 1) * (LOW ? .5 : 1.35); m.normalScale.set(k, k); m.roughnessMap = rep(set.rough, rx, ry); if (!m.map) m.map = rep(set.col, rx, ry); }
   if (s.wet) m.color.multiplyScalar(.82); if (s.dirt) m.color.multiplyScalar(s.dirt);
   if (!LOW) { if (s.sh) { m.sheen = s.sh; m.sheenRoughness = s.shr ?? .5; m.sheenColor = src.color.clone().lerp(new THREE.Color('#ffffff'), .35); }

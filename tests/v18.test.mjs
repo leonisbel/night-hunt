@@ -22,8 +22,10 @@ function fresh(name) {
   for (const p of room.players.values()) if (!p.bot) p.seated = true;
   step(2);
   a.conn.message(JSON.stringify({ t: 'start' }));
-  room.flightEnd = 0;
-  step(2);
+  for (let i = 0; i < 12 && room.state !== 'playing'; i++) {
+    room.voteEnd = 0; room.revealEnd = 0; room.flightEnd = 0; room.pickEnd = 0;
+    step(1);
+  }
   return { a, b, room };
 }
 let failed = 0;

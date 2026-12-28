@@ -14,7 +14,9 @@
   <label class="chk"><input type="checkbox" id="optblood" checked> Blood effects (jumpscares)</label>
   <label>Jumpscare <select id="optscare"><option value="intense">Intense</option><option value="normal">Normal</option></select></label>
   <label class="chk"><input type="checkbox" id="optphoto"> Reduce flashing (photosensitivity)</label>
-  <label>Graphics <select id="optgfx"><option value="auto">Auto</option><option value="low">Low (phones)</option><option value="med">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+  <label>Graphics <select id="optgfx"><option value="auto">Auto</option><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+  <label>Cheat code <input id="cheatbox" maxlength="24" autocomplete="off" placeholder="Enter a code"></label>
+  <button type="button" id="bcheat">Redeem</button>
   <label>Sky <select id="optsky"></select></label>
   <div class="tabs"><button data-tab="create" class="on">Create Server</button><button data-tab="join">Join with Code</button><button data-tab="browse">Public Servers</button></div>
   <div id="tab-create" class="tab card">
@@ -29,18 +31,44 @@
       <button type="button" class="mapcard" data-map="Foggy Woods"><i class="thumb woods"></i><b>Foggy Woods</b></button>
       <button type="button" class="mapcard" data-map="Fester Street"><i class="thumb street"></i><b>Fester Street</b></button>
       <button type="button" class="mapcard" data-map="Vampire Castle"><i class="thumb castle"></i><b>Vampire Castle</b></button>
+      <button type="button" class="mapcard" data-map="Lava Colosseum"><i class="thumb lava"></i><b>Lava Colosseum</b></button>
+      <button type="button" class="mapcard" data-map="Frozen Citadel"><i class="thumb frost"></i><b>Frozen Citadel</b></button>
+      <button type="button" class="mapcard" data-map="Neon Rooftop"><i class="thumb neon"></i><b>Neon Rooftop</b></button>
+      <button type="button" class="mapcard" data-map="Haunted Ruins"><i class="thumb ruins"></i><b>Haunted Ruins</b></button>
+      <button type="button" class="mapcard" data-map="Jungle Temple"><i class="thumb jungle"></i><b>Jungle Temple</b></button>
+      <button type="button" class="mapcard" data-map="Neon Arcade"><i class="thumb arcade"></i><b>Neon Arcade</b></button>
+      <button type="button" class="mapcard" data-map="Night Pitch"><i class="thumb pitch"></i><b>Night Pitch</b></button>
+      <button type="button" class="mapcard" data-map="Vice Harbor"><i class="thumb harbor"></i><b>Vice Harbor</b></button>
     </div>
     <input type="hidden" id="smapv" value="">
     <div class="priv"><label><input type="radio" name="priv" value="friends" checked> 🔒 Private <small>join with a code</small></label>
     <label><input type="radio" name="priv" value="public"> 🌍 Public <small>listed in the browser</small></label></div>
     <button id="bcreate" class="big">Create Server</button>
+    <button id="bstory" class="big" type="button">Play Story</button>
   </div>
-  <div id="tab-join" class="tab hide"><label>Server code <input id="jcode" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase"></label><button id="bjoin" class="big">Join</button></div>
-  <div id="tab-browse" class="tab hide"><div id="slist">Loading…</div><button id="brefresh">Refresh</button></div>
+  <div id="tab-join" class="tab card hide">
+    <button id="bquick" class="big" type="button">Quick Join</button>
+    <p class="lt">Quick Join puts you in the best open public server.</p>
+    <label>Join by code <input id="jcode" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase" inputmode="text"></label>
+    <button id="bjoin" class="big">Join</button>
+    <div id="joinstatus" class="joinstatus" role="status"></div>
+  </div>
+  <div id="tab-browse" class="tab card hide">
+    <div class="joinbar">
+      <button id="bquick2" class="big" type="button">Quick Join</button>
+      <button id="brefresh" type="button">Refresh</button>
+    </div>
+    <label>Search <input id="ssearch" maxlength="24" placeholder="Server or host"></label>
+    <div class="joinfilters">
+      <label>Map <select id="smapf"><option value="">Any map</option></select></label>
+      <label>Mode <select id="smodef"><option value="">Any mode</option><option value="story">Story</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
+    </div>
+    <div id="slist" class="slist">Loading servers…</div>
+  </div>
   <div id="merr" class="err"></div>
   <div id="dlwin" style="text-align:center;margin-top:12px"><a href="https://github.com/leonisbel/night-hunt/releases/latest/download/NightHunt-Windows.zip" style="display:inline-block;background:#1f6feb;color:#fff;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:bold">⬇ Download for Windows</a></div>
-  <div class="help desk" id="ctrlhelp"><b>Settings · Controls</b><br>WASD moves · Arrow left and right turn the camera · Shift sprints · Click or Space attacks, uses an item, or fires the monster ability · E interacts · Q is the monster ability · Z X C are the coils · 1–6 pick a hotbar slot · G drops · B opens the emote wheel · Tab holds the scoreboard · M mutes · <b>H hides the HUD</b> · <b>F1 shows this key list in a round</b>. There is no jump key. On a phone, the eye button in the corner hides the on-screen buttons. The eye stays visible.</div>
-  <div class="help mob"><b>Touch controls:</b> left thumb = joystick (move) · right side = drag to look around, pinch to zoom · ⚔️ = attack/use · 📦 = open chest/bag · tap a hotbar slot to select it · 🏃 = sprint · ⚡ = monster ability · 💃 = emote wheel · 📋 = players</div>
+  <div class="help desk" id="ctrlhelp"><b>Settings · Controls</b><br>WASD moves · Arrow left and right turn the camera · Shift sprints · Click or Space attacks, uses an item, or fires the monster ability · E interacts · Q is the monster ability · Z X C are the coils · 1–6 pick a hotbar slot · G drops · B opens the emote wheel · Tab holds the scoreboard · M mutes · <b>H hides the HUD</b> · <b>F1 shows this key list in a round</b>. In soccer, keys 1–8 perform tricks. There is no jump key. On a phone, the eye button in the corner hides the on-screen buttons. The eye stays visible.</div>
+  <div class="help mob"><b>Touch controls:</b> left thumb = joystick (move) · right side = drag to look around, pinch to zoom · ⚔️ = attack/use · 📦 = open chest/bag · tap a hotbar slot to select it · 🏃 = sprint · ⚡ = monster ability · 💃 = emote wheel · 📋 = players · soccer trick buttons sit above the touch pad</div>
   <p class="help"><button type="button" id="badmin">Owner admin</button> <small>Locked unless a server verifies the owner. Hosting or a display name does not grant it.</small></p>
 </div>
 <div id="hud" class="hide">
@@ -55,10 +83,11 @@
   <div id="ability"></div>
   <div id="auraicon" class="hide"></div>
   <div id="gearbar" class="hide"></div>
-  <div id="hostbox" class="hide"><b>Host controls</b><div><button id="bstart" class="big">🚁 Take off!</button></div>
+  <div id="hostbox" class="hide"><button id="hostfold" type="button" aria-expanded="true">Host controls</button><div id="hostbody"><div><button id="bstart" class="big">🚁 Take off!</button></div>
     <div><button id="baddbot">+ Bot</button><button id="bkick">− Bot</button></div>
     <label>Round <select id="hround"><option value="300">5 min</option><option value="420">7 min</option><option value="600">10 min</option></select></label>
-    <label>Max <input id="hmax" type="number" min="2" max="15"></label> <label><input type="checkbox" id="hpub"> Public</label></div>
+    <label>Max <input id="hmax" type="number" min="2" max="15"></label> <label><input type="checkbox" id="hpub"> Public</label>
+    <button id="hstory" type="button">Story: Vice Harbor</button></div></div>
   <div id="lobbyhint"></div>
   <div id="zoneprompt" class="hide"></div><div id="skypick" class="hide"></div><div id="p2over"></div><div id="p2warn" class="hide"></div>
   <div id="events"></div>
@@ -76,6 +105,12 @@
 <div id="emotewheel" class="hide"></div>
 <div id="admin" class="panel hide"><h2>Owner admin</h2><p id="adminstate">Locked. Night Hunt does not grant admin because you host a room or because your name is Leo. There is no password in this build. To turn it on, run your own authoritative server, verify Leo with an identity provider you control, and set <b>globalThis.NH_OWNER_CHECK</b> on that server to a function that returns true only after the check. The site and the Windows wrapper do not set that function, so commands stay off.</p><p class="muted">Commands that exist behind that check: kick a player, end the round, grant a small coin amount. They do nothing while the check is missing.</p><button id="adminclose" class="big">Close</button></div>
 <div id="flightcard" class="hide"></div>
+<div id="votecard" class="panel hide"></div>
+<div id="wheelcard" class="panel hide"></div>
+<div id="pickcard" class="panel hide"></div>
+<div id="minicard" class="panel hide"><b>Arcade cabinet</b><div id="minibody"></div><button type="button" id="miniclose">Leave</button></div>
+<div id="storycard" class="panel hide"></div>
+<div id="trickbar" class="hide"></div>
 <div id="arrows"></div>
 <div id="touch">
   <div id="joyzone"><div id="joybase"><div id="joyknob"></div></div><span class="zl">MOVE</span></div>
@@ -99,4 +134,4 @@
     <button id="dexit" class="db" type="button" title="Exit" aria-label="Exit">EXIT</button>
   </div>
 </div>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/nostr.bundle.js"></script><script src="js/auras.js"></script><script src="core.js"></script><script src="net.js"></script><script type="module" src="game.js"></script></body></html>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/nostr.bundle.js"></script><script src="js/auras.js"></script><script src="js/v20.js"></script><script src="core.js"></script><script src="net.js"></script><script type="module" src="game.js"></script></body></html>

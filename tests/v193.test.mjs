@@ -37,7 +37,11 @@ check('the wing covers the view mid-swoop and then reveals', () => {
 
 check('the create-server form, browser, and touch labels are in the page', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  for (const id of ['bplay', 'sname', 'smax', 'smap', 'smapv', 'sdiff', 'slist', 'bcreate', 'bjoin']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const id of ['bplay', 'sname', 'smax', 'smap', 'smapv', 'sdiff', 'slist', 'bcreate', 'bjoin', 'bquick', 'ssearch', 'smapf', 'smodef', 'hostfold']) assert.ok(html.includes(`id="${id}"`), id);
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.match(css, /body\.touchmode #topen/);
+  assert.match(css, /body\.touchmode\.ingame #hostbox/);
+  assert.match(css, /body\.touchmode\.driving #hostbox/);
   assert.match(html, /Neon Spire/);
   assert.match(html, /name="priv"/);
   for (const title of ['Sprint', 'Emotes', 'Speed coil', 'Gravity coil', 'Invisibility', 'Monster ability', 'Attack or use item', 'Open or interact', 'Player list', 'Mute']) {

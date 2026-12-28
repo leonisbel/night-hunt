@@ -112,6 +112,22 @@ export function dressFuture(map, tier) {
         const sc = 1 - s * 0.07;
         shaft(w * sc, H / steps + 0.25, d * sc, cx, (s + 0.5) * (H / steps), cz, s * 0.14);
       }
+    } else if (shape === 'diagrid') {
+      shaft(w, H, d, cx, H / 2, cz);
+      if (!low) for (let k = 0; k < 5; k++) addBox(0.16, H * 0.92, 0.16, steel, cx - w * 0.4 + k * w * 0.2, H / 2, cz + d * 0.48, 0.45);
+    } else if (shape === 'cantilever') {
+      shaft(w * 0.62, H, d * 0.7, cx, H / 2, cz);
+      shaft(w * 1.05, H * 0.16, d * 0.5, cx, H * 0.62, cz);
+    } else if (shape === 'artdeco') {
+      shaft(w, H * 0.58, d, cx, H * 0.29, cz);
+      shaft(w * 0.7, H * 0.24, d * 0.7, cx, H * 0.7, cz);
+      shaft(w * 0.38, H * 0.18, d * 0.38, cx, H * 0.9, cz);
+    } else if (shape === 'curve') {
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(w, d) * 0.42, Math.min(w, d) * 0.5, H, low ? 10 : 18), mat);
+      cyl.position.set(cx, H / 2, cz); cyl.castShadow = !low; group.add(cyl);
+    } else if (shape === 'fins') {
+      shaft(w, H, d, cx, H / 2, cz);
+      if (!low) for (const sx of [-1, 1]) addBox(0.18, H * 0.84, 0.45, neonMats[i % neonMats.length], cx + sx * w * 0.48, H * 0.48, cz + d * 0.42);
     } else {
       shaft(w, H * 0.5, d, cx, H * 0.25, cz);
       shaft(w * 0.76, H * 0.28, d * 0.76, cx, H * 0.64, cz);

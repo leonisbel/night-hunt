@@ -1224,10 +1224,336 @@ B.wendigo_h = r => {
   for (const [x, y] of [[-.03, -.12], [.02, -.15], [.0, -.2]]) add(head, G.sph(.015, 6, 4), stain, [x, y, .09], [0, 0, 0], [1, 2.2, .5]); // blood drip down the chin
 };
 
+// v2.0 original monsters. Inspired by horror archetypes, not copied from any game's assets.
+function clawHand(parent, skin, claw, n = 4, len = .11) {
+  add(parent, G.sph(.085, 12, 8), skin, [0, -.05, .02], [0, 0, 0], [1.15, .72, .95]);
+  add(parent, G.sph(.04, 8, 6), skin, [.07, -.04, .02], [0, 0, .4], [1, .7, .8]);
+  for (let i = 0; i < n; i++) {
+    const f = grp(parent, [(i - (n - 1) / 2) * .042, -.1, .045]);
+    add(f, G.cap(.016, .07), skin, [0, -.045, 0]);
+    add(f, G.cone(.014, len, 5), claw, [0, -.12, .015], [Math.PI * .92, 0, 0]);
+  }
+}
+function bruteRig(r, o) {
+  const skin = o.skin, dark = o.dark || skin, claw = o.claw || mat('#161210', { r: .32 });
+  const H = o.h || 1, wide = o.wide || 1;
+  const body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.22 * wide, 16, 12), skin, [0, .9 * H, -.02], [0, 0, 0], [1.55, .7, 1.05]);
+  add(body, G.cap(.2 * wide, .28 * H), skin, [0, 1.18 * H, .02], [0, 0, 0], [1.35, 1, .85]);
+  add(body, G.sph(.28 * wide, 18, 14), skin, [0, 1.4 * H, .04], [.08, 0, 0], [1.35, .95, .78]);
+  add(body, G.sph(.22 * wide, 16, 12), skin, [0, 1.58 * H, -.02], [-.08, 0, 0], [1.55, .62, .7]);
+  for (const sx of [-1, 1]) {
+    add(body, G.sph(.15 * wide, 14, 10), skin, [sx * .38 * wide, 1.58 * H, .02], [0, 0, sx * .25], [1.25, .95, 1]);
+    add(body, G.sph(.11 * wide, 12, 8), skin, [sx * .18 * wide, 1.46 * H, .2], [0, 0, 0], [1.35, .75, .55]);
+    add(body, G.sph(.08 * wide, 10, 8), skin, [sx * .1 * wide, 1.28 * H, .22], [0, 0, 0], [1.1, .7, .4]);
+  }
+  if (o.ribs) for (let i = 0; i < 6; i++) {
+    const rb = add(body, new THREE.TorusGeometry(.16 * wide - i * .006, .014, 6, 18, Math.PI), o.ribs, [0, 1.18 * H + i * .055, .2], [Math.PI / 2, 0, 0]);
+    rb.scale.set(1.2, .7, 1);
+  } else for (let i = 0; i < 4; i++) add(body, G.sph(.07, 10, 8), skin, [(i % 2 ? .07 : -.07) * wide, 1.2 * H + i * .07, .24], [0, 0, 0], [1.2, .38, .32]);
+  add(body, G.cyl(.07, .1, .16, 12), skin, [0, 1.72 * H, .04]);
+  add(body, G.sph(.08, 10, 8), skin, [0, 1.8 * H, .05], [0, 0, 0], [1.1, .7, .9]);
+  for (const sx of [-1, 1]) {
+    const l = limb(body, [sx * .16 * wide, .88 * H, 0], .42 * H, .09 * wide, skin, dark, .4 * H);
+    l.name = sx < 0 ? 'legL' : 'legR';
+    add(l, G.cap(.1 * wide, .22 * H), skin, [0, -.18 * H, .03], [0, 0, 0], [1.15, 1, 1.05]);
+    add(l.userData.low, G.cap(.075 * wide, .2 * H), skin, [0, -.18 * H, .01], [0, 0, 0], [1.05, 1, .95]);
+    add(l.userData.low, G.sph(.065, 10, 8), dark, [0, -.4 * H, .02]);
+    const foot = grp(l.userData.low, [0, -.44 * H, .04]);
+    add(foot, G.box(.14 * wide, .06, .28), dark, [0, 0, .08]);
+    add(foot, G.sph(.07, 10, 8), dark, [0, .01, -.04], [0, 0, 0], [1.1, .7, 1]);
+    claws(foot, [0, -.02, .24], 3, claw, .09, .045);
+    const a = limb(body, [sx * .42 * wide, 1.56 * H, .02], .4 * H, .075 * wide, skin, dark, .36 * H);
+    a.name = sx < 0 ? 'armL' : 'armR';
+    a.rotation.z = sx * .12;
+    add(a, G.cap(.09 * wide, .2 * H), skin, [0, -.16 * H, .01], [0, 0, 0], [1.15, 1, 1.05]);
+    add(a.userData.low, G.cap(.068 * wide, .18 * H), skin, [0, -.16 * H, 0], [0, 0, 0], [1.05, 1, .95]);
+    const hand = grp(a.userData.low, [0, -.38 * H, .02]);
+    clawHand(hand, skin, claw, o.fingers || 4, o.clawLen || .11);
+    a.userData.hand = hand;
+  }
+  const head = grp(body, [0, 1.92 * H, .06], 'head');
+  return { body, head, H, wide };
+}
+function faceEyes(head, color, z = .16, y = .04, spread = .07, r = .032) {
+  for (const sx of [-1, 1]) {
+    add(head, G.sph(r * 1.35, 10, 8), mat('#120c0a', { r: .4 }), [sx * spread, y, z - .02], [0, 0, 0], [1.15, .85, .5]);
+    add(head, G.sph(r * 1.15, 10, 8), EYE(color, 2.8), [sx * spread, y, z]);
+    glow(head, color, [sx * spread, y, z + .03], .16);
+  }
+}
+
+B.grinmaw = r => {
+  const hide = mat('#8a6244', { map: 'fur', bump: 'fur', bs: 2.2, r: .82 }), belly = mat('#b07a54', { map: 'skin', r: .66 });
+  const tooth = mat('#f0e6c8', { r: .35 }), gum = mat('#6a2020', { r: .45 }), claw = mat('#1a120c', { r: .3 });
+  const body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.46, 18, 14), hide, [0, .52, -.05], [.2, 0, 0], [1.35, .78, 1.55]);
+  add(body, G.sph(.32, 14, 10), belly, [0, .42, .18], [0, 0, 0], [1.15, .55, 1.1]);
+  for (let i = 0; i < 8; i++) add(body, G.cone(.04, .16, 5), hide, [Math.sin(i) * .28, .72, -.2 + (i % 4) * .12], [-.6, 0, 0]);
+  for (const sx of [-1, 1]) {
+    const l = limb(body, [sx * .28, .42, -.28], .28, .08, hide, hide, .26); l.name = sx < 0 ? 'legL' : 'legR';
+    add(l.userData.low, G.box(.16, .07, .26), hide, [0, -.28, .08]); claws(l.userData.low, [0, -.3, .22], 3, claw, .1, .05);
+    const a = limb(body, [sx * .4, .5, .28], .34, .075, hide, hide, .42); a.name = sx < 0 ? 'armL' : 'armR'; a.rotation.x = 1.15;
+    const hand = grp(a.userData.low, [0, -.44, .02]); clawHand(hand, hide, claw, 4, .14);
+  }
+  const head = grp(body, [0, .62, .62], 'head');
+  add(head, G.sph(.3, 18, 14), hide, [0, .04, 0], [0, 0, 0], [1.2, .85, 1.05]);
+  add(head, G.sph(.2, 14, 10), hide, [0, -.02, .22], [0, 0, 0], [1.15, .62, 1.15]);
+  faceEyes(head, '#ffcc44', .22, .1, .1, .04);
+  const jaw = grp(head, [0, -.1, .08], 'jaw'); jaw.rotation.x = .55;
+  add(jaw, G.sph(.18, 14, 10), hide, [0, -.04, .16], [0, 0, 0], [1.15, .45, 1.25]);
+  add(jaw, G.sph(.12, 10, 8), gum, [0, .01, .18], [0, 0, 0], [1.1, .3, 1]);
+  teethRow(head, 0, -.08, .16, .16, .16, 9, tooth, true, .08);
+  teethRow(jaw, 0, .02, .12, .14, .16, 8, tooth, false, .07);
+  for (const sx of [-1, 1]) add(head, G.cone(.03, .12, 5), hide, [sx * .22, .16, -.04], [0, 0, sx * -.7]);
+};
+B.blankform = r => {
+  const clay = mat('#d8d0c4', { map: 'skin', bump: 'skin', bs: 1.2, r: .48 }), crack = mat('#3a342c', { r: .85 }), seam = mat('#b8b0a4', { r: .55 });
+  const rig = bruteRig(r, { skin: clay, dark: seam, claw: clay, h: 1.02, wide: .92, fingers: 5, clawLen: .06 });
+  add(rig.head, G.sph(.2, 18, 14), clay, [0, .04, 0], [0, 0, 0], [.92, 1.18, .88]);
+  add(rig.head, G.sph(.12, 12, 10), clay, [0, -.08, .1], [0, 0, 0], [1, .7, .8]);
+  add(rig.head, G.box(.018, .55, .018), crack, [.06, -.02, .16], [0, 0, .25]);
+  add(rig.head, G.box(.16, .012, .012), crack, [0, .02, .17]);
+  add(rig.body, G.box(.02, .85, .02), crack, [.1, 1.35, .26], [0, 0, .15]);
+  add(rig.body, G.box(.42, .015, .015), seam, [0, 1.48, .28]);
+  for (const sx of [-1, 1]) add(rig.head, G.sph(.028, 8, 6), mat('#2a2420', { r: .3 }), [sx * .06, .06, .16]);
+};
+B.tidefang = r => {
+  const skin = mat('#2a6a78', { map: 'skin', r: .28, m: .14 }), belly = mat('#9ec0c4', { r: .3 }), tooth = mat('#e8f4ff', { r: .25 });
+  const body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.4, 18, 14), skin, [0, .78, 0], [0, 0, 0], [.85, .72, 1.85]);
+  add(body, G.sph(.28, 14, 10), belly, [0, .62, .1], [0, 0, 0], [.8, .5, 1.5]);
+  for (let i = 0; i < 6; i++) add(body, G.sph(.05, 8, 6), skin, [0, .95, -.2 + i * .12], [0, 0, 0], [.4, 1.4, .5]);
+  const head = grp(body, [0, .82, .78], 'head');
+  add(head, G.sph(.22, 16, 12), skin, [0, 0, 0], [0, 0, 0], [1.05, .72, 1.35]);
+  add(head, G.sph(.12, 12, 8), skin, [0, -.04, .24], [0, 0, 0], [.9, .55, 1.2]);
+  faceEyes(head, '#7af0ff', .16, .06, .09, .035);
+  const jaw = grp(head, [0, -.08, .08], 'jaw'); jaw.rotation.x = .4;
+  add(jaw, G.sph(.12, 12, 8), skin, [0, -.02, .16], [0, 0, 0], [.9, .4, 1.3]);
+  teethRow(head, 0, -.06, .14, .1, .16, 8, tooth, true, .07);
+  teethRow(jaw, 0, .02, .12, .09, .14, 7, tooth, false, .06);
+  for (const sx of [-1, 1]) {
+    add(head, G.box(.04, .16, .22), skin, [sx * .16, .02, -.02], [0, sx * .4, 0]);
+    const fin = limb(body, [sx * .32, .7, .15], .28, .05, skin, skin, .22); fin.name = sx < 0 ? 'armL' : 'armR'; fin.rotation.z = sx * 1.1;
+    add(fin, G.box(.04, .28, .42), skin, [sx * .08, -.2, 0], [0, 0, sx * .4]);
+    const l = limb(body, [sx * .16, .55, -.15], .22, .05, skin, skin, .18); l.name = sx < 0 ? 'legL' : 'legR';
+  }
+  add(body, G.box(.05, .32, .55), skin, [0, .95, -.78], [.5, 0, 0]);
+  add(body, G.cone(.08, .42, 6), skin, [0, .7, -1.15], [-Math.PI / 2, 0, 0], [1, 1, .25]);
+};
+B.sawdrone = r => {
+  const steel = mat('#b4bcc4', { map: 'metal', m: .52, r: .28 }), dark = mat('#2a3038', { m: .4, r: .4 }), rust = mat('#a84a2c', { map: 'metal', m: .38, r: .46 });
+  const blade = mat('#d0d4d8', { m: .92, r: .18 }), rig = bruteRig(r, { skin: steel, dark, claw: dark, h: 1.02, wide: 1.05, fingers: 3, clawLen: .08 });
+  add(rig.body, G.cap(.28, .42), steel, [0, 1.38, .02], [0, 0, 0], [1.25, 1, .85]);
+  add(rig.body, G.sph(.22, 14, 10), dark, [0, 1.7, 0], [0, 0, 0], [1.2, .45, 1.05]);
+  for (const sx of [-1, 1]) add(rig.body, G.cyl(.05, .05, .55, 8), rust, [sx * .28, 1.4, -.16], [0, 0, sx * .2]);
+  add(rig.head, G.sph(.2, 16, 12), steel, [0, .02, 0], [0, 0, 0], [1.05, .9, 1]);
+  add(rig.head, G.box(.32, .09, .08), dark, [0, .04, .16]);
+  add(rig.head, G.box(.26, .06, .04), mat('#ff3a2a', { e: '#ff2010', ei: 2.6 }), [0, .04, .2]);
+  glow(rig.head, '#ff3020', [0, .04, .24], .22);
+  add(rig.head, G.cyl(.025, .025, .32, 8), dark, [.12, .28, -.04]);
+  add(rig.head, G.sph(.045, 8, 6), mat('#ffcc44', { e: '#ffaa22', ei: 1.8 }), [.12, .46, -.04]);
+  const arm = rig.body.getObjectByName('armR');
+  const saw = grp(arm, [0, -.78, .08], 'saw');
+  add(saw, G.box(.2, .26, .42), rust, [0, 0, .12]);
+  add(saw, G.cyl(.09, .09, .16, 12), dark, [0, 0, -.08], [Math.PI / 2, 0, 0]);
+  add(saw, G.box(.05, .1, 1.15), blade, [0, 0, .78]);
+  add(saw, G.box(.07, .04, 1.15), dark, [0, .06, .78]);
+  for (let i = 0; i < 12; i++) {
+    add(saw, G.box(.09, .025, .06), blade, [0, .07, .28 + i * .09]);
+    add(saw, G.cone(.02, .05, 4), blade, [.05, .02, .28 + i * .09], [0, 0, -1.2]);
+  }
+  add(saw, G.cyl(.03, .03, .18, 8), rust, [.12, .08, .05], [0, 0, Math.PI / 2]);
+};
+B.rotbrute = r => {
+  const rot = mat('#7a8a52', { map: 'skin', bump: 'skin', bs: 2.6, r: .8 }), flesh = mat('#9a4a40', { r: .52 }), bone = mat('#e8e0c8', { r: .4 });
+  const rig = bruteRig(r, { skin: rot, dark: flesh, claw: bone, h: 1.08, wide: 1.28, ribs: bone, fingers: 4, clawLen: .14 });
+  add(rig.body, G.sph(.28, 14, 10), flesh, [0, 1.32, .36], [0, 0, 0], [1.15, .75, .45]);
+  for (let i = 0; i < 7; i++) add(rig.body, G.sph(.05, 8, 6), flesh, [Math.sin(i * 1.7) * .28, 1.15 + (i % 3) * .12, .28], [0, 0, 0], [1.4, .5, .4]);
+  add(rig.body, G.sph(.16, 10, 8), rot, [.22, 1.5, -.18], [0, 0, 0], [1.2, .8, .7]);
+  add(rig.head, G.sph(.28, 16, 12), rot, [0, .02, .02], [0, 0, 0], [1.08, .95, 1.12]);
+  add(rig.head, G.sph(.14, 12, 8), flesh, [0, -.1, .2], [0, 0, 0], [1.25, .55, .9]);
+  faceEyes(rig.head, '#f0d060', .22, .06, .09, .038);
+  const jaw = grp(rig.head, [0, -.12, .06], 'jaw'); jaw.rotation.x = .42;
+  add(jaw, G.sph(.13, 12, 8), rot, [0, -.03, .12], [0, 0, 0], [1.15, .45, 1.05]);
+  teethRow(rig.head, 0, -.1, .14, .1, .12, 7, bone, true, .06);
+  teethRow(jaw, 0, .02, .1, .09, .1, 6, bone, false, .05);
+  add(rig.head, G.sph(.06, 8, 6), flesh, [.16, -.02, .12], [0, 0, 0], [1, 1.4, .6]);
+};
+B.mauljack = r => {
+  const hide = mat('#8a624c', { map: 'skin', bump: 'skin', bs: 2, r: .64 }), cloth = mat('#4a3c34', { map: 'cloth', r: .78 }), iron = mat('#9aa0a8', { map: 'metal', m: .62, r: .3 });
+  const rig = bruteRig(r, { skin: hide, dark: cloth, claw: mat('#1a1410', { r: .35 }), h: 1.06, wide: 1.18, fingers: 4 });
+  add(rig.body, G.box(.78, .62, .22), cloth, [0, 1.22, .28]);
+  add(rig.body, G.box(.18, .7, .08), cloth, [-.22, 1.28, .32]);
+  add(rig.body, G.box(.18, .7, .08), cloth, [.22, 1.28, .32]);
+  for (const sx of [-1, 1]) add(rig.body, G.sph(.12, 10, 8), iron, [sx * .42, 1.62, .04], [0, 0, 0], [1.1, .6, .9]);
+  add(rig.head, G.sph(.23, 16, 12), hide, [0, .02, 0], [0, 0, 0], [1.02, 1.05, .98]);
+  add(rig.head, G.sph(.12, 12, 8), hide, [0, -.08, .14], [0, 0, 0], [1.1, .6, .9]);
+  add(rig.head, G.box(.32, .1, .2), cloth, [0, .14, .02]);
+  faceEyes(rig.head, '#ffb040', .18, .04, .07, .03);
+  const jaw = grp(rig.head, [0, -.1, .04], 'jaw'); jaw.rotation.x = .28;
+  add(jaw, G.sph(.1, 10, 8), hide, [0, -.02, .1], [0, 0, 0], [1.05, .45, 1]);
+  const arm = rig.body.getObjectByName('armR');
+  const haft = grp(arm, [0, -.7, .06]);
+  add(haft, G.cyl(.035, .04, 1.25, 8), mat('#4a3020', { map: 'wood', r: .7 }), [0, -.45, 0]);
+  add(haft, G.box(.16, .16, .16), iron, [0, -1.05, 0]);
+  add(haft, G.box(.52, .28, .28), iron, [0, -1.18, 0]);
+  add(haft, G.box(.18, .34, .34), iron, [0, -1.18, 0]);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) add(haft, G.cone(.035, .12, 5), iron, [sx * .22, -1.18 + sy * .1, sy * .12], [sy * .4, 0, sx * 1.2]);
+};
+B.hookshade = r => {
+  const cloth = mat('#5a6474', { map: 'cloth', bump: 'cloth', r: .78 }), skin = mat('#d8c8b0', { map: 'skin', r: .52 }), steel = mat('#d0d4d8', { map: 'metal', m: .7, r: .22 });
+  const rig = bruteRig(r, { skin: cloth, dark: cloth, claw: skin, h: 1, wide: .95, fingers: 4, clawLen: .08 });
+  add(rig.body, G.box(.52, .85, .16), cloth, [0, 1.32, -.2]);
+  add(rig.body, G.cap(.2, .7), cloth, [0, 1.28, 0], [0, 0, 0], [1.15, 1, .7]);
+  add(rig.head, G.sph(.17, 16, 12), skin, [0, .02, .02], [0, 0, 0], [.95, 1.08, .95]);
+  add(rig.head, G.sph(.21, 14, 10, 0, Math.PI * 2, 0, Math.PI * .62), cloth, [0, .08, -.02]);
+  faceEyes(rig.head, '#d0e8ff', .14, .04, .055, .026);
+  add(rig.head, G.box(.08, .02, .02), mat('#3a2018', { r: .5 }), [0, -.06, .15]);
+  const arm = rig.body.getObjectByName('armR');
+  const hook = grp(arm.userData.hand || arm, [0, -.08, .06]);
+  add(hook, G.tor(.12, .028, ), steel, [0, -.08, .04], [Math.PI / 2, 0, 0]);
+  add(hook, G.cyl(.02, .02, .16, 8), steel, [0, .02, .04]);
+  add(hook, G.cone(.035, .26, 7), steel, [.1, -.16, .04], [0, 0, -1.15]);
+  add(hook, G.cone(.02, .1, 5), steel, [.16, -.26, .04], [0, 0, -1.4]);
+  for (let i = 0; i < 8; i++) add(rig.body, G.tor(.035, .01), steel, [-.18 + (i % 2) * .04, 1.05 + i * .07, .2], [1.1, i * .4, .3]);
+  add(rig.body, G.cyl(.012, .012, .85, 6), steel, [-.05, 1.4, .24], [.5, 0, .4]);
+};
+B.mothwing = r => {
+  const fur = mat('#7a584c', { map: 'fur', bump: 'fur', bs: 2.4, r: .86 }), wingM = mat('#b07864', { map: 'cloth', r: .68 }); wingM.side = THREE.DoubleSide;
+  const rig = bruteRig(r, { skin: fur, dark: fur, claw: mat('#1a120e', { r: .3 }), h: .98, wide: .9, fingers: 3, clawLen: .1 });
+  add(rig.head, G.sph(.18, 16, 12), fur, [0, .02, .02]);
+  add(rig.head, G.sph(.08, 10, 8), fur, [0, -.04, .14], [0, 0, 0], [1, .7, 1.1]);
+  faceEyes(rig.head, '#ff3030', .14, .05, .07, .042);
+  for (const sx of [-1, 1]) {
+    add(rig.head, G.cyl(.012, .008, .28, 6), fur, [sx * .05, .2, -.02], [-.4, 0, sx * .4]);
+    add(rig.head, G.sph(.03, 8, 6), fur, [sx * .1, .32, -.08]);
+    const w = grp(rig.body, [sx * .22, 1.55, -.12]);
+    w.rotation.set(-.15, sx * .5, sx * .35);
+    const memb = add(w, G.sph(.55, 12, 8), wingM, [sx * .45, .1, -.15], [0, 0, 0], [1.15, 1.35, .08]);
+    memb.userData.keep = 1;
+    add(w, G.sph(.22, 10, 8), mat('#c8a060', { r: .5 }), [sx * .4, .15, -.12], [0, 0, 0], [1, 1, .12]);
+    add(w, G.cyl(.02, .015, .9, 6), fur, [sx * .35, .05, -.1], [0, 0, sx * 1.1]);
+  }
+};
+B.keenwail = r => {
+  const pale = mat('#d8e0ea', { map: 'skin', bump: 'skin', bs: 1.4, r: .42 }), dark = mat('#1a1018', { r: .5 });
+  const rig = bruteRig(r, { skin: pale, dark, claw: pale, h: 1.08, wide: .82, fingers: 5, clawLen: .16 });
+  add(rig.body, G.cap(.14, .7), pale, [0, 1.25, -.04], [0, 0, 0], [1.05, 1, .7]);
+  add(rig.head, G.sph(.17, 18, 14), pale, [0, .04, 0], [0, 0, 0], [.88, 1.2, .9]);
+  add(rig.head, G.sph(.07, 12, 8), pale, [0, -.02, .12], [0, 0, 0], [.7, .8, 1]);
+  const jaw = grp(rig.head, [0, -.08, .04], 'jaw'); jaw.rotation.x = .7;
+  add(jaw, G.sph(.08, 12, 8), pale, [0, -.04, .06], [0, 0, 0], [.9, .4, 1.1]);
+  add(jaw, G.sph(.05, 10, 8), dark, [0, -.01, .08], [0, 0, 0], [.8, .3, .8]);
+  for (const sx of [-1, 1]) {
+    add(rig.head, G.sph(.03, 10, 8), mat('#0a0a10', { r: .3 }), [sx * .055, .06, .13], [0, 0, 0], [1, 1.2, .5]);
+    add(rig.head, G.sph(.012, 8, 6), EYE('#e8f4ff', 1.4), [sx * .055, .06, .145]);
+  }
+  for (let i = 0; i < 6; i++) add(rig.head, G.cone(.008, .04, 4), mat('#f0ece0', { r: .3 }), [(i - 2.5) * .018, -.07, .14], [Math.PI, 0, 0]);
+};
+B.veilpelt = r => {
+  const fur = mat('#8a6a50', { map: 'fur', bump: 'fur', bs: 2.8, r: .92 }), hide = mat('#b08a68', { map: 'skin', r: .7 });
+  const rig = bruteRig(r, { skin: fur, dark: hide, claw: mat('#1a1410', { r: .3 }), h: 1, wide: 1.02, fingers: 4 });
+  for (let i = 0; i < 14; i++) add(rig.body, G.cone(.04, .18, 5), fur, [Math.sin(i * 1.7) * .28, 1.15 + (i % 5) * .1, Math.cos(i) * .2], [Math.PI, 0, 0]);
+  add(rig.head, G.sph(.2, 16, 12), fur, [0, .02, 0], [0, 0, 0], [1.05, .95, 1.05]);
+  add(rig.head, G.sph(.1, 12, 8), hide, [0, -.04, .16], [0, 0, 0], [1, .7, 1.35]);
+  faceEyes(rig.head, '#d8ff8a', .16, .05, .07, .03);
+  const jaw = grp(rig.head, [0, -.08, .06], 'jaw'); jaw.rotation.x = .35;
+  add(jaw, G.sph(.08, 10, 8), hide, [0, -.02, .1], [0, 0, 0], [1, .45, 1.2]);
+  teethRow(rig.head, 0, -.07, .12, .07, .1, 6, mat('#efe6cc', { r: .35 }), true, .05);
+  for (const sx of [-1, 1]) add(rig.head, G.cone(.05, .16, 5), fur, [sx * .12, .16, -.02], [0, 0, sx * -.6]);
+};
+B.brinewraith = r => {
+  const wet = new THREE.MeshPhysicalMaterial({ color: '#6aa0b8', transparent: true, opacity: .62, roughness: .12, metalness: .05, clearcoat: .8, clearcoatRoughness: .1 });
+  const deep = new THREE.MeshPhysicalMaterial({ color: '#2a5060', transparent: true, opacity: .7, roughness: .18 });
+  const rig = bruteRig(r, { skin: wet, dark: deep, claw: wet, h: 1.04, wide: .9, fingers: 4, clawLen: .13 });
+  add(rig.body, G.sph(.22, 14, 10), deep, [0, 1.3, .08], [0, 0, 0], [1.1, 1.2, .7]);
+  add(rig.head, G.sph(.18, 16, 12), wet, [0, .03, 0], [0, 0, 0], [.95, 1.1, .95]);
+  faceEyes(rig.head, '#b8f0ff', .14, .05, .06, .03);
+  const jaw = grp(rig.head, [0, -.08, .04], 'jaw'); jaw.rotation.x = .45;
+  add(jaw, G.sph(.09, 10, 8), wet, [0, -.02, .08], [0, 0, 0], [1, .4, 1.1]);
+  for (let i = 0; i < 5; i++) add(rig.body, G.sph(.04, 8, 6), wet, [Math.sin(i) * .16, 1.1 + i * .08, .2], [0, 0, 0], [1, 2.2, .4]);
+  for (const sx of [-1, 1]) add(rig.head, G.box(.03, .18, .12), wet, [sx * .14, .02, -.02], [0, sx * .5, 0]);
+};
+B.pickvein = r => {
+  const cloth = mat('#7a6a50', { map: 'cloth', r: .8 }), skin = mat('#c4966c', { map: 'skin', r: .54 }), helm = mat('#e0bc58', { map: 'metal', m: .48, r: .32 }), steel = mat('#c0c6cc', { map: 'metal', m: .62, r: .26 });
+  const rig = bruteRig(r, { skin: cloth, dark: cloth, claw: skin, h: 1, wide: 1, fingers: 4, clawLen: .07 });
+  add(rig.body, G.box(.46, .32, .2), mat('#5a4a28', { r: .8 }), [0, 1.12, .22]);
+  add(rig.body, G.box(.5, .18, .28), cloth, [0, 1.48, .08]);
+  for (const sx of [-1, 1]) add(rig.body.getObjectByName(sx < 0 ? 'legL' : 'legR'), G.box(.16, .1, .22), helm, [0, -.42, .06]);
+  add(rig.head, G.sph(.17, 16, 12), skin, [0, 0, .02]);
+  faceEyes(rig.head, '#ffe08a', .14, .03, .055, .026);
+  add(rig.head, G.cyl(.21, .22, .12, 14), helm, [0, .14, 0]);
+  add(rig.head, G.sph(.2, 14, 8, 0, Math.PI * 2, 0, Math.PI * .5), helm, [0, .12, 0]);
+  add(rig.head, G.cyl(.045, .05, .08, 10), steel, [0, .12, .2], [Math.PI / 2, 0, 0]);
+  add(rig.head, G.sph(.04, 10, 8), mat('#ffe08a', { e: '#ffcc55', ei: 3 }), [0, .12, .26]);
+  glow(rig.head, '#ffe08a', [0, .12, .3], .28);
+  const beam = new THREE.SpotLight('#ffe6a0', 2.2, 8, .45, .4, 1);
+  beam.position.set(0, .12, .22); beam.target.position.set(0, -.4, 2.4); rig.head.add(beam); rig.head.add(beam.target);
+  const arm = rig.body.getObjectByName('armR');
+  const pick = grp(arm, [0, -.72, .04]);
+  add(pick, G.cyl(.028, .032, .95, 8), mat('#5a3a20', { map: 'wood', r: .72 }), [0, -.35, 0]);
+  add(pick, G.box(.1, .1, .18), steel, [0, -.82, .02]);
+  add(pick, G.cone(.045, .38, 6), steel, [.16, -.82, .02], [0, 0, -Math.PI / 2]);
+  add(pick, G.box(.05, .28, .08), steel, [-.12, -.78, 0], [0, 0, .4]);
+  add(pick, G.cone(.03, .16, 5), steel, [-.2, -.9, 0], [0, 0, .8]);
+};
+B.hornskew = r => {
+  const hide = mat('#7a5648', { map: 'fur', bump: 'fur', bs: 2.2, r: .72 }), bone = mat('#f0e6cc', { r: .36 }), blade = mat('#e0e4e8', { map: 'metal', m: .68, r: .22 });
+  const rig = bruteRig(r, { skin: hide, dark: hide, claw: bone, h: 1.02, wide: 1.08, fingers: 3, clawLen: .1 });
+  add(rig.head, G.sph(.21, 16, 12), hide, [0, .02, .02], [0, 0, 0], [1.05, .95, 1.12]);
+  add(rig.head, G.sph(.1, 12, 8), hide, [0, -.05, .16], [0, 0, 0], [1.05, .7, 1.3]);
+  faceEyes(rig.head, '#ffcc44', .16, .05, .07, .032);
+  const jaw = grp(rig.head, [0, -.1, .05], 'jaw'); jaw.rotation.x = .32;
+  add(jaw, G.sph(.09, 10, 8), hide, [0, -.02, .1], [0, 0, 0], [1, .45, 1.15]);
+  teethRow(rig.head, 0, -.08, .12, .08, .1, 6, bone, true, .055);
+  for (const sx of [-1, 1]) {
+    const horn = grp(rig.head, [sx * .12, .16, -.02]); horn.rotation.set(-.35, 0, sx * .55);
+    add(horn, G.cyl(.045, .07, .28, 8), bone, [0, .14, 0]);
+    add(horn, G.cone(.045, .42, 8), bone, [sx * .04, .46, -.04], [-.25, 0, sx * .2]);
+    const arm = rig.body.getObjectByName(sx < 0 ? 'armL' : 'armR');
+    add(arm, G.box(.035, .48, .12), blade, [sx * .04, -.55, .1], [.15, 0, 0]);
+    add(arm, G.cone(.03, .26, 5), blade, [sx * .04, -.88, .14], [Math.PI, 0, 0]);
+    add(arm, G.box(.08, .06, .16), blade, [0, -.42, .08]);
+  }
+};
+B.ironmaul = r => {
+  const hide = mat('#8a7060', { map: 'skin', bump: 'skin', bs: 2, r: .62 }), plate = mat('#b0b8c0', { map: 'metal', m: .62, r: .3 }), dark = mat('#4a4038', { r: .55 });
+  const rig = bruteRig(r, { skin: hide, dark, claw: dark, h: 1.16, wide: 1.42, fingers: 4, clawLen: .12 });
+  add(rig.body, G.sph(.34, 14, 10), plate, [0, 1.42, .28], [0, 0, 0], [1.15, .85, .42]);
+  add(rig.body, G.sph(.38, 14, 10), plate, [0, 1.68, .02], [0, 0, 0], [1.2, .38, .7]);
+  for (const sx of [-1, 1]) {
+    add(rig.body, G.box(.28, .22, .32), plate, [sx * .48, 1.7, .02]);
+    add(rig.body, G.sph(.08, 8, 6), plate, [sx * .22, 1.5, .38]);
+    const arm = rig.body.getObjectByName(sx < 0 ? 'armL' : 'armR');
+    add(arm, G.box(.2, .28, .22), plate, [0, -.2, .02]);
+    add(arm.userData.hand, G.sph(.12, 10, 8), hide, [0, -.04, .04], [0, 0, 0], [1.2, .9, 1.1]);
+  }
+  add(rig.head, G.sph(.26, 16, 12), hide, [0, .02, .02], [0, 0, 0], [1.12, .95, 1.02]);
+  add(rig.head, G.box(.36, .12, .18), plate, [0, .06, .16]);
+  add(rig.head, G.box(.3, .06, .08), dark, [0, .02, .24]);
+  faceEyes(rig.head, '#ff6a30', .2, .04, .08, .03);
+  const jaw = grp(rig.head, [0, -.12, .06], 'jaw'); jaw.rotation.x = .25;
+  add(jaw, G.sph(.12, 12, 8), hide, [0, -.02, .1], [0, 0, 0], [1.15, .5, 1]);
+};
+
+function enrichMonster(root) {
+  const body = root.getObjectByName('body');
+  if (!body) return;
+  const skin = mat('#6a5040', { map: 'skin', bump: 'skin', bs: 1.4, r: .62 });
+  for (const name of ['armL', 'armR']) {
+    const arm = root.getObjectByName(name); if (!arm) continue;
+    add(arm, G.sph(.07, 10, 8), skin, [0, -.02, .02], [0, 0, 0], [1.15, .7, .9]);
+  }
+  add(body, G.sph(.08, 10, 8), skin, [-.16, 1.45, .12], [0, 0, 0], [1.2, .55, .45]);
+  add(body, G.sph(.08, 10, 8), skin, [.16, 1.45, .12], [0, 0, 0], [1.2, .55, .45]);
+}
+
 const TEMPLATE = {};
 export function buildMonster(kind) {
   const root = new THREE.Group(); root.userData.kind = kind; const [base, arg] = String(kind).split('#');
-  WIG = []; DET = isLow() ? 1 : 2.05; try { (B[base] || B.freddy)(root, arg); } finally { DET = 1; } root.userData.wiggle = WIG; WIG = null;
+  WIG = []; DET = isLow() ? 1 : 2.4; try { (B[base] || B.freddy)(root, arg); } finally { DET = 1; } root.userData.wiggle = WIG; WIG = null;
+  if (!isLow()) enrichMonster(root);
   root.traverse(o => { if (o.isMesh && !o.userData.real && !o.userData.keep) { o.material = o.material.clone(); } });
   realize(root);
   root.userData.parts = { legL: root.getObjectByName('legL'), legR: root.getObjectByName('legR'), armL: root.getObjectByName('armL'), armR: root.getObjectByName('armR'), head: root.getObjectByName('head'), body: root.getObjectByName('body') || root.children[0] || new THREE.Group(), stat: root.getObjectByName('static'), tail: root.getObjectByName('tail') };
@@ -1235,7 +1561,9 @@ export function buildMonster(kind) {
 }
 // monster skins from the lobby shop: recolour every material
 const SKIN_FX = { shadow: { mul: '#2a2a32', e: '#ff1010' }, golden: { mul: '#ffd24a', m: .8, e: null }, toxic: { mul: '#7aff5a', e: '#3aff1a' }, frost: { mul: '#a8d8ff', e: '#4ac0ff' }, blood: { mul: '#ff5a5a', e: '#600000' },
-  lava: { mul: '#ff7a3a', e: '#ff4a00' }, neon: { mul: '#c05aff', e: '#ff2af0' }, ghost: { mul: '#d8f0ff', e: '#9ae8ff', op: .55 }, zombie: { mul: '#8aa86a', e: '#aaff3a' }, abyss: { mul: '#1a2a5a', e: '#2a8aff', m: .4 } };
+  lava: { mul: '#ff7a3a', e: '#ff4a00' }, neon: { mul: '#c05aff', e: '#ff2af0' }, ghost: { mul: '#d8f0ff', e: '#9ae8ff', op: .55 }, zombie: { mul: '#8aa86a', e: '#aaff3a' }, abyss: { mul: '#1a2a5a', e: '#2a8aff', m: .4 },
+  storm: { mul: '#9ad0ff', e: '#b8e4ff' }, crystal: { mul: '#d8f8ff', e: '#7af0ff', m: .3 }, ember: { mul: '#ff8a40', e: '#ff6a20' }, void: { mul: '#3a2860', e: '#a080ff', op: .8 },
+  plague: { mul: '#b6e06a', e: '#d0ff40' }, chrome: { mul: '#e8eef4', m: 1, e: null }, aurora: { mul: '#7dffd0', e: '#5dffc8' }, bone: { mul: '#efe6d0', e: '#fff4d0' } };
 export function applySkin(root, skin) {
   if (root.userData.kind) root.userData.skin = skin;
   const f = SKIN_FX[skin]; if (!f) return; const mul = new THREE.Color(f.mul);
@@ -1256,7 +1584,7 @@ function locustScreen() {
   _lscr = new THREE.CanvasTexture(c); _lscr.colorSpace = THREE.SRGBColorSpace; return _lscr;
 }
 export function monsterHeight(kind) { const [b, a] = String(kind).split('#'); if (b === 'fester') return 2.25 * (1 + (+a || 0) * .12); return { sirenhead: 8.2, cartooncat: 4.0, locust: 3.9, dn_conezone: 3.0, dn_sixarm: 4.5, dn_guilt: 4.1, sonicexe: 2.1, demogorgon: 3.1, boisvert: 2.6, wendigo: 3.2, wendigo_h: 2.1,
-  megalodon: 3.0, megalodon_h: 4.0, kraken: 7.0, cthulhu: 7.8, leviathan: 5.2, mosasaurus: 3.0, nessie: 6.0, spinosaurus: 6.4, trex: 5.2, quetzalcoatlus: 4.6, yeti: 3.6, bigfoot: 3.1, dragon: 4.6, chupacabra: 1.6, vampire: 2.2, gargoyle: 2.6 }[b] || 2.8; }
+  megalodon: 3.0, megalodon_h: 4.0, kraken: 7.0, cthulhu: 7.8, leviathan: 5.2, mosasaurus: 3.0, nessie: 6.0, spinosaurus: 6.4, trex: 5.2, quetzalcoatlus: 4.6, yeti: 3.6, bigfoot: 3.1, dragon: 4.6, chupacabra: 1.6, vampire: 2.2, gargoyle: 2.6, grinmaw: 1.1, blankform: 2.5, tidefang: 1.4, sawdrone: 2.2, rotbrute: 2.6, mauljack: 2.6, hookshade: 2.1, mothwing: 2.2, keenwail: 2.3, veilpelt: 2.0, brinewraith: 2.2, pickvein: 2.1, hornskew: 2.2, ironmaul: 2.8 }[b] || 2.8; }
 export const DN_MODELS = ['drnowhere', 'dn_conezone', 'dn_nightmare', 'dn_sixarm', 'dn_guilt'];
 export function modelKey(mt, fm) { return mt === 'drnowhere' ? DN_MODELS[fm || 0] : mt === 'megalodon' && fm === 1 ? 'megalodon_h' : mt === 'fester' ? 'fester#' + (fm || 0) : mt === 'wendigo' ? (fm === 1 ? 'wendigo_h' : 'wendigo') : mt; }
 
@@ -1281,6 +1609,26 @@ export const OUTFIT_DEF = {
   knight: { top: '#9aa0a8', pants: '#7a8088', metal: true, x: (P) => { const s = mat('#a8aeb6', { m: .85, r: .3, map: 'metal' }); P.add(P.head, G.cyl(.125, .12, .24, 16), s, [0, .03, 0]); P.add(P.head, G.box(.16, .015, .02), mat('#050505'), [0, .04, .125]); P.add(P.torso, G.sph(.1, 12, 8), s, [-.22, .46, 0]); P.add(P.torso, G.sph(.1, 12, 8), s, [.22, .46, 0]); } },
   pajamas: { top: '#7a9ad8', pants: '#7a9ad8', x: (P) => { P.add(P.head, G.cone(.11, .28, 12), mat('#7a9ad8', { map: 'cloth' }), [0, .2, -.03], [-.4, 0, 0]); P.add(P.head, G.sph(.03, 8, 6), mat('#ffffff'), [0, .31, -.12]); } },
   ghostbuster: { top: '#c8b890', pants: '#c8b890', x: (P) => { P.add(P.torso, G.box(.3, .42, .16), mat('#3a3a3a', { m: .5, r: .4 }), [0, .27, -.22]); P.add(P.torso, G.cyl(.03, .03, .4, 8), mat('#d82020', { e: '#ff2020', ei: .8 }), [.14, .2, -.3]); } },
+  hoodie: { top: '#2a2e38', pants: '#1a1c22', x: (P) => { P.add(P.torso, G.box(.4, .22, .3), mat('#2a2e38', { map: 'cloth' }), [0, .42, -.02]); } },
+  leather: { top: '#1a1210', pants: '#1a1a1e', x: (P) => { P.add(P.torso, G.box(.4, .4, .28), mat('#1a1210', { r: .4, m: .2 }), [0, .28, 0]); } },
+  denim: { top: '#2a4a78', pants: '#243044', x: (P) => { P.add(P.torso, G.box(.4, .38, .28), mat('#2a4a78', { map: 'cloth' }), [0, .28, 0]); } },
+  track: { top: '#1a3a6a', pants: '#1a3a6a', x: (P) => { P.add(P.torso, G.box(.08, .4, .02), mat('#f0f0f0'), [-.12, .28, .14]); } },
+  cargo: { top: '#4a4638', pants: '#3a382c', x: (P) => { P.add(P.torso, G.box(.12, .1, .08), mat('#3a382c'), [.16, .1, .12]); } },
+  plate: { top: '#8a9098', pants: '#5a6068', metal: true, x: (P) => { P.add(P.torso, G.box(.42, .4, .3), mat('#9aa0a8', { m: .8, r: .3 }), [0, .28, 0]); } },
+  riot: { top: '#2a3038', pants: '#1a1e24', x: (P) => { P.add(P.torso, G.box(.42, .36, .3), mat('#2a3038', { m: .4, r: .4 }), [0, .28, 0]); P.add(P.head, G.box(.2, .08, .04), mat('#111'), [0, .04, .12]); } },
+  scale: { top: '#3a5a48', pants: '#2a3a30', metal: true, x: (P) => { P.add(P.torso, G.box(.4, .4, .28), mat('#3a6a50', { m: .5, r: .35 }), [0, .28, 0]); } },
+  harbor: { top: '#1a4a8a', pants: '#f0f0f0', x: (P) => { P.add(P.torso, G.box(.12, .16, .02), mat('#f0c14a'), [0, .32, .14]); } },
+  volt: { top: '#f0c020', pants: '#1a1a1a', x: (P) => { P.add(P.torso, G.box(.28, .06, .02), mat('#1a1a1a'), [0, .3, .14]); } },
+  ridge: { top: '#c03030', pants: '#f4f4f4', x: (P) => { P.add(P.torso, G.box(.1, .14, .02), mat('#ffffff'), [0, .32, .14]); } },
+  palm: { top: '#1a8a6a', pants: '#ffffff', x: (P) => { P.add(P.torso, G.box(.22, .05, .02), mat('#ffe08a'), [0, .34, .14]); } },
+  nightfc: { top: '#141820', pants: '#141820', x: (P) => { P.add(P.torso, G.box(.26, .05, .02), mat('#7af6ff'), [0, .3, .14]); } },
+  ember: { top: '#c04018', pants: '#2a1810', x: (P) => { P.add(P.torso, G.box(.1, .14, .02), mat('#ffd27a'), [0, .32, .14]); } },
+  midnight: { top: '#121826', pants: '#0c1018', x: (P) => { P.add(P.torso, G.box(.4, .42, .28), mat('#1a2438', { map: 'cloth', r: .55 }), [0, .28, 0]); P.add(P.torso, G.box(.08, .3, .02), mat('#7af6ff', { e: '#3ad0ff', ei: .6 }), [0, .3, .15]); } },
+  coral: { top: '#e87868', pants: '#f4e8dc', x: (P) => { P.add(P.torso, G.box(.38, .16, .26), mat('#ffd0c4', { map: 'cloth' }), [0, .4, 0]); } },
+  frostwear: { top: '#d8eef8', pants: '#8ab0c8', x: (P) => { P.add(P.head, G.sph(.13, 12, 8, 0, Math.PI * 2, 0, Math.PI * .45), mat('#eef8ff', { r: .3 }), [0, .08, 0]); } },
+  venom: { top: '#1a3a18', pants: '#142414', x: (P) => { P.add(P.torso, G.box(.36, .08, .04), mat('#7dff4a', { e: '#3aff1a', ei: .5 }), [0, .34, .14]); } },
+  royal: { top: '#3a1860', pants: '#1a1028', x: (P) => { P.add(P.torso, G.box(.42, .5, .08), mat('#5a2080', { map: 'cloth' }), [0, .2, -.16]); P.add(P.head, G.cyl(.08, .08, .05, 10), mat('#e8c040', { m: .8, r: .25 }), [0, .16, 0]); } },
+  circuit: { top: '#142028', pants: '#101820', metal: true, x: (P) => { P.add(P.torso, G.box(.3, .04, .02), mat('#7af6ff', { e: '#3ad0ff', ei: 1.2 }), [0, .36, .14]); P.add(P.torso, G.box(.04, .28, .02), mat('#ff4ad2', { e: '#ff3ad8', ei: 1 }), [.1, .24, .14]); } },
 };
 export function buildSurvivor(color, look) {
   const L = typeof look === 'string' ? parseLook(look) : (look || parseLook('')), h = hashStr(color), root = new THREE.Group();
@@ -1413,7 +1761,12 @@ export function buildItem(k) {
     case 'axe': C(.017, .02, .72, wood, [0, 0, .28]); B2(.025, .12, .09, steel, [0, .045, .6]); B2(.008, .16, .02, mat('#d8dce0', { m: 1, r: .2 }), [0, .05, .65]); B2(.03, .05, .06, dark, [0, -.035, .6]); break;
     case 'pistol': B2(.03, .036, .19, dark, [0, .05, .06]); B2(.028, .1, .045, grip, [0, -.005, -.01], [-.25, 0, 0]); B2(.006, .03, .05, dark, [0, .02, .03]); C(.007, .007, .02, dark, [0, .05, .16]); break;
     case 'shotgun': C(.017, .017, .62, dark, [0, .05, .38]); C(.014, .014, .45, dark, [0, .02, .3]); C(.024, .024, .16, wood, [0, .02, .3]); B2(.04, .06, .22, dark, [0, .04, .02]); B2(.035, .09, .3, wood, [0, -.01, -.22], [-.12, 0, 0]); B2(.03, .07, .04, wood, [0, -.03, -.02], [-.4, 0, 0]); break;
-    case 'rifle': B2(.04, .07, .32, dark, [0, .04, .05]); C(.012, .012, .42, dark, [0, .05, .42]); B2(.03, .13, .05, dark, [0, -.05, .1], [.25, 0, 0]); B2(.035, .08, .26, dark, [0, .02, -.22]); B2(.03, .09, .04, grip, [0, -.03, -.05], [-.35, 0, 0]); C(.02, .02, .18, mat('#111', { m: .5, r: .2 }), [0, .1, .06]); B2(.044, .04, .14, mat('#3a3e2e', { r: .8 }), [0, .04, .3]); break;
+    case 'rifle': case 'sniper': case 'smg': B2(.04, .07, .32, dark, [0, .04, .05]); C(.012, .012, k === 'sniper' ? .7 : .42, dark, [0, .05, .42]); B2(.03, .13, .05, dark, [0, -.05, .1], [.25, 0, 0]); B2(.035, .08, .26, dark, [0, .02, -.22]); B2(.03, .09, .04, grip, [0, -.03, -.05], [-.35, 0, 0]); C(.02, .02, .18, mat('#111', { m: .5, r: .2 }), [0, .1, .06]); B2(.044, .04, .14, mat('#3a3e2e', { r: .8 }), [0, .04, .3]); break;
+    case 'rpg': C(.05, .05, .7, dark, [0, .04, .2]); B2(.08, .08, .16, mat('#3a4a28'), [0, .04, -.2]); break;
+    case 'grenade': add(g, G.sph(.07, 10, 8), mat('#3a4a28', { r: .5 }), [0, .06, 0]); break;
+    case 'bow': C(.012, .012, .7, wood, [0, 0, .1], [0, 0, 0]); break;
+    case 'saber': C(.015, .015, .16, grip, [0, 0, 0]); B2(.02, .02, .7, mat('#7af6ff', { e: '#3ad0ff', ei: 2 }), [0, 0, .4]); break;
+    case 'sword': case 'katana': C(.016, .018, .16, grip, [0, 0, 0]); B2(.012, .04, k === 'katana' ? .78 : .62, steel, [0, .01, .4]); break;
     case 'water': { const bm = new THREE.MeshPhysicalMaterial({ color: '#9fd4ff', roughness: .1, transparent: true, opacity: .6 }); add(g, G.cyl(.034, .034, .2, 14), bm, [0, .1, 0]); add(g, G.cyl(.016, .03, .04, 12), bm, [0, .22, 0]); add(g, G.cyl(.017, .017, .02, 10), mat('#1e6ad8'), [0, .245, 0]); add(g, G.cyl(.035, .035, .06, 14), mat('#e8f4ff', { r: .5 }), [0, .1, 0]); break; }
     case 'soda': add(g, G.cyl(.033, .033, .12, 16), mat('#c81e1e', { m: .6, r: .3 }), [0, .06, 0]); add(g, G.cyl(.028, .033, .012, 16), steel, [0, .126, 0]); add(g, G.box(.067, .03, .067), mat('#f4f4f4', { r: .4 }), [0, .06, 0], [0, .7, 0], [.98, 1, .98]); break;
     case 'energy': add(g, G.cyl(.03, .03, .16, 16), mat('#12161a', { m: .6, r: .3 }), [0, .08, 0]); add(g, G.cyl(.031, .031, .05, 16), mat('#6aff2a', { e: '#3aff1a', ei: .4 }), [0, .09, 0]); add(g, G.cyl(.026, .03, .012, 16), steel, [0, .166, 0]); break;
@@ -1428,7 +1781,7 @@ export function buildItem(k) {
   }
   return g;
 }
-const MELEE = new Set(['knife', 'bat', 'crowbar', 'axe']), GUNS = new Set(['pistol', 'shotgun', 'rifle']);
+const MELEE = new Set(['knife', 'bat', 'crowbar', 'axe', 'saber', 'sword', 'katana']), GUNS = new Set(['pistol', 'shotgun', 'rifle', 'sniper', 'smg', 'rpg', 'grenade', 'bow']);
 export const itemClass = k => MELEE.has(k) ? 'melee' : GUNS.has(k) ? 'gun' : 'use';
 // pose an item for holding in the right hand (hand's -Y runs along the forearm)
 export function heldItem(k) {
@@ -1489,10 +1842,10 @@ export function buildHelicopter(color = '#2d4a34') {
   const paint = mat(color, { map: 'metal', m: .62, r: .38 }), dark = mat('#14161a', { m: .55, r: .45 }), steel = mat('#9aa3ad', { m: .85, r: .28, map: 'metal' });
   const glass = new THREE.MeshPhysicalMaterial({ color: '#b7d4ea', roughness: .04, metalness: 0, transparent: true, opacity: .38, envMapIntensity: 1.2 });
   const seat = mat('#3a3038', { map: 'cloth', r: .9 }), dash = mat('#1c1e22', { m: .4, r: .35 });
-  // cabin: a faceted fuselage, a glazed nose, and a visible interior (seats, cyclic, panel)
-  add(root, G.box(1.7, 1.35, 2.5), paint, [0, 1.55, .15]);
-  add(root, G.box(1.35, .9, 1.15), paint, [0, 1.45, 1.55]);
-  add(root, G.box(1.15, .7, .9), glass, [0, 1.72, 1.85]);
+  // cabin: a rounded fuselage, a glazed nose, and a visible interior (seats, cyclic, panel)
+  add(root, G.sph(1.05, 16, 12), paint, [0, 1.55, .2], [0, 0, 0], [.85, .7, 1.35]);
+  add(root, G.cap(.62, 1.1), paint, [0, 1.48, 1.35], [Math.PI / 2, 0, 0]);
+  add(root, G.sph(.62, 14, 10), glass, [0, 1.7, 1.85], [0, 0, 0], [.95, .7, 1.05]);
   add(root, G.box(1.45, .85, .08), glass, [0, 1.7, .55]);
   for (const sx of [-.92, .92]) add(root, G.box(.06, .7, 1.15), glass, [sx, 1.62, .2]);
   add(root, G.box(1.2, .08, .7), dash, [0, 1.35, 1.35]);
@@ -1514,9 +1867,12 @@ export function buildHelicopter(color = '#2d4a34') {
     add(root, G.cyl(.04, .04, .7, 6), dark, [sx, .62, -.55], [0, 0, sx > 0 ? -.3 : .3]);
   }
   add(root, G.cyl(.16, .2, .28, 12), dark, [0, 2.35, .15]);
-  const rotor = grp(root, [0, 2.55, .15], 'rotor');
-  add(rotor, G.cyl(.22, .18, .12, 12), steel, [0, .08, 0]);
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; add(rotor, G.box(.18, .035, 5.6), dark, [Math.sin(a) * 2.7, .1, Math.cos(a) * 2.7], [0.08, a, 0]); }
+  add(root, G.box(1.55, .18, 2.2), paint, [0, 2.28, .1]);
+  add(root, G.cyl(.08, .12, .7, 10), steel, [0, 2.55, .15]);
+  const rotor = grp(root, [0, 2.85, .15], 'rotor');
+  add(rotor, G.cyl(.26, .2, .14, 14), steel, [0, .08, 0]);
+  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; add(rotor, G.box(.16, .03, 6.1), dark, [Math.sin(a) * 2.9, .1, Math.cos(a) * 2.9], [0.06, a, 0]); }
+  add(root, G.box(.9, .08, .35), steel, [0, 2.42, -1.1]);
   const tail = grp(root, [.28, 2.15, -5.15], 'tailrotor');
   add(tail, G.cyl(.08, .08, .08, 10), steel);
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; add(tail, G.box(.025, .55, .08), dark, [0, Math.sin(a) * .32, Math.cos(a) * .32], [a, 0, 0]); }
@@ -1549,14 +1905,111 @@ export function buildVehicle(kind = 'sedan') {
     g.userData.water = 1; g.userData.lights = [[W * .28, ship ? 1.1 : .7, L * .4], [-W * .28, ship ? 1.1 : .7, L * .4]];
     return g;
   }
+  if (kind === 'jet' || kind === 'heli' || kind === 'hover' || kind === 'cycle' || kind === 'tank' || kind === 'atv' || kind === 'ski' || kind === 'sub') {
+    if (kind === 'heli') return buildHelicopter('#3a4a38');
+    const body = kind === 'jet' ? '#c8d0d8' : kind === 'tank' ? '#4a5438' : kind === 'cycle' ? '#1a1c22' : kind === 'hover' ? '#2a3858' : kind === 'ski' ? '#e8f0f4' : kind === 'sub' ? '#2a4a58' : '#6a4a28';
+    const pm = mat(body, { m: .55, r: .35, map: 'metal' });
+    if (kind === 'jet') {
+      const skin = new THREE.MeshPhysicalMaterial({ color: '#b7c0c8', roughness: .24, metalness: .78, clearcoat: .65, clearcoatRoughness: .18, envMapIntensity: 1.7 });
+      const panel = mat('#6a7380', { m: .7, r: .34, map: 'metal' });
+      const canopy = new THREE.MeshPhysicalMaterial({ color: '#6aa0b8', roughness: .04, metalness: .15, transparent: true, opacity: .42, clearcoat: 1, envMapIntensity: 1.8 });
+      add(g, G.cap(.42, 3.6), skin, [0, .95, -.15], [Math.PI / 2, 0, 0], [1.15, 1, .72]);
+      add(g, G.cone(.38, 1.7, 14), skin, [0, .92, 2.55], [Math.PI / 2, 0, 0]);
+      add(g, G.sph(.34, 14, 10), skin, [0, .92, 3.35], [0, 0, 0], [.7, .55, 1.1]);
+      add(g, G.sph(.42, 14, 10), canopy, [0, 1.22, 1.15], [0, 0, 0], [.85, .55, 1.35]);
+      add(g, G.box(.42, .16, .55), mat('#102028', { e: '#3ad0ff', ei: .8, r: .2 }), [0, 1.12, 1.25]);
+      add(g, G.box(.18, .12, .22), mat('#1a242c', { r: .4 }), [0, 1.02, .85]);
+      const wingShape = new THREE.Shape();
+      wingShape.moveTo(0, .7); wingShape.lineTo(2.7, -.55); wingShape.lineTo(2.55, -1.15); wingShape.lineTo(.15, -.35); wingShape.lineTo(0, .7);
+      for (const sx of [-1, 1]) {
+        const wing = new THREE.Mesh(new THREE.ExtrudeGeometry(wingShape, { depth: .07, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 1 }), skin);
+        wing.rotation.x = Math.PI / 2; wing.scale.x = sx; wing.position.set(0, .88, .15); wing.castShadow = true; g.add(wing);
+        add(g, G.box(.7, .04, .28), panel, [sx * 1.7, .86, -.85]);
+        add(g, G.cyl(.06, .07, .7, 8), panel, [sx * 1.15, .62, -.15], [Math.PI / 2, 0, 0]);
+        add(g, G.cone(.05, .55, 8), mat('#d8dde2', { m: .6, r: .3 }), [sx * 1.15, .62, .35], [Math.PI / 2, 0, 0]);
+        add(g, G.box(.42, .28, 1.1), panel, [sx * .62, .78, .15]);
+        add(g, G.box(.08, .85, .7), skin, [sx * .38, 1.45, -2.15], [0, 0, sx * -.28]);
+        add(g, G.cyl(.16, .2, .55, 12), dark, [sx * .28, .82, -2.35], [Math.PI / 2, 0, 0]);
+        const flame = add(g, G.cone(.16, .9, 10), new THREE.MeshBasicMaterial({ color: '#ffb040', transparent: true, opacity: .0 }), [sx * .28, .82, -2.9], [-Math.PI / 2, 0, 0]);
+        flame.userData.burn = 1;
+        add(g, G.cyl(.035, .035, .7, 6), dark, [sx * .55, .38, 1.3]);
+        add(g, G.cyl(.16, .16, .08, 10), rubber, [sx * .55, .16, 1.3], [0, 0, Math.PI / 2]);
+      }
+      add(g, G.cyl(.04, .04, .85, 6), dark, [0, .42, -1.5]);
+      add(g, G.cyl(.18, .18, .1, 10), rubber, [0, .16, -1.5], [0, 0, Math.PI / 2]);
+      glow(g, '#ff3030', [-2.4, .95, -.4], .28); glow(g, '#30ff60', [2.4, .95, -.4], .28);
+      glow(g, '#ffffff', [0, 1.7, -2.3], .22);
+      g.userData.burns = [];
+      g.traverse(o => { if (o.userData && o.userData.burn) g.userData.burns.push(o); });
+      g.userData.fly = 1;
+    } else if (kind === 'cycle') {
+      add(g, G.cap(.16, 1.15), pm, [0, .62, 0], [Math.PI / 2, 0, 0]);
+      add(g, G.box(.22, .18, .7), dark, [0, .78, -.15]);
+      add(g, G.cyl(.04, .04, .55, 8), dark, [0, .95, .45], [.6, 0, 0]);
+      add(g, G.box(.42, .04, .06), dark, [0, 1.15, .62]);
+      wheel(0, .78, .34); wheel(0, -.72, .34);
+      add(g, G.box(.16, .08, .08), lamp, [0, .7, .95]);
+      add(g, G.cyl(.05, .06, .35, 8), dark, [.12, .42, -.55], [Math.PI / 2, 0, 0]);
+    } else if (kind === 'tank') {
+      add(g, G.box(2.3, .55, 3.5), pm, [0, .72, 0]);
+      add(g, G.box(2.05, .28, 2.4), pm, [0, 1.05, -.15]);
+      add(g, G.cyl(.62, .7, .42, 12), pm, [0, 1.38, -.1]);
+      add(g, G.box(.7, .28, .8), pm, [0, 1.55, .15]);
+      add(g, G.cyl(.07, .09, 2.4, 10), dark, [0, 1.42, 1.35], [Math.PI / 2, 0, 0]);
+      add(g, G.cyl(.1, .1, .22, 8), dark, [0, 1.42, 2.5], [Math.PI / 2, 0, 0]);
+      for (const sx of [-1.12, 1.12]) {
+        add(g, G.box(.32, .5, 3.3), dark, [sx, .42, 0]);
+        for (let i = 0; i < 6; i++) add(g, G.cyl(.22, .22, .28, 10), dark, [sx, .28, -1.3 + i * .52], [0, 0, Math.PI / 2]);
+      }
+      add(g, G.box(.3, .1, .12), lamp, [-.5, .95, 1.7]); add(g, G.box(.3, .1, .12), lamp, [.5, .95, 1.7]);
+    } else if (kind === 'atv') {
+      add(g, G.cap(.28, 1.1), pm, [0, .7, 0], [Math.PI / 2, 0, 0], [1.3, 1, .7]);
+      add(g, G.box(.7, .16, .5), dark, [0, .95, -.15]);
+      add(g, G.box(.5, .05, .08), dark, [0, 1.05, .45]);
+      for (const [x, z] of [[-.62, .72], [.62, .72], [-.62, -.72], [.62, -.72]]) { wheel(x, z, .36); add(g, G.cyl(.16, .16, .12, 8), dark, [x, .36, z], [0, 0, Math.PI / 2]); }
+      add(g, G.box(.2, .08, .08), lamp, [-.28, .78, 1.05]); add(g, G.box(.2, .08, .08), lamp, [.28, .78, 1.05]);
+    } else if (kind === 'hover') {
+      add(g, G.cap(.32, 1.4), pm, [0, .85, 0], [Math.PI / 2, 0, 0], [1.4, 1, .55]);
+      add(g, G.sph(.38, 12, 8), glass, [0, 1.05, .25], [0, 0, 0], [1.1, .45, 1.2]);
+      add(g, G.tor(.85, .07), mat('#7af6ff', { e: '#3ad0ff', ei: 1.6 }), [0, .42, 0], [Math.PI / 2, 0, 0]);
+      for (const sx of [-1, 1]) add(g, G.cyl(.12, .16, .2, 10), dark, [sx * .7, .55, -.6]);
+      glow(g, '#7af6ff', [0, .4, 0], .8);
+    } else if (kind === 'ski') {
+      const hull = new THREE.Shape();
+      hull.moveTo(-.38, -1.2); hull.lineTo(.38, -1.2); hull.lineTo(.28, .7); hull.quadraticCurveTo(0, 1.25, -.28, .7); hull.lineTo(-.38, -1.2);
+      const hg = new THREE.ExtrudeGeometry(hull, { depth: .28, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 1 });
+      hg.rotateX(Math.PI / 2); hg.translate(0, .32, 0);
+      const hm = new THREE.Mesh(hg, pm); hm.castShadow = true; g.add(hm);
+      add(g, G.box(.42, .28, .55), dark, [0, .52, .15]);
+      add(g, G.box(.08, .35, .08), dark, [0, .7, .35]);
+      add(g, G.box(.36, .04, .06), dark, [0, .88, .42]);
+      g.userData.water = 1;
+    } else {
+      add(g, G.cap(.58, 2.6), pm, [0, .75, 0], [Math.PI / 2, 0, 0]);
+      add(g, G.sph(.5, 14, 10), pm, [0, .75, 1.7], [0, 0, 0], [1, .85, 1.1]);
+      add(g, G.cyl(.22, .28, .45, 12), pm, [0, 1.25, .2]);
+      add(g, G.sph(.2, 12, 8), glass, [0, 1.48, .2]);
+      add(g, G.box(.08, .7, .9), pm, [0, 1.15, -1.3]);
+      for (const sx of [-1, 1]) add(g, G.box(.7, .06, .28), pm, [sx * .7, .7, -.2]);
+      glow(g, '#7af6ff', [0, .7, 2.1], .4);
+      g.userData.water = 1; g.userData.fly = 1;
+    }
+    g.userData.fly = kind === 'jet' || kind === 'hover' || kind === 'sub' ? 1 : 0;
+    return g;
+  }
   const suv = kind === 'suv', pickup = kind === 'pickup';
-  const superCar = kind === 'vanta' || kind === 'solara' || kind === 'nightfang';
+  const SUPER = {
+    vanta: { paint: '#2c3344', accent: '#7af6ff', L: 4.62, W: 1.96, roof: 0.92, wing: 0.12, name: 'Vanta RS' },
+    solara: { paint: '#c4122c', accent: '#f0c14a', L: 4.88, W: 1.98, roof: 0.9, wing: 0.08, name: 'Solara GT' },
+    nightfang: { paint: '#164e9a', accent: '#ff4ad2', L: 4.7, W: 2.08, roof: 0.86, wing: 0.28, name: 'Nightfang' },
+    aether: { paint: '#e8eef4', accent: '#7ad0ff', L: 4.74, W: 1.94, roof: 0.9, wing: 0.16, name: 'Aether GT' },
+    cobalt: { paint: '#123a6a', accent: '#4ad0ff', L: 4.52, W: 2.04, roof: 0.84, wing: 0.34, name: 'Cobalt Fang' },
+    ember: { paint: '#8a1a12', accent: '#ffb040', L: 4.84, W: 2.0, roof: 0.91, wing: 0.1, name: 'Emberline' },
+    halo: { paint: '#14161c', accent: '#f0e0a0', L: 4.68, W: 1.98, roof: 0.87, wing: 0.22, name: 'Halo XR' },
+  };
+  const superCar = !!SUPER[kind];
   if (superCar) {
-    const spec = kind === 'vanta'
-      ? { paint: '#2c3344', accent: '#7af6ff', L: 4.62, W: 1.96, roof: 0.92, wing: 0.12, name: 'Vanta RS' }
-      : kind === 'solara'
-        ? { paint: '#c4122c', accent: '#f0c14a', L: 4.88, W: 1.98, roof: 0.9, wing: 0.08, name: 'Solara GT' }
-        : { paint: '#164e9a', accent: '#ff4ad2', L: 4.7, W: 2.08, roof: 0.86, wing: 0.28, name: 'Nightfang' };
+    const spec = SUPER[kind];
     const gloss = new THREE.MeshPhysicalMaterial({ color: spec.paint, roughness: 0.06, metalness: 0.82, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.8 });
     const trim = new THREE.MeshPhysicalMaterial({ color: '#101218', roughness: 0.32, metalness: 0.62, clearcoat: 0.35 });
     const canopy = new THREE.MeshPhysicalMaterial({ color: '#8ec8e4', roughness: 0.03, metalness: 0.18, transparent: true, opacity: 0.42, clearcoat: 1, envMapIntensity: 1.6 });
@@ -1599,11 +2052,17 @@ export function buildVehicle(kind = 'sedan') {
     add(g, G.cyl(0.045, 0.045, 0.12, 10), trim, [-0.18, 0.24, -hl + 0.02], [Math.PI / 2, 0, 0]);
     add(g, G.cyl(0.045, 0.045, 0.12, 10), trim, [0.18, 0.24, -hl + 0.02], [Math.PI / 2, 0, 0]);
     const wr = 0.34, ww = 0.24;
+    const caliper = new THREE.MeshPhysicalMaterial({ color: spec.accent, roughness: 0.28, metalness: 0.55, clearcoat: 0.4 });
     const sportWheel = (x, z) => {
       add(g, G.cyl(wr, wr, ww, 18), rubber, [x, wr, z], [0, 0, Math.PI / 2]);
       add(g, G.cyl(wr * 0.62, wr * 0.62, ww + 0.02, 16), rim, [x, wr, z], [0, 0, Math.PI / 2]);
       add(g, G.cyl(wr * 0.16, wr * 0.16, ww + 0.04, 10), trim, [x, wr, z], [0, 0, Math.PI / 2]);
+      for (let i = 0; i < 5; i++) add(g, G.box(0.03, wr * 0.42, 0.04), rim, [x, wr, z], [0, 0, i * 0.62]);
+      add(g, G.box(0.08, 0.12, 0.16), caliper, [x + (x > 0 ? 0.08 : -0.08), wr + 0.04, z]);
     };
+    add(g, G.box(W * 0.7, 0.06, 0.28), trim, [0, 0.16, -hl + 0.1]);
+    add(g, G.box(0.18, 0.08, 0.5), trim, [W * 0.28, 0.18, -hl + 0.16]);
+    add(g, G.box(0.18, 0.08, 0.5), trim, [-W * 0.28, 0.18, -hl + 0.16]);
     sportWheel(-W * 0.48, L * 0.3); sportWheel(W * 0.48, L * 0.3); sportWheel(-W * 0.48, -L * 0.3); sportWheel(W * 0.48, -L * 0.3);
     const head = mat('#fff6d8', { e: '#fff1c4', ei: 2.8 }), tail = mat('#ff3030', { e: '#ff2020', ei: 3 });
     add(g, G.box(0.38, 0.07, 0.08), head, [-W * 0.28, 0.4, hl - 0.02]); add(g, G.box(0.38, 0.07, 0.08), head, [W * 0.28, 0.4, hl - 0.02]);

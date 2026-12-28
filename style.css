@@ -17,6 +17,18 @@ button.big{background:#a00;border-color:#f44;font-size:18px;padding:10px 18px;fo
 .thumb.woods{background:linear-gradient(#0c140e,#1c3a28)}
 .thumb.street{background:linear-gradient(#14141c,#3a3050)}
 .thumb.castle{background:linear-gradient(#140810,#4a2030)}
+.thumb.lava{background:linear-gradient(#2a0804,#ff6a1a)}
+.thumb.frost{background:linear-gradient(#d8e8f4,#6aa0c8)}
+.thumb.ruins{background:linear-gradient(#1c1814,#6a8a70)}
+.thumb.jungle{background:linear-gradient(#142010,#6aaa3a)}
+.thumb.arcade{background:linear-gradient(#120818,#ff3ad8)}
+.thumb.pitch{background:linear-gradient(#0a2010,#3aaa4a)}
+.thumb.harbor{background:linear-gradient(#102030,#f0b070)}
+#wheelcard canvas,#votecard,#pickcard,#minicard,#storycard{z-index:20}
+#pickcard .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+#trickbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:14;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:96vw;background:#0c1018cc;border:1px solid #7af6ff;border-radius:12px;padding:8px}
+#trickbar button{min-height:44px;font-size:12px;padding:8px 10px}
+body.touchmode #trickbar{bottom:96px}
 .thumb.any{background:linear-gradient(#201018,#403050)}
 #tab-create.card,#tab-join.card,#tab-browse.card{background:#0e1018aa;border:1px solid #334;border-radius:14px;padding:10px}
 #bcreate,#bjoin,#bplay{min-height:48px;width:100%}
@@ -24,7 +36,26 @@ button.big{background:#a00;border-color:#f44;font-size:18px;padding:10px 18px;fo
 .priv label{background:#16161e;padding:8px;border-radius:8px}.priv small{color:#999}
 .err{color:#ff6b6b;min-height:20px;margin-top:8px;font-weight:bold}
 .help{font-size:12px;color:#999;margin-top:10px;line-height:1.5}
-.srv{display:flex;justify-content:space-between;align-items:center;background:#16161e;padding:8px 10px;margin:4px 0;border-radius:8px}
+.srv{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#16161e;padding:10px;margin:8px 0;border-radius:12px;border:1px solid #334}
+.srv .thumb{width:72px;height:48px;flex:0 0 72px}
+.srv .meta{flex:1;min-width:0}
+.srv .meta b,.srv .meta small{display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srv .meta b{font-size:16px;margin-bottom:2px}
+.srv .meta small{color:#c5cdd8;font-size:12px;white-space:normal;line-height:1.35}
+.srv .bar{height:8px;background:#0c1018;border-radius:6px;overflow:hidden;margin-top:4px}
+.srv .bar i{display:block;height:100%;background:linear-gradient(90deg,#3d8,#7af6ff)}
+.srv button{min-height:48px;min-width:84px}
+.joinbar,.joinfilters{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.joinbar button,.joinfilters select,#ssearch,#jcode,#bquick,#bquick2,#brefresh{min-height:48px}
+.joinstatus,.slist .empty,.slist .errbox{padding:12px;border-radius:10px;background:#12141c;margin:8px 0}
+#hostfold{display:none;width:100%;min-height:44px;margin:0 0 6px}
+body.touchmode #hostfold{display:block}
+body.touchmode #hostbox.folded #hostbody{display:none}
+body.touchmode.ingame #hostbox{top:calc(52px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));left:auto;bottom:auto;transform:none;width:min(168px,42vw);max-height:38vh;overflow:auto}
+body.touchmode #topen{right:calc(18px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom))}
+body.touchmode.driving #hostbox{display:none!important}
+#lobbyhint{max-width:min(520px,92vw)}
+body.touchmode #lobbyhint{top:calc(96px + env(safe-area-inset-top));max-width:min(340px,70vw)}
 #hud>*{position:fixed}
 #topbar{top:8px;left:8px;background:#000a;padding:6px 10px;border-radius:8px;font-size:14px}#topbar span{margin-right:8px}
 #timer{top:8px;left:50%;transform:translateX(-50%);font-size:30px;font-weight:bold;text-shadow:0 0 8px #f00;font-family:Impact,sans-serif;letter-spacing:2px}
@@ -120,7 +151,7 @@ body.touchmode #hostbox{width:170px;font-size:12px}
   #board{min-width:min(360px,90vw)}
   .tb{width:70px;height:70px;font-size:24px}#tability{width:80px;height:80px;right:calc(100px + env(safe-area-inset-right))}
   #hostbox{top:auto;bottom:calc(110px + env(safe-area-inset-bottom));right:auto;left:50%;transform:translateX(-50%)}
-  body.touchmode.ingame #hostbox{bottom:auto;top:calc(100px + env(safe-area-inset-top));left:auto;right:calc(80px + env(safe-area-inset-right));transform:none}
+  body.touchmode.ingame #hostbox{bottom:auto;top:calc(52px + env(safe-area-inset-top));left:auto;right:calc(8px + env(safe-area-inset-right));transform:none}
 }
 body.cutscene #hostbox,body.cutscene #lobbyhint,body.cutscene #rolebox,body.cutscene #stam,body.cutscene #ability,body.cutscene #touch,body.cutscene #timer{display:none!important}
 #bhud{display:none;position:fixed;z-index:20;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;background:#000c;border:1px solid #fff6}

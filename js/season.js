@@ -1,5 +1,5 @@
 // Local-date lobby seasons. Pure: no DOM, no Three.js. Override with ?season=.
-export const SEASON_NAMES = ['christmas', 'newyear', 'stpatricks', 'easter', 'summer', 'july4', 'fall', 'thanksgiving'];
+export const SEASON_NAMES = ['christmas', 'newyear', 'valentine', 'stpatricks', 'easter', 'summer', 'july4', 'fall', 'halloween', 'thanksgiving'];
 
 function pad(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -38,16 +38,16 @@ export function newYearNumber(date) {
 function seasonOn(date) {
   const month = date.getMonth() + 1;
   const day = date.getDate();
-  if ((month === 12 && day === 31) || (month === 1 && day <= 7)) return 'newyear';
+  if ((month === 12 && day === 31) || month === 1) return 'newyear';
   if (month === 12) return 'christmas';
+  if (month === 2) return 'valentine';
+  if (month === 3) return 'stpatricks';
+  if (month === 4) return 'easter';
+  if (month === 6 || month === 8) return 'summer';
+  if (month === 7) return 'july4';
+  if (month === 9) return 'fall';
+  if (month === 10) return 'halloween';
   if (month === 11) return 'thanksgiving';
-  if (month === 3 && day >= 10 && day <= 17) return 'stpatricks';
-  const easter = easterSunday(date.getFullYear());
-  const today = pad(date).getTime();
-  if (today >= addDays(easter, -7).getTime() && today <= addDays(easter, 1).getTime()) return 'easter';
-  if ((month === 6 && day >= 28) || (month === 7 && day <= 7)) return 'july4';
-  if (month >= 6 && month <= 8) return 'summer';
-  if (month === 9 || month === 10) return 'fall';
   return 'normal';
 }
 

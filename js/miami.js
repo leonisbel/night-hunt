@@ -90,6 +90,37 @@ function umbrella(x, z, color) {
   return g;
 }
 
+function megaTower(x, z, style, h) {
+  const g = new THREE.Group();
+  const glassM = (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.05, metalness: 0.48, clearcoat: 0.9, clearcoatRoughness: 0.06, envMapIntensity: 1.6 });
+  const add = (geo, mat, y, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.rotation.y = ry; m.castShadow = true; g.add(m); return m; };
+  if (style === 'twist') {
+    for (let i = 0; i < 8; i++) add(new THREE.BoxGeometry(11 - i * 0.45, h / 8 + 0.3, 11 - i * 0.45), glassM('#cfe6f6'), (i + 0.5) * h / 8, i * 0.18);
+  } else if (style === 'spire') {
+    add(new THREE.CylinderGeometry(2.2, 7.2, h * 0.78, 12), glassM('#d7ecf8'), h * 0.39);
+    add(new THREE.ConeGeometry(2.1, h * 0.28, 10), glassM('#f4fbff'), h * 0.9);
+  } else if (style === 'deco') {
+    add(new THREE.BoxGeometry(14, h * 0.62, 12), std('#f6e2c4', { r: 0.38 }), h * 0.31);
+    add(new THREE.BoxGeometry(10, h * 0.22, 9), std('#fff6ea', { r: 0.32 }), h * 0.72);
+    add(new THREE.BoxGeometry(5, h * 0.16, 5), std('#ffe7b0', { e: '#ffd080', ei: 0.35 }), h * 0.9);
+  } else if (style === 'cantilever') {
+    add(new THREE.BoxGeometry(9, h, 9), glassM('#b9d4ea'), h / 2);
+    add(new THREE.BoxGeometry(16, h * 0.14, 7), glassM('#e8f4fc'), h * 0.62);
+  } else {
+    add(new THREE.BoxGeometry(12, h, 10), glassM(style === 'gold' ? '#e6d3a0' : '#9ec4e4'), h / 2);
+    for (let y = 4; y < h - 2; y += 3.4) add(new THREE.BoxGeometry(11.2, 0.18, 10.2), std('#f4fbff', { e: '#cfe8ff', ei: 0.25 }), y);
+    for (let y = 3; y < h - 3; y += 4.2) add(new THREE.BoxGeometry(10.4, 1.1, 10.3), std('#1a2834', { e: '#ffe2a8', ei: 0.35, r: 0.2 }), y);
+  }
+  for (let y = 6; y < h - 6; y += 5.2) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(style === 'spire' ? 6.4 : 10.6, 0.7, style === 'spire' ? 6.4 : 10.4), std('#15202c', { e: '#ffe6b0', ei: 0.42, r: 0.18 }));
+    band.position.y = y; g.add(band);
+  }
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 8, 6), std('#e8eef4', { m: 0.6 }));
+  crown.position.y = h + 4; g.add(crown);
+  g.position.set(x, 0, z);
+  return g;
+}
+
 export function dressMiami(map, tier) {
   const group = new THREE.Group(); group.name = 'miami';
   if (!map || !map.miami) return { group, tick() {} };
@@ -128,9 +159,13 @@ export function dressMiami(map, tier) {
   for (let i = 0; i < inland; i++) {
     group.add(artDeco(22 + i * ((gw - 40) / inland), 118 + (i % 2) * 8, 10, 8, 11 + (i % 4) * 2.6, pastels[(i + 2) % pastels.length]));
   }
-  if (map.w > 5000) {
+  if (map.w > 5000 && !map.story) {
+    const styles = ['twist', 'spire', 'deco', 'cantilever', 'gold', 'glass'];
+    const heights = [118, 146, 132, 124, 108, 156];
+    const n = low ? 4 : 6;
+    for (let i = 0; i < n; i++) group.add(megaTower(248 + i * 18, 78 + (i % 2) * 10, styles[i], low ? heights[i] * 0.72 : heights[i]));
     for (let i = 0; i < (low ? 2 : 6); i++) {
-      group.add(glassTower((map.w - 1100 + i * 160) * S, (820 + i * 340) * S, 9.4, 9.4, 28 + i * 5.2));
+      group.add(glassTower((map.w - 1100 + i * 160) * S, (820 + i * 340) * S, 9.4, 9.4, 42 + i * 8));
     }
   }
   const boats = low ? 5 : 10;
