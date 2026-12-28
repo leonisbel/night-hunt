@@ -66,8 +66,11 @@ let wantStory = false;
 function storySave() { try { return JSON.parse(localStorage.nhStory || '{}'); } catch (e) { return {}; } }
 function saveStory(mission, done) { try { localStorage.nhStory = JSON.stringify({ mission: mission || 1, done: !!done }); } catch (e) { /* private mode */ } }
 function storyResumeId() { const s = storySave(); return s.done ? 1 : Math.max(1, Math.min(4, s.mission || 1)); }
-if ($('bstory')) $('bstory').onclick = () => { wantStory = true; if ($('smapv')) $('smapv').value = 'Vice Harbor'; if ($('sdiff')) $('sdiff').value = 'story'; document.querySelectorAll('#smap .mapcard').forEach(x => x.classList.toggle('on', x.dataset.map === 'Vice Harbor')); $('bcreate').click(); };
-if ($('hstory')) $('hstory').onclick = () => send({ t: 'story', mission: storyResumeId() });
+function beginStory() { const id = storyResumeId(); saveStory(id, false); return id; }
+if ($('bstory')) $('bstory').onclick = () => { wantStory = true; beginStory(); if ($('smapv')) $('smapv').value = 'Vice Harbor'; if ($('sdiff')) $('sdiff').value = 'story'; document.querySelectorAll('#smap .mapcard').forEach(x => x.classList.toggle('on', x.dataset.map === 'Vice Harbor')); $('bcreate').click(); };
+if ($('hstory')) $('hstory').onclick = () => send({ t: 'story', mission: beginStory() });
+if ($('storyleave')) $('storyleave').onclick = () => send({ t: 'leaveStory' });
+window.NHLeaveStory = () => send({ t: 'leaveStory' });
 if ($('radiotoggle')) $('radiotoggle').onclick = () => { audio.unlock(); toggleRadio(); paintRadio(); };
 if ($('radioprev')) $('radioprev').onclick = () => { cycleStation(-1); paintRadio(); };
 if ($('radionext')) $('radionext').onclick = () => { cycleStation(1); paintRadio(); };
@@ -176,7 +179,7 @@ function syncGuide(now) {
 }
 applyHud(localStorage.nhHud !== '0');
 if ($('bhud')) $('bhud').onclick = e => { e.stopPropagation(); const n = nextHud(localStorage.nhHud); localStorage.nhHud = n; applyHud(n !== '0'); };
-function showMenu(err) { ['darkover', 'staticover', 'hallucover', 'sleepover', 'locustover', 'scareover'].forEach(i => $(i).classList.add('hide')); staticHiss(false); if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); room = null; snap = null; map = null; storyCut = null; storyCutRoom = ''; stopRadio(); if ($('storycut')) $('storycut').classList.add('hide'); if ($('radiobar')) $('radiobar').classList.add('hide'); $('menu').classList.remove('hide'); $('hud').classList.add('hide'); $('overlay').classList.add('hide'); document.body.classList.remove('ingame'); $('merr').textContent = err || ''; setAmbience(null); setRotor(0); clearEnd(); }
+function showMenu(err) { ['darkover', 'staticover', 'hallucover', 'sleepover', 'locustover', 'scareover'].forEach(i => $(i).classList.add('hide')); staticHiss(false); if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); room = null; snap = null; map = null; storyCut = null; storyCutRoom = ''; stopRadio(); if ($('storycut')) $('storycut').classList.add('hide'); if ($('radiobar')) $('radiobar').classList.add('hide'); if ($('storyleave')) $('storyleave').classList.add('hide'); document.body.classList.remove('storycut'); $('menu').classList.remove('hide'); $('hud').classList.add('hide'); $('overlay').classList.add('hide'); document.body.classList.remove('ingame'); $('merr').textContent = err || ''; setAmbience(null); setRotor(0); clearEnd(); }
 $('bleave').onclick = () => { NET.leave(); showMenu(); };
 $('binvite').onclick = () => { const u = location.origin + location.pathname + '?room=' + room; navigator.clipboard && navigator.clipboard.writeText(u).catch(() => { }); addEvent('Invite link copied: ' + u, 'good'); };
 $('bstart').onclick = () => send({ t: 'start' });
@@ -190,12 +193,12 @@ function onMsg(m) {
   switch (m.t) {
     case 'error': if (room) addEvent(m.msg, 'bad'); else { $('merr').textContent = m.msg; NET.leave(); } break;
     case 'joined': $('merr').textContent = ''; room = m.code; me = m.you; isHost = m.host; MON = m.monsters; $('menu').classList.add('hide'); $('hud').classList.remove('hide'); document.body.classList.add('ingame');
-      $('hcode').textContent = `${m.name} · Code ${m.code} · ${m.isPublic ? '🌍 Public' : '🔒 Friends only'}`; $('hmax').value = m.max; $('hpub').checked = m.isPublic; history.replaceState(null, '', '?room=' + m.code); ITEMS = m.items || {}; if (m.roundLen) $('hround').value = m.roundLen; sendProfile(); if (wantStory) { wantStory = false; send({ t: 'story', mission: storyResumeId() }); } break;
+      $('hcode').textContent = `${m.name} · Code ${m.code} · ${m.isPublic ? '🌍 Public' : '🔒 Friends only'}`; $('hmax').value = m.max; $('hpub').checked = m.isPublic; history.replaceState(null, '', '?room=' + m.code); ITEMS = m.items || {}; if (m.roundLen) $('hround').value = m.roundLen; sendProfile(); if (wantStory) { wantStory = false; send({ t: 'story', mission: beginStory() }); } break;
     case 'host': isHost = true; addEvent('You are now the host', 'good'); break;
     case 'settings': if (m.roundLen) $('hround').value = m.roundLen; $('hmax').value = m.max; $('hpub').checked = m.isPublic; $('hcode').textContent = $('hcode').textContent.replace(/🌍 Public|🔒 Friends only/, m.isPublic ? '🌍 Public' : '🔒 Friends only'); break;
     case 'map': map = m.map; disp = {}; clearEnd(); cam.yaw = -Math.PI / 2; cam.pitch = .55; if (world) world.camInit = false; results = null; $('overlay').classList.add('hide'); if (world) world.setMap(map); setAmbience(map.heli ? 'lobby' : map.theme); break;
-    case 's': snap = m; if (m.mission && map) map.mission = m.mission; if (m.story && m.mission) saveStory(m.mission.id, false); paintTricks(); paintStory(); paintRadio(); maybeStoryCut(); break;
-    case 'storyprog': saveStory(m.mission, m.done); if (m.done) storyCutDone = true; break;
+    case 's': snap = m; if (m.mission && map) map.mission = m.mission; if (m.story && m.mission && !storySave().done) saveStory(m.mission.id, false); paintTricks(); paintStory(); paintRadio(); maybeStoryCut(); break;
+    case 'storyprog': saveStory(m.mission, m.done); if (m.done) { storyCut = null; storyCutRoom = room; } paintStory(); break;
     case 'trick': break;
     case 'event': addEvent(m.msg, m.kind); break;
     case 'flight': { const mine = m.roles.find(r => r.id === me); flight = { start: performance.now(), until: performance.now() + m.secs * 1000, theme: m.theme, mine }; showFlightCard(); sfx('heli'); $('votecard').classList.add('hide'); $('wheelcard').classList.add('hide'); break; }
@@ -355,11 +358,14 @@ function paintTricks() {
   bar.querySelectorAll('button').forEach(b => b.onclick = () => send({ t: 'trick', k: b.dataset.k }));
 }
 function maybeStoryCut() {
-  if (!map || !map.story || !snap || snap.state !== 'playing' || storyCut || storyCutRoom === room) return;
+  if (flight || !map || !map.story || map.theme !== 'Vice Harbor' || !snap || snap.state !== 'playing' || storyCut || storyCutRoom === room) return;
+  if (world && world.map && world.map.theme !== 'Vice Harbor') return;
+  if (world && !world.harbor) return;
   storyCutRoom = room;
   audio.unlock(); sfx('whoosh');
-  storyCut = startStoryCut({ reduced: reducedNow(), mission: (snap && snap.mission) || map.mission, onDone() { storyCut = null; } });
+  storyCut = startStoryCut({ reduced: reducedNow(), mission: (snap && snap.mission) || map.mission, onDone() { storyCut = null; paintStory(); } });
 }
+function storyActive() { return !!(map && map.story && snap && snap.state !== 'lobby' && snap.state !== 'results'); }
 function paintRadio() {
   const bar = $('radiobar'); if (!bar) return;
   const ride = typeof myRide === 'function' ? myRide() : null;
@@ -371,11 +377,14 @@ function paintRadio() {
   if ($('radioname')) $('radioname').textContent = st.name;
 }
 function paintStory() {
-  const card = $('storycard'); if (!card || !map || !map.story || !snap || snap.state !== 'playing') { if (card && !(map && map.story && snap && snap.state === 'playing')) card.classList.add('hide'); return; }
+  const card = $('storycard'), leave = $('storyleave');
+  const on = storyActive();
+  if (leave) leave.classList.toggle('hide', !on);
+  if (!card || !on || snap.state !== 'playing') { if (card) card.classList.add('hide'); return; }
   const m = (snap && snap.mission) || map.mission || NightHuntV20.STORY[0];
   card.classList.remove('hide');
   card.innerHTML = `<h2>${m.title}</h2><p><b>${m.who}</b>: ${m.line}</p><p>${m.goal}</p><button type="button" id="bleavestory">Leave story and play normal</button>`;
-  const leave = $('bleavestory'); if (leave) leave.onclick = () => send({ t: 'leaveStory' });
+  const btn = $('bleavestory'); if (btn) btn.onclick = () => send({ t: 'leaveStory' });
 }
 function showFlightCard() {
   const f = flight, M = f.mine && f.mine.role === 'monster' ? MON[f.mine.mt] : null, c = $('flightcard');
@@ -488,8 +497,13 @@ function frame(now) {
   }
   if (jumpscare) { const e = jumpscare.freeze != null ? jumpscare.freeze : (now - jumpscare.start) / 1000; world.frame(dt, t, { scare: { type: jumpscare.type, fm: jumpscare.fm, elapsed: e, intense: opt.scare !== 'normal', photo: !!opt.photo, blood: !!opt.blood, skin: jumpscare.skin, show: jumpscare.show } }); if (!jumpscare.show) drawScare(jumpscare.type, e); arrows([]); return; }
   else if (scareShown && !killcam) { scareShown = false; $('scareover').classList.add('hide'); }
-  if (flight) { world.frame(dt, t, { flight: { elapsed: (now - flight.start) / 1000, left: (flight.until - now) / 1000, monster: flight.mine && flight.mine.role === 'monster' } }); arrows([]); syncGuide(now); return; }
-  if (storyCut && storyCut.active) { const free = storyCut.tick(now); if (free) world.frame(dt, t, { snap, disp, me, mp: snap && snap.ps.find(p => p.id === me), ghost: true, hideSelf: true, aim: 0, cam: { free }, day: true, showcase: true }); return; }
+  if (flight) { world.frame(dt, t, { flight: { elapsed: (now - flight.start) / 1000, left: (flight.until - now) / 1000, monster: flight.mine && flight.mine.role === 'monster' } }); paintStory(); arrows([]); syncGuide(now); return; }
+  if (storyCut && storyCut.active) {
+    if (snap && snap.ps) for (const p of snap.ps) { const d = disp[p.id] || (disp[p.id] = { dx: p.x, dy: p.y, alt: p.alt || 0 }); d.dx = p.x; d.dy = p.y; }
+    const free = storyCut.tick(now);
+    if (free) world.frame(dt, t, { snap, disp, me, mp: snap && snap.ps.find(p => p.id === me), ghost: true, hideSelf: true, aim: 0, cam: { free }, day: true, showcase: true });
+    return;
+  }
   if (flyover) { const u = (now - flyover.t0) / flyover.dur; if (u >= 1) finishIntro(); else world.renderFlyover(u); return; }
   if (!room || !map || !snap) { world.frame(dt, t, {}); syncGuide(now); return; }
   for (const p of snap.ps) { const d = disp[p.id] || (disp[p.id] = { dx: p.x, dy: p.y }); const k = Math.min(1, dt * 14); if (Math.hypot(p.x - d.dx, p.y - d.dy) > 300) { d.dx = p.x; d.dy = p.y; } d.dx += (p.x - d.dx) * k; d.dy += (p.y - d.dy) * k; const alt = p.alt != null ? p.alt : (p.fl || 0) * 4.2; if (d.alt == null || Math.abs(alt - d.alt) > 2.5) d.alt = alt; else d.alt += (alt - d.alt) * k; }
@@ -503,6 +517,7 @@ function frame(now) {
   if (sp) { const M = sp.role === 'monster' ? MON[sp.mt] : null; $('specname').innerHTML = `👁 Spectating <b style="color:${sp.c}">${esc(sp.n)}</b> ${M ? '· 👹 ' + esc(M.name) : '· 🔦 Survivor'}`; }
   const r = sp ? world.frame(dt, t, { snap, disp, me: sp.id, mp: sp, ghost: false, aim: sp.a, cam }) : world.frame(dt, t, { snap, disp, me, mp, ghost, aim: aimA, cam });
   paintRadio();
+  maybeStoryCut();
   overlays(mp, ghost, now);
   // footsteps + heartbeat
   const speed = prev / Math.max(dt, .001);

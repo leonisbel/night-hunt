@@ -47,6 +47,15 @@ check('Play Story launch skips voting and opens Vice Harbor missions', () => {
   assert.equal(human.role, 'survivor');
 });
 
+check('story resume id is stored and a finished story starts over at mission 1', () => {
+  const game = readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+  assert.match(game, /localStorage\.nhStory/);
+  assert.match(game, /s\.done \? 1/);
+  const { ca, room } = roomPair();
+  ca.message(JSON.stringify({ t: 'story', mission: 3 }));
+  assert.equal(room.map.mission.id, 3);
+});
+
 check('finishing the last mission starts a normal game and leave story does the same', () => {
   const { ca, room } = roomPair();
   ca.message(JSON.stringify({ t: 'story', mission: 4 }));
@@ -75,7 +84,12 @@ check('story progress helpers, cutscene shots, radio stations, and tree alignmen
   assert.match(game, /wantStory/);
   assert.match(game, /leaveStory/);
   assert.match(game, /nhStory/);
+  assert.match(game, /storyResumeId/);
+  assert.match(game, /beginStory/);
   assert.match(game, /startStoryCut/);
+  assert.match(html, /id="storyleave"/);
+  assert.match(html, /id="storycutleave"/);
+  assert.equal(game.includes('storyCutDone'), false);
   assert.equal(STATIONS.length, 3);
   assert.deepEqual(STATIONS.map(s => s.style), ['reggaeton', 'latin-trap', 'corridos']);
   assert.ok(storyShots().length >= 5);

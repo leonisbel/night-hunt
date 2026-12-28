@@ -28,6 +28,10 @@ async function clickStory(touch) {
     room.revealEnd = 0; room.flightEnd = 0; room.voteEnd = 0;
     window.NightHuntCore.step(); window.NightHuntCore.step(); window.NightHuntCore.step();
   });
+  await page.evaluate(() => {
+    const card = document.getElementById('flightcard');
+    if (card) card.classList.add('hide');
+  });
   await page.waitForFunction(() => {
     const room = [...window.NightHuntCore.rooms.values()][0];
     return room && room.state === 'playing' && room.map && room.map.story;
@@ -43,9 +47,11 @@ async function clickStory(touch) {
   assert.ok(info.mission);
   await page.screenshot({ path: touch ? '/tmp/story-phone.png' : '/opt/cursor/artifacts/v21-story-play.png' });
   if (!touch) {
-    await page.waitForFunction(() => !document.getElementById('storycut').classList.contains('hide'), { timeout: 8000 }).catch(() => {});
+    await page.waitForFunction(() => !document.getElementById('storycut').classList.contains('hide'), { timeout: 12000 });
+    await page.waitForFunction(() => window.NH.world && window.NH.world.camera && window.NH.world.camera.position.y > 4, { timeout: 8000 });
     await page.screenshot({ path: '/opt/cursor/artifacts/v21-story-cutscene.png' });
     await page.click('#storycutskip').catch(() => {});
+    await page.waitForFunction(() => !document.getElementById('storyleave').classList.contains('hide'), { timeout: 8000 });
     await page.screenshot({ path: '/opt/cursor/artifacts/v21-story-cutscene-title.png' });
   }
   await page.close();

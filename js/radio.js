@@ -10,7 +10,8 @@ export const STATIONS = [
 let on = false, station = 0, timer = 0, step = 0, gain = null;
 
 function ctx() { audio.unlock(); return audio.ctx; }
-function out() { return audio.master || audio.ctx && audio.ctx.destination; }
+function out() { return audio.master; }
+function level() { return audio.muted ? 0.0001 : 0.22; }
 
 function envGain(ac, t, peak, dur) {
   const g = ac.createGain();
@@ -72,7 +73,9 @@ function playStep(st, i, t) {
 function schedule() {
   if (!on) return;
   const ac = ctx(); if (!ac) return;
-  if (!gain) { gain = ac.createGain(); gain.gain.value = 0.22; gain.connect(out()); }
+  const dest = out(); if (!dest) return;
+  if (!gain) { gain = ac.createGain(); gain.gain.value = level(); gain.connect(dest); }
+  else gain.gain.setTargetAtTime(level(), ac.currentTime, 0.04);
   const st = STATIONS[station];
   const stepDur = 60 / st.bpm / 2;
   playStep(st, step, ac.currentTime + 0.03);
@@ -84,7 +87,7 @@ export function radioState() { return { on, station, name: STATIONS[station].nam
 export function setRadio(next) {
   on = !!next;
   if (!on) { clearTimeout(timer); timer = 0; if (gain) gain.gain.setTargetAtTime(0.0001, (ctx() || { currentTime: 0 }).currentTime, 0.05); return radioState(); }
-  if (gain && ctx()) gain.gain.setTargetAtTime(0.22, ctx().currentTime, 0.05);
+  if (gain && ctx()) gain.gain.setTargetAtTime(level(), ctx().currentTime, 0.05);
   if (!timer) schedule();
   return radioState();
 }

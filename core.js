@@ -1483,7 +1483,7 @@ function handleConnection(ws) {
         case 'cheat': if (r && p) applyCheat(r, p, String(m.h || '')); break;
         case 'trick': if (r && p) doTrick(r, p, String(m.k || '')); break;
         case 'story': if (r && r.state === 'lobby' && r.host === p.id) launchStory(r, p, m.mission); break;
-        case 'leaveStory': if (r && r.host === p.id && (r.diff === 'story' || (r.map && r.map.story))) { bcast(r, { t: 'storyprog', mission: r.storyMission || (r.map && r.map.mission && r.map.mission.id) || 1, done: false }); event(r, `${p.name} left the story. Normal game starting.`, 'good'); enterNormalGame(r); } break;
+        case 'leaveStory': if (r && (r.diff === 'story' || (r.map && r.map.story))) { bcast(r, { t: 'storyprog', mission: r.storyMission || (r.map && r.map.mission && r.map.mission.id) || 1, done: false }); event(r, `${p.name} left the story. Normal game starting.`, 'good'); enterNormalGame(r); } break;
         case 'leave': if (p) { removeFromRoom(p); p = null; } break;
       }
     },

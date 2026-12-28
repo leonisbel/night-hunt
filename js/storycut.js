@@ -1,11 +1,12 @@
 // Vice Harbor story intro: letterbox, camera sweeps, title cards, and dialogue. Tap or click skips.
+// World units: Vice Harbor map coordinates divided by 20.
 const SHOTS = [
-  { t: 0, cam: { x: 90, y: 28, z: 210, lx: 180, ly: 8, lz: 140 }, title: 'VICE HARBOR', sub: 'A Night Hunt story' },
-  { t: 3.2, cam: { x: 210, y: 16, z: 268, lx: 160, ly: 4, lz: 250 }, title: '', sub: '' },
-  { t: 6.2, cam: { x: 40, y: 10, z: 78, lx: 70, ly: 3, lz: 74 }, title: 'MARA VOSS', sub: 'The harbor lights died an hour ago.' },
-  { t: 9.4, cam: { x: 88, y: 8, z: 250, lx: 120, ly: 3, lz: 268 }, title: 'NICO HALE', sub: 'Someone tailed you from the mall.' },
-  { t: 12.4, cam: { x: 36, y: 12, z: 70, lx: 42, ly: 3, lz: 78 }, title: 'CAPTAIN RHEE', sub: 'Hold the avenue until the helicopter can lift.' },
-  { t: 15.4, cam: { x: 200, y: 9, z: 268, lx: 210, ly: 2, lz: 274 }, title: 'MISSION 1', sub: 'Night Dock' },
+  { t: 0, cam: { x: 230, y: 128, z: 214, lx: 230, ly: 22, lz: 36 }, title: 'VICE HARBOR', sub: 'A Night Hunt story' },
+  { t: 3.2, cam: { x: 150, y: 86, z: 168, lx: 230, ly: 18, lz: 42 }, title: '', sub: '' },
+  { t: 6.2, cam: { x: 196, y: 9, z: 258, lx: 210, ly: 2.4, lz: 274 }, title: 'MARA VOSS', sub: 'The harbor lights died an hour ago.' },
+  { t: 9.4, cam: { x: 76, y: 8, z: 258, lx: 90, ly: 2.2, lz: 274 }, title: 'NICO HALE', sub: 'Someone tailed you from the mall.' },
+  { t: 12.4, cam: { x: 28, y: 11, z: 66, lx: 39, ly: 3, lz: 77 }, title: 'CAPTAIN RHEE', sub: 'Hold the avenue until the helicopter can lift.' },
+  { t: 15.4, cam: { x: 198, y: 8, z: 256, lx: 210, ly: 2, lz: 274 }, title: 'MISSION 1', sub: 'Night Dock' },
 ];
 const END = 18.2;
 
@@ -25,13 +26,17 @@ export function startStoryCut({ reduced = false, mission = null, onDone = () => 
     if (done) return;
     done = true;
     root.classList.add('hide');
+    document.body.classList.remove('storycut');
     root.onclick = null;
     onDone();
   };
   root.classList.remove('hide');
+  document.body.classList.add('storycut');
   root.onclick = finish;
   const skip = document.getElementById('storycutskip');
   if (skip) skip.onclick = e => { e.stopPropagation(); finish(); };
+  const leave = document.getElementById('storycutleave');
+  if (leave) leave.onclick = e => { e.stopPropagation(); finish(); if (typeof window.NHLeaveStory === 'function') window.NHLeaveStory(); };
   const paint = shot => {
     if (title) title.textContent = shot.title || '';
     if (sub) sub.textContent = shot.sub || '';
