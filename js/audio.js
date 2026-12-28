@@ -16,6 +16,8 @@ export const audio = {
     const b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(0);
   },
   toggleMute() { muted = !muted; if (master) master.gain.setTargetAtTime(muted ? 0 : .9, AC.currentTime, .05); return muted; },
+  get master() { return master; },
+  get muted() { return muted; },
 };
 function impulse(sec, decay) {
   const n = AC.sampleRate * sec, b = AC.createBuffer(2, n, AC.sampleRate);

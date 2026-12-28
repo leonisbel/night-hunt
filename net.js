@@ -127,7 +127,7 @@ const NET = (() => {
     tx = { send: o => h.message(JSON.stringify(o)), close: () => hostStop() };
     // create the room first so we learn its code, then register the PeerJS id for it
     const origOnMsg = onMsg;
-    h.message(JSON.stringify({ t: 'create', player: opts.player, name: opts.name, max: opts.max, isPublic: opts.isPublic, roundLen: opts.roundLen }));
+    h.message(JSON.stringify({ t: 'create', player: opts.player, name: opts.name, max: opts.max, isPublic: opts.isPublic, roundLen: opts.roundLen, theme: opts.theme, diff: opts.diff }));
     const room = [...core.rooms.values()][0];
     const accept = (hc, d) => { // remote messages: only join/play this room
       if (!hc || typeof d !== 'string' || d.length > 4096) return;
