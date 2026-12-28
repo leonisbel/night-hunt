@@ -206,11 +206,13 @@
     ];
     const hitsRoad = (x, y, w, h) => roadsSoon.some(r => x < r.x + r.w + 24 && x + w > r.x - 24 && y < r.y + r.h + 24 && y + h > r.y - 24);
     const hitsBld = (x, y, w, h) => m.bld.some(b => x < b.x + b.w + 18 && x + w > b.x - 18 && y < b.y + b.h + 18 && y + h > b.y - 18);
+    const keepClear = [[4200, 5480], [1800, 5480], [8400, 700], [780, 1540], [480, 760], [400, 800], [900, 800], [1400, 1540], [2000, 5480], [1800, 800], [2600, 1540], [3400, 800], [4200, 1540], [5000, 800], [1100, 2400], [840, 1080], [1144, 928], [1600, 700], [1752, 624]];
+    const hitsKeep = (x, y, w, h) => keepClear.some(([px, py]) => px > x - 90 && px < x + w + 90 && py > y - 90 && py < y + h + 90);
     let fillN = 0;
-    for (const [y, h, floors] of [[180, 340, 6], [1000, 300, 4], [1780, 280, 3], [2580, 250, 2], [3500, 220, 2], [4320, 200, 2]]) {
-      for (let x = 160; x < W - 280; x += 210) {
-        const w = 170 + (fillN % 3) * 16;
-        if (hitsRoad(x, y, w, h) || hitsBld(x, y, w, h)) continue;
+    for (const [y, h, floors] of [[180, 340, 6], [580, 150, 5], [1000, 300, 4], [1360, 120, 4], [1624, 110, 3], [1780, 280, 3], [2120, 200, 3], [2488, 60, 2], [2580, 250, 2], [2900, 240, 2], [3300, 150, 2], [3500, 220, 2], [3780, 220, 2], [4040, 220, 2], [4320, 200, 2], [4560, 200, 2], [4780, 180, 2]]) {
+      for (let x = 160; x < W - 280; x += 190) {
+        const w = 160 + (fillN % 3) * 12;
+        if (hitsRoad(x, y, w, h) || hitsBld(x, y, w, h) || hitsKeep(x, y, w, h)) continue;
         block(x, y, w, h, floors + (fillN % 3), 'FILL ' + (++fillN), shapes[fillN % shapes.length], lights[fillN % lights.length]);
       }
     }

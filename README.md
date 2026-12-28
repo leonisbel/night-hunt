@@ -57,7 +57,7 @@ A fan-made multiplayer monster survival game for playing with friends. Board the
 - **Dense foliage:** trees are rebuilt from alpha-card leaves and needles cut from plant scans. They sway in the wind, along with grass clumps, ferns and reeds. Scanned rocks, stumps, fallen logs and shrubs are scattered through the woods.
 - **Monsters and survivors:** monsters breathe, with chests that heave faster when they run, heads that lag the stride and scan while idle, and HDR eye shine that blooms in the dark. Survivors have subsurface skin, woven cloth, denim, leather and rubber materials, plus breathing, a counter-rotating torso and a head that steadies against the stride.
 - **Audio:** recorded CC0 ambience per map (rain, crickets, distant howls, wind, cave drips, ocean waves) under the procedural drones, and footsteps that match the surface: grass, concrete, wood floors, carpet or snow.
-- **Graphics setting:** Options → Graphics: Auto, Low (phones), Medium, High or Ultra. You can also add `?gfx=low|med|high|ultra` to the URL. Auto picks Low on phones, Medium on big tablets and High on computers. Low turns off the heavy effects, so phones stay smooth.
+- **Graphics setting:** Options → Graphics: Auto, Low, Medium, High or Ultra. You can also add `?gfx=low|med|high|ultra` to the URL. Auto picks High on phones and computers, so phones keep the same resolution, shadows, and effects. Low is optional and turns off the heavy effects.
 - **Blood (13+):** hits leave dark-red splatter decals and drips that fade over time. There is no gore.
 
 ## Remodeled monsters (v1.5.1)

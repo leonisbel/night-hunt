@@ -1,6 +1,6 @@
 // Night Hunt v1.6 graphics layer: quality tiers, post-processing (SSAO, bloom, volumetric fog + god rays, depth of field,
 // colour grading), PCSS soft shadows, photo-scanned PBR surface sets with anti-tiling, wet-surface + wind-sway shader patches,
-// a moonlit HDRI sky dome and the ocean / swamp water shader. Everything degrades gracefully on phones (?gfx=low|med|high|ultra).
+// a moonlit HDRI sky dome and the ocean / swamp water shader. Auto keeps phones on High; Low is an explicit lighter option (?gfx=low|med|high|ultra).
 import * as THREE from '../vendor/three.module.min.js';
 
 const DOC = typeof document !== 'undefined';

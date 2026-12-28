@@ -90,7 +90,11 @@ check('v2.0 maps, monsters, vehicles, clothing, and hashed cheats are present', 
   assert.ok(Core.genMap('Neon Arcade').cabinets.length >= 7);
   assert.ok(Core.genMap('Night Pitch').goals.length === 2);
   assert.ok(Core.genMap('Vice Harbor').story);
-  assert.ok(Core.genMap('Vice Harbor').bld.filter(b => b.kind === 'spire').length >= 70, 'Vice Harbor city fill');
+  const harbor = Core.genMap('Vice Harbor');
+  assert.ok(harbor.bld.filter(b => b.kind === 'spire').length >= 200, 'Vice Harbor city fill');
+  for (const [x, y] of [[4200, 5480], [1800, 5480], [8400, 700], [780, 1540], [480, 760]]) {
+    assert.equal(harbor.walls.some(w => x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + w.h), false, 'story path ' + x + ',' + y);
+  }
 });
 
 check('arena walls hold players until the pick ends, then drop', () => {
@@ -148,6 +152,8 @@ check('soccer tricks, same-size monsters, story entry, and the seven brute roles
   assert.match(gfx, /if \(coarse\) return 'high'/);
   assert.equal(gfx.includes('adaptPr'), false);
   assert.match(rend, /this\.mobile = GFX\.tier === 'low'/);
+  assert.equal(html.includes('Low (phones)'), false);
+  assert.match(readFileSync(new URL('../README.md', import.meta.url), 'utf8'), /Auto picks High on phones and computers/);
   assert.match(readFileSync(new URL('../js/realism.js', import.meta.url), 'utf8'), /LOW = TIER === 'low'/);
   assert.match(readFileSync(new URL('../js/skinfx.js', import.meta.url), 'utf8'), /storm/);
   assert.ok(Core.MSKINS.includes('storm') && Core.MSKINS.includes('bone'));
