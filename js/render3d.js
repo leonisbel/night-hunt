@@ -9,6 +9,10 @@ import { applyEmote } from './emotes.js';
 import { seasonFor } from './season.js';
 import { loadSky, skyById } from './skies.js';
 import { dressLobby } from './lobbydress.js';
+import { dressFuture } from './futurecity.js';
+import { dressMiami } from './miami.js';
+import { flyPose } from './playgate.js';
+import { buildIntroDragon, poseIntroDragon } from './introdragon.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 const NEUTRAL_CG = [[.006, .004, .008], [1, 1, 1], [1, 1, 1], .92], NOVOL = { on: false, dens: 0, lights: [] };
 const WALLPBR = { brick: 'brick', concrete: 'concrete', wood: 'oldwood', stone: 'castle' };
@@ -20,7 +24,7 @@ const _bv = new THREE.Vector3();
 const angLerp = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * k; };
 
 const THEMES = {
-  'Helipad Lobby': { ground: 'concrete', grep: 6, wall: 'concrete', fog: '#243044', dens: .008, sky: '#8aa0c8', gnd: '#3a342c', hemi: 2.1, moon: 1.35, lamps: 4, tree: 'round', dust: '#c8c8ff', wisps: 0, wallH: 3.2 , pg: 'concrete', prep: 4, hdri: 'clear', skyT: [.5, .55, .7], vd: .006, cg: [[.02, .02, .03], [1, 1, 1.02], [1.08, 1.05, 1.02], 1] },
+  'Helipad Lobby': { ground: 'sand', grep: 6, wall: 'concrete', fog: '#d7eef8', dens: .0024, sky: '#fff4dc', gnd: '#c8b48a', hemi: 2.8, moon: 2.4, moonC: '#fff1d2', lamps: 4, tree: 'palm', dust: '#fff6d8', wisps: 0, wallH: 3.2 , pg: 'sand', prep: 4, hdri: 'clear', skyT: [1.25, 1.18, 1.05], vd: .003, cg: [[.04, .03, .02], [1.05, 1.02, .98], [1.12, 1.06, .96], 1.05] },
   'Abandoned Pizzeria Town': { ground: 'asphalt', grep: 5, wall: 'brick', fog: '#120d0c', dens: .045, sky: '#3a3050', gnd: '#120c0a', hemi: .6, moon: .55, lamps: 16, tree: 'dead', dust: '#ffd2a0', wisps: 14, wallH: 3.6 , pg: 'asphalt', prep: 4, pg2: 'concrete', hdri: 'storm', skyT: [.3, .24, .24], vd: .055, cg: [[.02, .012, .008], [1.03, 1, .96], [1.08, .98, .86], .85] },
   'Powerline Forest': { ground: 'grass', grep: 4, ground2: 'dirt', wall: 'wood', fog: '#18201f', dens: .05, sky: '#34464c', gnd: '#0c120a', hemi: .62, moon: .6, lamps: 4, tree: 'pine', dense: true, dust: '#d8ff8a', wisps: 40, wallH: 3.2, ferns: true , pg: 'forest', prep: 3, pg2: 'trail', hdri: 'milky', skyT: [.24, .3, .3], vd: .065, cg: [[.006, .012, .01], [1, 1.02, 1], [.93, 1.03, .97], .82] },
   'Foggy Woods': { ground: 'grass', grep: 4, ground2: 'dirt', wall: 'wood', fog: '#151c1b', dens: .06, sky: '#2c3a40', gnd: '#0c120a', hemi: .55, moon: .5, lamps: 7, tree: 'pine', dust: '#d8ff8a', wisps: 34, wallH: 3.2 , pg: 'leaves', prep: 3, pg2: 'mud', hdri: 'storm', skyT: [.2, .25, .25], vd: .09, cg: [[.01, .016, .016], [1, 1.02, 1.02], [.9, 1, 1], .72] },
@@ -32,6 +36,7 @@ const THEMES = {
   'Haunted Farm': { ground: 'drygrass', grep: 4, ground2: 'dirt', wall: 'wood', fog: '#1c1912', dens: .038, sky: '#544a34', gnd: '#141008', hemi: .62, moon: .75, lamps: 8, tree: 'dead', wisps: 0, wallH: 3.2 , pg: 'dirt', prep: 3, pg2: 'grass', hdri: 'clear', skyT: [.36, .3, .22], vd: .055, cg: [[.016, .012, .004], [1.02, 1, .96], [1.05, 1, .85], .8] },
   'Vampire Castle': { ground: 'dirt', grep: 4, ground2: 'grass', wall: 'stone', fog: '#160c16', dens: .038, sky: '#4a2a50', gnd: '#0c080c', hemi: .58, moon: .85, moonC: '#ff9a8a', lamps: 10, tree: 'dead', wisps: 0, wallH: 3.4 , pg: 'trail', prep: 3, pg2: 'grass', hdri: 'clear', skyT: [.42, .22, .28], vd: .055, cg: [[.016, .004, .01], [1.02, .98, 1], [1.06, .92, .98], .85] },
   'Fester Street': { ground: 'grass', grep: 4, wall: 'brick', fog: '#14141c', dens: .032, sky: '#3a3a54', gnd: '#0c0c10', hemi: .62, moon: .6, lamps: 0, tree: 'round', wisps: 0, wallH: 3.2, streets: true , pg: 'grass', prep: 3, hdri: 'milky', skyT: [.24, .24, .34], vd: .04, cg: [[.008, .008, .016], [1, 1, 1.02], [.98, .98, 1.04], .8] },
+  'Neon Spire': { ground: 'asphalt', grep: 6, wall: 'concrete', fog: '#101826', dens: .0072, sky: '#24344c', gnd: '#0a0c12', hemi: 1.18, moon: 1.08, lamps: 0, tree: 'round', wisps: 4, wallH: 4.2, streets: true, pg: 'asphalt', prep: 5, hdri: 'clear', skyT: [.2, .24, .36], vd: .014, wet: .94, cg: [[.008, .014, .026], [1.02, 1.02, 1.05], [.96, 1.04, 1.14], 1.04] },
 };
 
 // Screen-space "see-through" hole around the player for level geometry between camera and player
@@ -220,7 +225,7 @@ export class World {
     this.renderer.setPixelRatio(pr); this.renderer.setSize(w, h, false);
     this.fx.setSize(Math.floor(w * pr), Math.floor(h * pr));
     this.post.uniforms.uRes.value.set(w, h); FADE.uRes.value.set(w * pr, h * pr);
-    for (const c of [this.camera, this.menuCam, this.flightCam, this.scareCam]) if (c) { c.aspect = w / h; c.fov = h > w ? 64 : 50; c.updateProjectionMatrix(); }
+    for (const c of [this.camera, this.menuCam, this.flightCam, this.scareCam, this.flyCam]) if (c) { c.aspect = w / h; c.fov = c === this.flyCam ? 42 : (h > w ? 64 : 50); c.updateProjectionMatrix(); }
     this.portrait = h > w;
   }
 
@@ -264,7 +269,7 @@ export class World {
     this.map = map; this.theme = THEMES[map.theme] || THEMES['Foggy Woods'];
     const T = this.theme, L = this.level;
     L.traverse(o => { if (o.isMesh && o.userData.own && !o.geometry.userData.shared) o.geometry.dispose(); });
-    L.clear(); this.lobbyDress = null; if (this.items) { for (const e of this.items.values()) this.scene.remove(e.g); this.items.clear(); } this.lamps = []; this.bushes = []; this.lobbyHeli = null; this.omens = new Map(); this.boats = new Map(); if (this.bio) { this.scene.remove(this.bio); this.bio = null; }
+    L.clear(); this.lobbyDress = null; this.future = null; this.miami = null; if (this.items) { for (const e of this.items.values()) this.scene.remove(e.g); this.items.clear(); } this.lamps = []; this.bushes = []; this.lobbyHeli = null; this.omens = new Map(); this.boats = new Map(); if (this.bio) { this.scene.remove(this.bio); this.bio = null; }
     for (const c of this.chars.values()) this.dyn.remove(c.obj); this.chars.clear();
     const s = this.scene; s.fog.color.set(T.fog); s.fog.density = T.dens; s.background.set(T.fog).multiplyScalar(.6); this.natG = null;
     { // v1.6: HDRI night sky, volumetric fog density, per-map colour grade, rain wetness + wind strength
@@ -298,20 +303,23 @@ export class World {
     const stoneMat = pbrWall('castle', { color: '#b8b4bc' });
     const storeMat = pbrWall('brick', { color: '#e8d8c8' });
     const mallWhite = new THREE.MeshStandardMaterial({ color: '#f7f7f5', roughness: 0.36, metalness: 0.02 });
+    const spireMat = new THREE.MeshStandardMaterial({ color: '#1a2030', roughness: 0.35, metalness: 0.62 });
     const fenceMat = pbrWall('oldwood', { color: '#a08060' });
-    const winMats = new Map(), winMat = c => { if (!winMats.has(c)) winMats.set(c, new THREE.MeshStandardMaterial({ color: '#111', map: windowTex(), emissiveMap: windowTex(), emissive: c === 'off' ? '#000' : c === 'flicker' ? '#ffd890' : c, emissiveIntensity: c === 'off' ? 0 : .3, roughness: .15, metalness: .1 })); return winMats.get(c); };
+    const winMats = new Map(), winMat = c => { if (!winMats.has(c)) winMats.set(c, new THREE.MeshStandardMaterial({ color: '#3a3020', map: windowTex(), emissiveMap: windowTex(), emissive: c === 'off' ? '#000' : c === 'flicker' ? '#ffd890' : c, emissiveIntensity: c === 'off' ? 0 : 4.1, roughness: .08, metalness: .18 })); return winMats.get(c); };
     this.flickerWins = [];
     for (const w of map.walls) {
       if (w.hide) { w._h = (w.base || 0) + (w.mh || 1); continue; }
+      if (map.miami && (w.x <= 0 || w.y <= 0 || w.x + w.w >= map.w || w.y + w.h >= map.h || (w.city && w.y >= 1680))) { w._h = w.city || 2.2; continue; }
       const inB = (map.bld || []).find(b => w.x >= b.x - 1 && w.y >= b.y - 1 && w.x + w.w <= b.x + b.w + 1 && w.y + w.h <= b.y + b.h + 1);
       const isOuter = outer(w), two = inB && inB.floors > 1, store = inB && inB.type === 'store';
       const cityH = w.city ? (GFX.tier === 'low' ? Math.min(w.city, 11) : w.city) : 0;
-      const hgt = w.mh || cityH || (isOuter ? (map.theme === 'Helipad Lobby' ? 2.2 : 4.5) : w.f ? 1.25 : w.cs ? 7.5 : store ? 4.2 : two ? 6.2 : T.wallH);
+      const spire = inB && inB.kind === 'spire';
+      const hgt = spire ? 3.2 : (w.mh || cityH || (isOuter ? (map.theme === 'Helipad Lobby' ? 2.2 : 4.5) : w.f ? 1.25 : w.cs ? 7.5 : store ? 4.2 : two ? 6.2 : T.wallH));
       const base = w.base || 0; w._h = base + hgt;
       const mallShell = w.mall || (inB && inB.kind === 'mall');
       const sx = w.w * S, sz = w.h * S, g = boxUV(new THREE.BoxGeometry(sx, hgt, sz), sx, hgt, sz, mallShell ? 1 : T.wall === 'brick' ? 3 : 2.5);
-      let wm0 = mallShell ? mallWhite : w.f ? fenceMat : w.cs ? stoneMat : store ? storeMat : inB ? (inB.type === 'house' ? houseMat : facMat) : wallMat;
-      if (inB && !store && !isOuter) { // inside faces: wallpaper (houses) / painted concrete (facilities)
+      let wm0 = spire ? spireMat : mallShell ? mallWhite : w.f ? fenceMat : w.cs ? stoneMat : store ? storeMat : inB ? (inB.type === 'house' ? houseMat : facMat) : wallMat;
+      if (inB && !store && !isOuter && !spire) { // inside faces: wallpaper (houses) / painted concrete (facilities)
         const long = sx > sz, inner = inB.type === 'house' ? paperMat : facIn, cx = (inB.x + inB.w / 2), cy = (inB.y + inB.h / 2), wx = w.x + w.w / 2, wy = w.y + w.h / 2;
         const edge = long ? (Math.abs(w.y - inB.y) < 2 || Math.abs(w.y + w.h - inB.y - inB.h) < 2) : (Math.abs(w.x - inB.x) < 2 || Math.abs(w.x + w.w - inB.x - inB.w) < 2);
         const arr = [wm0, wm0, wm0, wm0, wm0, wm0];
@@ -321,11 +329,23 @@ export class World {
       if (!isOuter && T.wall !== 'wood' && !w.f && !w.cs && !inB) { const cap = own(new THREE.Mesh(boxUV(new THREE.BoxGeometry(sx + .1, .15, sz + .1), sx, .15, sz, 2), wallMat)); cap.position.set(m.position.x, hgt + .07, m.position.z); L.add(cap); }
       if (w.cs) { const long = sx > sz, n = Math.floor((long ? sx : sz) / 1.6); for (let i = 0; i < n; i++) { const mm = own(new THREE.Mesh(G.box(long ? .8 : sz + .1, .9, long ? sz + .1 : .8), stoneMat)); mm.position.set(long ? (w.x * S + .8 + i * 1.6) : m.position.x, hgt + .45, long ? m.position.z : (w.y * S + .8 + i * 1.6)); mm.castShadow = true; L.add(mm); } }
       // lit windows on the outside walls of houses (one or two storeys); every house has its own light colour
-      if (w.city && (GFX.tier !== 'low' || (w.x + w.y) % 2 < 1)) { const long = sx >= sz, c = w.light || '#ffcf7a'; const wm = own(new THREE.Mesh(G.box(long ? Math.max(.4, sx * .72) : .12, Math.max(.6, hgt * .42), long ? .12 : Math.max(.4, sz * .72)), winMat(c))); wm.position.set(m.position.x + (long ? 0 : (w.x < map.w / 2 ? .08 : -.08)), hgt * .58, m.position.z); L.add(wm); }
+      if (w.city && (GFX.tier !== 'low' || (w.x + w.y) % 2 < 1)) { const long = sx >= sz, c = w.light || '#ffcf7a'; const wm = own(new THREE.Mesh(G.box(long ? Math.max(.4, sx * .78) : .14, Math.max(.7, hgt * .5), long ? .14 : Math.max(.4, sz * .78)), winMat(c))); wm.position.set(m.position.x + (long ? 0 : (w.x < map.w / 2 ? .08 : -.08)), hgt * .56, m.position.z); L.add(wm); }
+      if (w.city && GFX.tier !== 'low') { const wash = own(new THREE.Mesh(G.box(sx + .08, .1, sz + .08), new THREE.MeshStandardMaterial({ color: '#ffe8c0', emissive: w.light || '#ffd090', emissiveIntensity: 1.8, roughness: .35 }))); wash.position.set(m.position.x, hgt - .08, m.position.z); L.add(wash); }
+      if (inB && inB.type === 'facility' && inB.kind !== 'spire' && (w.h <= 26 || w.w <= 26)) { const long = sx > sz, len = long ? sx : sz, n = Math.floor(len / 3.4), c = inB.light && inB.light !== 'warm' ? inB.light : '#ffd27a';
+        const onEdge = long ? (Math.abs(w.y - inB.y) < 2 || Math.abs(w.y + w.h - inB.y - inB.h) < 2) : (Math.abs(w.x - inB.x) < 2 || Math.abs(w.x + w.w - inB.x - inB.w) < 2);
+        if (onEdge && n > 0) for (let i = 0; i < n; i++) { const wm = own(new THREE.Mesh(G.box(long ? 1.05 : sz + .06, 1.05, long ? sz + .06 : 1.05), winMat(c)));
+          const off = (i + .5) * len / n - len / 2; wm.position.set(m.position.x + (long ? off : 0), 1.8, m.position.z + (long ? 0 : off)); L.add(wm); } }
       if (inB && inB.type === 'house' && (w.h <= 26 || w.w <= 26)) { const long = sx > sz, len = long ? sx : sz, n = Math.floor(len / 3.2), c = inB.light || '#ffcf7a';
         const onEdge = long ? (Math.abs(w.y - inB.y) < 2 || Math.abs(w.y + w.h - inB.y - inB.h) < 2) : (Math.abs(w.x - inB.x) < 2 || Math.abs(w.x + w.w - inB.x - inB.w) < 2);
-        if (onEdge && n > 0) for (let i = 0; i < n; i++) for (let fl = 0; fl < (two ? 2 : 1); fl++) { const wm = own(new THREE.Mesh(G.box(long ? 1.0 : sz + .06, 1.0, long ? sz + .06 : 1.0), winMat(c)));
+        if (onEdge && n > 0) for (let i = 0; i < n; i++) for (let fl = 0; fl < (two ? 2 : 1); fl++) { const wm = own(new THREE.Mesh(G.box(long ? 1.15 : sz + .08, 1.2, long ? sz + .08 : 1.15), winMat(c)));
           const off = (i + .5) * len / n - len / 2; wm.position.set(m.position.x + (long ? off : 0), 1.6 + fl * 2.9, m.position.z + (long ? 0 : off)); L.add(wm); if (c === 'flicker') this.flickerWins.push(wm); } }
+      if (inB && inB.type === 'house' && (w.h <= 26 || w.w <= 26) && GFX.tier !== 'low') {
+        const long = sx > sz, onEdge = long ? (Math.abs(w.y - inB.y) < 2 || Math.abs(w.y + w.h - inB.y - inB.h) < 2) : (Math.abs(w.x - inB.x) < 2 || Math.abs(w.x + w.w - inB.x - inB.w) < 2);
+        if (onEdge) {
+          const wash = own(new THREE.Mesh(G.box(long ? sx * .92 : .06, .08, long ? .06 : sz * .92), new THREE.MeshStandardMaterial({ color: '#ffe2b0', emissive: inB.light && inB.light !== 'off' && inB.light !== 'flicker' ? inB.light : '#ffd090', emissiveIntensity: 2.2, roughness: .4 })));
+          wash.position.set(m.position.x, hgt - .15, m.position.z); L.add(wash);
+        }
+      }
     }
     // trees (instanced)
     const trees = map.trees.filter(t => !t.rk && !t.sl && !t.tw), nT = trees.length;
@@ -403,7 +423,7 @@ export class World {
     for (const b of map.bld || []) {
       const fm = b.type === 'house' ? pbrMat('oldwood', b.w * S / 2.2, b.h * S / 2.2, { color: '#c8a888', ns: 1.2 }) : pbrMat('concrete', b.w * S / 3, b.h * S / 3, { color: b.kind === 'lab' ? '#d8dce0' : '#a8a8a2', tile: true });
       const f = own(new THREE.Mesh(new THREE.PlaneGeometry(b.w * S, b.h * S), fm)); f.rotation.x = -Math.PI / 2; f.position.set((b.x + b.w / 2) * S, .025, (b.y + b.h / 2) * S); L.add(f);
-      if (b.type === 'facility') { const sign = textSprite(b.kind.toUpperCase(), b.kind === 'lab' ? '#9ad8ff' : '#ffd27a', 30); sign.material.depthTest = true; sign.position.set((b.x + b.w / 2) * S, 4.2, b.y * S); sign.scale.set(3.5, .65, 1); L.add(sign); }
+      if (b.type === 'facility' && b.kind !== 'spire') { const sign = textSprite(b.kind.toUpperCase(), b.kind === 'lab' ? '#9ad8ff' : '#ffd27a', 30); sign.material.depthTest = true; sign.position.set((b.x + b.w / 2) * S, 4.2, b.y * S); sign.scale.set(3.5, .65, 1); L.add(sign); }
     }
     this.spinners = []; this.animProps = [];
     const DRESS = ['3,1,2,,,tophat,cape,knight', '1,3,0,,,witch,none,pajamas', '4,0,1,,,halo,wings,astronaut', '2,2,3,,,viking,chain,hazmat', '0,4,2,,,pirate,bandana,ninja'];
@@ -459,6 +479,8 @@ export class World {
         this.hemi.intensity *= 0.4; this.moon.intensity = Math.max(this.moon.intensity, 1.6);
       }
     }
+    if (map.future) { this.future = dressFuture(map, GFX.tier); L.add(this.future.group); }
+    if (map.miami) { this.miami = dressMiami(map, GFX.tier); L.add(this.miami.group); } else this.miami = null;
     this.lod = []; this.lodT = 0; const tmpS = new THREE.Sphere();
     for (const o of L.children) { if (o.isInstancedMesh || o.isLight) continue; let r = 2;
       if (o.isMesh) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); tmpS.copy(o.geometry.boundingSphere); r = tmpS.radius * Math.max(o.scale.x, o.scale.y, o.scale.z); }
@@ -594,6 +616,8 @@ export class World {
       for (const o of this.lod) { const dx = o.position.x - px, dz = o.position.z - pz, rr = R0 + o.userData.lr; o.visible = dx * dx + dz * dz < rr * rr; } }
     GU.uTime.value = t; this.fx.u.uTime.value = t;
     if (this.lobbyDress) this.lobbyDress.tick(t, dt, md);
+    if (this.future) this.future.tick(t);
+    if (this.miami) this.miami.tick(t);
     { const sk = this.sky.material.uniforms; sk.uMoonDir.value.copy(this.moon.position).sub(this.moon.target.position).normalize(); sk.uMoonDir.value.y = Math.max(.32, sk.uMoonDir.value.y * .55); sk.uMoonDir.value.normalize();
       sk.uRot.value = t * .0008; // slow drift of the stars
       const PS = this.playerSky || null;
@@ -608,7 +632,7 @@ export class World {
       if (u.pet) { u.pet.position.y = .3 + Math.abs(Math.sin(t * 3 + o.position.x)) * .08; u.pet.rotation.y = Math.sin(t * .7) * .8; } }
     if (this.flickerWins) for (const w of this.flickerWins) w.material.emissiveIntensity = Math.sin(t * 11 + w.id) + Math.sin(t * 6.3 + w.id * 2) > 1.2 ? .03 : .3;
     // vehicles (boats, ships, pickups, sedans, SUVs)
-    const VNAME = ['boat', 'ship', 'pickup', 'sedan', 'suv'];
+    const VNAME = ['boat', 'ship', 'pickup', 'sedan', 'suv', 'vanta', 'solara', 'nightfang'];
     const bts = snap.bt || [], seenB = new Set();
     this.vLights = this.vLights || [];
     let li = 0;
@@ -876,12 +900,14 @@ export class World {
     this.updateFx(dt, t); this.updateWitness();
     // camera
     let fp = false;
-    if (v.cam) {
+    if (v.cam && v.cam.free) {
+      const f = v.cam.free; this.camPos.set(f.x, f.y, f.z); this.camLook.set(f.lx, f.ly, f.lz); this.camInit = true;
+    } else if (v.cam) {
       // follow camera: rotates with the character (yaw), pitch from look drag, zoom from first person (0) to far third person (1)
       const { yaw, pitch, zoom } = v.cam, fwd = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
       const eye = ghost ? 1.6 : mp.role === 'monster' && st !== 'lobby' ? monsterHeight(modelKey(mp.mt, mp.fm)) * .9 : 1.62;
       fp = zoom < .08;
-      const mine = this.chars.get(me); if (mine) mine.obj.visible = !fp || ghost;
+      const mine = this.chars.get(me); if (mine) mine.obj.visible = ((!fp || ghost) && !(v.cam && v.cam.free) && !v.hideSelf);
       if (fp) {
         const look = Math.max(-1.2, Math.min(1.2, pitch - .3));
         const head = myPos.clone().add(new THREE.Vector3(0, eye, 0)).addScaledVector(fwd, mp.role === 'monster' ? .5 : .18);
@@ -927,7 +953,8 @@ export class World {
     u.uRed.value = danger * (.25 + .2 * Math.sin(t * 9)) + (isMon && playing ? .08 : 0);
     u.uVig.value = 1.05 + danger * .35 + (mp.st.blind ? .5 : 0); u.uGrain.value = this.theme.staticNoise ? .06 : .045; u.uAb.value = .6 + danger * 3; { const gk = (performance.now() - (this.glitchT || -1e9)) / 700; if (gk < 1) { u.uAb.value += (1 - gk) * 22 * Math.random(); u.uGrain.value += (1 - gk) * .35; } } // Doctor Nowhere's form-change glitch
     u.uExp.value = st === 'lobby' ? 1.5 : 1.7; u.uFade.value = 0; u.uFlash.value = Math.max(0, u.uFlash.value - dt * 3);
-    if (v.day) { this.hemi.intensity = 2.5; this.hemi.color.set('#fff6ea'); this.scene.fog.color.set('#d7e0ea'); this.scene.fog.density = 0.006; this.moon.intensity = 0.2; u.uExp.value = 1.05; u.uVig.value = 0.85; }
+    u.uBloom.value = GFX.tier === 'low' ? 0 : (this.map && this.map.theme === 'Neon Spire' ? 0.94 : 0.78);
+    if (v.day || (this.map && this.map.theme === 'Helipad Lobby' && !(this.lobbyDress && this.lobbyDress.night))) { this.hemi.intensity = 2.85; this.hemi.color.set('#fff4dc'); this.scene.fog.color.set('#cfe8f4'); this.scene.fog.density = 0.0032; this.moon.intensity = 1.35; this.moon.color.set('#fff1d0'); u.uExp.value = 1.12; u.uVig.value = 0.72; u.uBloom.value = GFX.tier === 'low' ? 0 : 0.42; if (this.sky) { const sk = this.sky.material.uniforms; sk.uTint.value.setRGB(1.42, 1.26, 1.04); sk.uMoonI.value = 0.12; sk.uFogC.value.set('#d5e8f2'); } }
     this.render(this.scene, this.camera);
     return { danger, myPos };
   }
@@ -1081,6 +1108,73 @@ export class World {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff2020' }));
     eye.position.set(-6, 2.2, -8); s.add(eye); this.menuEye = eye;
     s.userData = { vol: { on: true, dens: .05, hf: .25, far: 40, flash: this.menuSpot, flashK: .0045, lights: [red], lampK: .01 }, cg: [[.01, .004, .006], [1, 1, 1], [1.04, 1, .98], .9], dof: .9, focus: 16, focusR: 9 };
+  }
+  renderFlyover(u) {
+    if (!this.flyScene) {
+      const s = this.flyScene = new THREE.Scene(); s.background = new THREE.Color('#140c18'); s.fog = new THREE.FogExp2('#140c18', .012);
+      this.flyCam = new THREE.PerspectiveCamera(42, innerWidth / Math.max(1, innerHeight), .15, 220);
+      s.add(new THREE.HemisphereLight('#c5d4ee', '#3a1820', 2.1));
+      const key = new THREE.DirectionalLight('#ffe8d2', 4.4); key.position.set(6, 12, 14); s.add(key);
+      const fill = new THREE.DirectionalLight('#9ec4ff', 1.6); fill.position.set(-4, 3, 10); s.add(fill);
+      const rim = new THREE.DirectionalLight('#ff7a48', 2.1); rim.position.set(-8, 4, -6); s.add(rim);
+      this.flyDragon = buildIntroDragon(); s.add(this.flyDragon);
+      this.flyStreaks = new THREE.Group();
+      for (let i = 0; i < 10; i++) {
+        const streak = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 2.4 + (i % 3)), new THREE.MeshBasicMaterial({ color: i % 2 ? '#ffd0b0' : '#9ad8ff', transparent: true, opacity: 0.35, depthWrite: false }));
+        streak.position.set((i - 5) * 0.55, 1.2 + (i % 4) * 0.45, 4 + (i % 3));
+        this.flyStreaks.add(streak);
+      }
+      s.add(this.flyStreaks);
+      const cnv = document.createElement('canvas'); cnv.width = cnv.height = 256; const cg = cnv.getContext('2d');
+      cg.fillStyle = '#8a4034'; cg.fillRect(0, 0, 256, 256);
+      const grd = cg.createRadialGradient(80, 140, 10, 140, 130, 220); grd.addColorStop(0, '#c47862'); grd.addColorStop(1, '#3a140e'); cg.fillStyle = grd; cg.fillRect(0, 0, 256, 256);
+      cg.strokeStyle = '#1a0c0a'; cg.lineWidth = 16; cg.beginPath(); cg.moveTo(24, 210); cg.lineTo(236, 28); cg.moveTo(24, 210); cg.lineTo(248, 130); cg.moveTo(24, 210); cg.lineTo(190, 240); cg.stroke();
+      cg.strokeStyle = '#e0b0a0'; cg.lineWidth = 3; for (let i = 0; i < 5; i++) { cg.beginPath(); cg.moveTo(30, 40 + i * 40); cg.quadraticCurveTo(130, 70 + i * 24, 240, 30 + i * 46); cg.stroke(); }
+      const tex = new THREE.CanvasTexture(cnv); tex.colorSpace = THREE.SRGBColorSpace;
+      const memb = new THREE.MeshPhysicalMaterial({ map: tex, color: '#6a2418', roughness: 0.55, metalness: 0.08, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+      this.flyCover = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.7), memb);
+      this.flyCover.position.set(1.3, 0.2, -1.15); this.flyCam.add(this.flyCover); s.add(this.flyCam);
+      s.userData = { vol: { on: false, dens: 0, lights: [] }, cg: [[.02, .008, .004], [1, .98, .96], [1.08, .96, .9], 1], dof: 0 };
+      this.resize();
+    }
+    const p = flyPose(u);
+    const drag = this.flyDragon;
+    const frame = this.flyFrame || 'swoop';
+    drag.position.set(-0.4 + u * 2.2, 1.55 + Math.sin(u * 9) * 0.16, 4.6 - u * 1.1);
+    drag.rotation.set(0.02, frame === 'close' ? Math.PI : Math.PI * 0.08, 0.04 * Math.sin(u * 8));
+    drag.scale.setScalar(frame === 'close' ? 1.15 : 1.0);
+    poseIntroDragon(drag, u, u * 10);
+    if (this.flyStreaks) {
+      this.flyStreaks.visible = p.cover < 0.85;
+      this.flyStreaks.position.z = -((u * 18) % 3);
+      this.flyStreaks.children.forEach((s, i) => { s.material.opacity = 0.18 + 0.22 * Math.abs(Math.sin(u * 20 + i)); });
+    }
+    const k = p.cover >= 0.98 ? 1 : Math.min(1, p.cover * 1.15);
+    this.flyCover.visible = k > 0.02;
+    this.flyCover.material.opacity = k >= 1 ? 1 : Math.min(0.98, k);
+    this.flyCover.scale.setScalar(k >= 1 ? 1.35 : 0.35 + k * 1.1);
+    this.flyCover.position.set(k >= 1 ? 0 : 1.2 * (1 - k), 0, -1.05);
+    this.flyCover.rotation.z = k >= 1 ? 0.15 : -0.35 * (1 - k);
+    const shake = p.cover > 0.2 ? 0 : 0.08 * Math.sin(u * 40);
+    if (this.flyStreaks) this.flyStreaks.visible = frame === 'swoop' && p.cover < 0.5;
+    if (frame === 'close') {
+      drag.rotation.y = 0.15;
+      drag.updateMatrixWorld(true);
+      const hp = new THREE.Vector3();
+      drag.userData.parts.head.getWorldPosition(hp);
+      this.flyCam.position.set(hp.x + 1.55 + shake, hp.y + 0.42, hp.z + 3.15);
+      this.flyCam.lookAt(hp.x - 0.05, hp.y + 0.02, hp.z + 0.15);
+    } else if (frame === 'wing') {
+      this.flyCam.position.set(drag.position.x + 0.2, drag.position.y + 1.4, drag.position.z + 1.1);
+      this.flyCam.lookAt(drag.position.x, drag.position.y + 1.2, drag.position.z - 0.4);
+    } else {
+      this.flyCam.position.set(drag.position.x + 7.2 + shake, drag.position.y + 3.1, drag.position.z + 8.6);
+      this.flyCam.lookAt(drag.position.x, drag.position.y + 1.6, drag.position.z + 0.4);
+    }
+    const ufm = this.post.uniforms;
+    ufm.uGrey.value = 0; ufm.uRed.value = .04; ufm.uVig.value = .75; ufm.uGrain.value = .04; ufm.uAb.value = .35; ufm.uExp.value = 1.35; ufm.uFade.value = 0; ufm.uFlash.value = 0;
+    this.render(this.flyScene, this.flyCam);
+    return !!(this.flyDragon && this.flyDragon.userData.intro);
   }
   renderMenu(dt, t) {
     const a = Math.sin(t * .35) * .9; this.menuSpot.target.position.set(Math.sin(a) * 14, 1.5, -Math.cos(a) * 14 + 6);

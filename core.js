@@ -105,7 +105,7 @@ function cleanLook(l) { l = l || {}; const n = (v, m) => Math.max(0, Math.min(m,
 const lookStr = l => [l.sk, l.hc, l.hs, l.top || '', l.pants || '', l.hat, l.acc, l.of || 'none', l.pet || 'none', l.tr || 'none'].join(',');
 function botLook() { const r = a => a[Math.floor(Math.random() * a.length)]; return { sk: Math.floor(Math.random() * 6), hc: Math.floor(Math.random() * 6), hs: Math.floor(Math.random() * 4), top: null, pants: r(['#2c3e60', '#3a3a3a', '#4a4030', '#25303f']), hat: r(['none', 'none', 'cap', 'beanie', 'hardhat']), acc: r(['none', 'none', 'glasses', 'scarf']), of: r(['none', 'none', 'none', 'ranger', 'hunter', 'scout']) }; }
 const COLORS = ['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#1abc9c','#e67e22','#ecf0f1','#fd79a8','#00cec9','#a29bfe','#55efc4','#fab1a0','#74b9ff','#ffeaa7'];
-const THEMES = [...CLASSIC, 'Stormy Ocean', 'Rainforest Swamp', 'Snowy Mountain', 'Haunted Farm', 'Vampire Castle', 'Fester Street'];
+const THEMES = [...CLASSIC, 'Stormy Ocean', 'Rainforest Swamp', 'Snowy Mountain', 'Haunted Farm', 'Vampire Castle', 'Fester Street', 'Neon Spire'];
 const ENV = (typeof process !== 'undefined' && process.env) || {};
 const Auras = (typeof NightHuntAuras !== 'undefined' && NightHuntAuras) || (typeof require === 'function' ? require('./js/auras.js') : null);
 // the power-line forest is still the most common map; a monster player's chosen monster pulls the round to that monster's home map
@@ -134,7 +134,7 @@ const STORES = [
   { k: 'clothing', name: 'DRESSING ROOM', sub: 'CLOTHING • HATS • MIRROR', c: '#9ad8ff', ic: '🪞' },
   { k: 'crate', name: 'MYSTERY CRATES', sub: 'WIN A RANDOM ITEM', c: '#c08aff', ic: '🎁' },
 ];
-const LOBBY = { w: 4600, h: 2800, walls: [], trees: [], bushes: [], vents: [], poles: [], lines: [], loot: [], bld: [], props: [], theme: 'Helipad Lobby',
+const LOBBY = { w: 7400, h: 5000, walls: [], trees: [], bushes: [], vents: [], poles: [], lines: [], loot: [], bld: [], props: [], theme: 'Helipad Lobby',
   heli: { x: 780, y: 1460, r: 150, board: 88 }, spawn: { x: 1100, y: 1500 }, zones: [], stores: STORES, roads: [] };
 { const L = LOBBY, T = 28;
   L.walls = [{ x: 0, y: 0, w: L.w, h: T }, { x: 0, y: L.h - T, w: L.w, h: T }, { x: 0, y: 0, w: T, h: L.h }, { x: L.w - T, y: 0, w: T, h: L.h }];
@@ -233,10 +233,29 @@ const LOBBY = { w: 4600, h: 2800, walls: [], trees: [], bushes: [], vents: [], p
     { id: 3, x: 1540, y: 1355, a: 0, kind: 'suv' }, { id: 4, x: 2060, y: 1368, a: 0.15, kind: 'pickup' },
     { id: 5, x: 430, y: 1632, a: Math.PI, kind: 'sedan' }, { id: 6, x: 1180, y: 1644, a: Math.PI, kind: 'suv' },
     { id: 7, x: 1720, y: 1628, a: Math.PI, kind: 'pickup' }, { id: 8, x: 1980, y: 1500, a: 0.2, kind: 'sedan' },
+    { id: 9, x: 620, y: 1488, a: 0, kind: 'vanta' }, { id: 10, x: 1280, y: 1510, a: 0.05, kind: 'solara' },
+    { id: 11, x: 1860, y: 1472, a: -0.04, kind: 'nightfang' },
   ]; }
+// Miami waterfront south of the old lobby edge, and a glass row east of the mall. Mall coordinates stay put.
+{ const L = LOBBY;
+  L.miami = { sand: 3180, shore: 3720 };
+  L.walls.push({ x: 40, y: 3720, w: L.w - 80, h: 18, mh: 0.45 });
+  const pastel = (x, y, w, h, floors, light) => {
+    const ht = 7 + floors * 2.6;
+    L.walls.push({ x, y, w, h: 22, city: ht, light, hide: 1 }, { x, y: y + h - 22, w, h: 22, city: ht, light, hide: 1 },
+      { x, y, w: 22, h, city: ht, light, hide: 1 }, { x: x + w - 22, y, w: 22, h, city: ht, light, hide: 1 });
+  };
+  const hues = ['#ffd0dc', '#ffe6b0', '#c8e8f4', '#f6d2bc', '#e4d4f6'];
+  for (let i = 0; i < 6; i++) pastel(180 + i * 520, 2920, 360, 220, 2 + (i % 3), hues[i % hues.length]);
+  for (let i = 0; i < 4; i++) pastel(4700 + i * 620, 520 + i * 40, 280, 340, 6 + (i % 3), '#d5e6f2');
+  for (let i = 0; i < 22; i++) L.trees.push({ x: 180 + i * 320, y: 3440 + (i % 3) * 46, r: 16, palm: 1 });
+  L.roads = L.roads || [];
+  L.roads.push({ x: 80, y: 3360, w: L.w - 160, h: 80 });
+}
 // every building is a furnished house (rooms split by an inner wall) or a facility (warehouse/lab/industrial)
 function furnish(m, b) {
-  const { x, y, w, h, t, type } = b; m.bld.push({ x, y, w, h, type, kind: b.kind || (type === 'house' ? pick(['cabin', 'farmhouse', 'bungalow']) : pick(['warehouse', 'lab', 'substation'])), floors: b.floors || 1, light: b.light });
+  const { x, y, w, h, t, type } = b; m.bld.push({ x, y, w, h, type, kind: b.kind || (type === 'house' ? pick(['cabin', 'farmhouse', 'bungalow']) : pick(['warehouse', 'lab', 'substation'])), floors: b.floors || 1, light: b.light, name: b.name || '', shape: b.shape || '' });
+  if (b.kind === 'spire') return; // downtown shells are dressed by the renderer; no warehouse clutter inside
   const P = (k, px, py, pw, ph, solid = true, a = 0) => m.props.push({ k, x: Math.round(px), y: Math.round(py), w: Math.round(pw), h: Math.round(ph), solid, a });
   const ix = x + t, iy = y + t, iw = w - 2 * t, ih = h - 2 * t;
   if (type === 'house') {
@@ -341,9 +360,38 @@ function genMap(theme = pickTheme()) {
       rooms.push(addBuilding(m, x, y, bw, bh, 'house', { kind: 'twostory', floors: 2, light: pick(WINDOW_LIGHTS) }));
     }
     for (const sy of streets) for (let sx = 200; sx < W - 150; sx += 330) m.props.push({ k: 'streetlight', x: sx, y: sy - 90, w: 10, h: 10, solid: false, a: 0 });
-    m.streets = streets; nT = 70; nBush = 34; treeR = [18, 30];
+    m.streets = streets;     nT = 70; nBush = 34; treeR = [18, 30];
+  } else if (theme === 'Neon Spire') {
+    m.future = 1; m.lanes = []; m.rails = []; m.roadX = []; m.roadY = [];
+    const names = ['HARBOR SPIRE', 'LUMEN ARC', 'NORTH FORGE', 'VOID MARKET', 'GLASS ORBIT', 'PULSE TOWER', 'ASH CIRCUIT', 'NIGHT ANNEX', 'DRIFT HALL', 'COPPER GATE', 'MIST QUAY', 'IRON LANTERN'];
+    const colors = ['#3ee0ff', '#ff3ec8', '#ffb020', '#b388ff', '#7dffc3', '#ff6a4a'];
+    const shapes = ['setback', 'twist', 'taper', 'needle', 'slab', 'setback', 'taper', 'midrise'];
+    const widths = [420, 360, 480, 340, 440, 380, 400, 360];
+    const depths = [380, 340, 420, 360, 400, 320, 440, 360];
+    const gap = 240, cols = [], rows = [];
+    let x = 200; for (const bw of widths) { cols.push({ x, bw }); x += bw + gap; }
+    let y = 200; for (const bh of depths) { rows.push({ y, bh }); y += bh + gap; }
+    let i = 0;
+    for (const row of rows) for (const col of cols) {
+      const shape = shapes[i % shapes.length];
+      const floors = shape === 'slab' || shape === 'midrise' ? 2 + (i % 3) : shape === 'needle' ? 11 + (i % 5) : 5 + (i % 8);
+      rooms.push(addBuilding(m, col.x, row.y, col.bw, row.bh, 'facility', { kind: 'spire', floors, light: colors[i % colors.length], name: names[i % names.length], shape }));
+      i++;
+    }
+    for (let r = 0; r < rows.length - 1; r++) {
+      const cy = (rows[r].y + rows[r].bh + rows[r + 1].y) / 2;
+      m.roadY.push(cy); m.lanes.push({ x: 140, y: cy - 10, w: W - 280, h: 20, axis: 'x' });
+    }
+    for (let c = 0; c < cols.length - 1; c++) {
+      const cx = (cols[c].x + cols[c].bw + cols[c + 1].x) / 2;
+      m.roadX.push(cx); m.lanes.push({ x: cx - 10, y: 140, w: 20, h: H - 280, axis: 'z' });
+    }
+    const railY = m.roadY[3];
+    m.rails = [{ y: railY }];
+    for (let px = 320; px < W - 240; px += 640) m.poles.push({ x: px, y: railY + 90, r: 14, rail: 1 });
+    nT = 0; nBush = 0; treeR = [8, 10];
   }
-  if (!rooms.some(b => b.type === 'house')) tryBuild(1, () => 'house', stdSize, () => (m.islands ? { kind: 'shack' } : {}), m.islands ? () => ({ x: C.x + rand(-200, 200), y: C.y + rand(-200, 200) }) : null);
+  if (theme !== 'Neon Spire' && !rooms.some(b => b.type === 'house')) tryBuild(1, () => 'house', stdSize, () => (m.islands ? { kind: 'shack' } : {}), m.islands ? () => ({ x: C.x + rand(-200, 200), y: C.y + rand(-200, 200) }) : null);
   nT = N(nT); nBush = N(nBush); for (let i = 0, k = 0; i < nT && k < nT * 20; k++) { const r = rand(treeR[0], treeR[1]), x = rand(0, W), y = rand(0, H); if (free(x, y, r + (forest ? 26 : 40)) && !(forest && nearLine(x, y, 130)) && !(m.streets && m.streets.some(sy => Math.abs(y - sy) < 120))) { m.trees.push({ x, y, r }); i++; } }
   for (let i = 0, k = 0; i < nBush && k < nBush * 100; k++) { const r = rand(30, 46), x = rand(0, W), y = rand(0, H); if (free(x, y, r)) { m.bushes.push({ x, y, r }); i++; } }
   for (let i = 0, k = 0; i < N(10) && k < 6000; k++) { const x = rand(0, W), y = rand(0, H); if (free(x, y, 30)) { m.vents.push({ x, y }); i++; } }
@@ -352,11 +400,20 @@ function genMap(theme = pickTheme()) {
   for (const b of rooms) for (let k = 0; k < 30; k++) { const x = b.x + rand(50, b.w - 50), y = b.y + rand(50, b.h - 50); if (okLoot(x, y)) { m.loot.push({ id: lid++, x, y, kind: Math.random() < .7 ? 'chest' : 'bag', a: rand(0, 6.28) }); break; } }
   for (const [kind, n] of [['chest', N(14)], ['bag', N(22)]]) for (let i = 0, k = 0; i < n && k < n * 200; k++) { const x = rand(0, W), y = rand(0, H); if (okLoot(x, y)) { m.loot.push({ id: lid++, x, y, kind, a: rand(0, 6.28) }); i++; } }
   if (!m.vehicles) {
-    const kinds = ['pickup', 'sedan', 'suv', 'pickup', 'sedan', 'suv'];
     m.vehicles = []; let vid = 1;
-    for (const kind of kinds) {
-      const spot = freeSpot(m, 30);
-      if (spot && !collides(m, spot.x, spot.y, 24)) m.vehicles.push({ id: vid++, x: spot.x, y: spot.y, a: rand(0, 6.28), kind });
+    if (theme === 'Neon Spire' && m.roadX && m.roadY) {
+      const spots = [
+        ['vanta', m.roadX[1], m.roadY[1], 0], ['solara', m.roadX[3], m.roadY[2], Math.PI / 2],
+        ['nightfang', m.roadX[4], m.roadY[4], Math.PI], ['sedan', m.roadX[2], m.roadY[0], 0],
+        ['suv', m.roadX[0], m.roadY[2], Math.PI / 2], ['pickup', m.roadX[5], m.roadY[3], 0],
+      ];
+      for (const [kind, x, y, a] of spots) if (!collides(m, x, y, 24)) m.vehicles.push({ id: vid++, x, y, a, kind });
+    } else {
+      const kinds = ['pickup', 'sedan', 'suv', 'pickup', 'sedan', 'suv'];
+      for (const kind of kinds) {
+        const spot = freeSpot(m, 30);
+        if (spot && !collides(m, spot.x, spot.y, 24)) m.vehicles.push({ id: vid++, x: spot.x, y: spot.y, a: rand(0, 6.28), kind });
+      }
     }
   }
   return m;
@@ -389,7 +446,7 @@ function makePlayer(name, ws, bot) {
     alive: true, escaped: false, stamina: 100, cdUntil: 0, st: {}, score: 0, earn: 0, look: bot ? botLook() : cleanLook(), pref: null, skin: 'classic', botT: 0, botGoal: null, lastPos: null, fl: 0, alt: 0, climb: null, ...freshKit() };
 }
 function freshKit() { return { hp: 100, maxHp: 100, inv: Array(SLOTS).fill(null), sel: 0, ammo: { light: 0, shells: 0, heavy: 0 }, vest: 0, helmet: 0, atkUntil: 0, hitUntil: 0, fire: false, fireEdge: false, sleeping: false, preSleep: null }; }
-function roomInfo(r) { return { code: r.code, name: r.name, players: r.players.size, max: r.max, state: r.state, theme: r.map && r.state !== 'lobby' ? r.map.theme : 'Lobby', isPublic: r.isPublic }; }
+function roomInfo(r) { return { code: r.code, name: r.name, players: r.players.size, max: r.max, state: r.state, theme: r.map && r.state !== 'lobby' ? r.map.theme : 'Lobby', isPublic: r.isPublic, map: r.themePick || '', diff: r.diff || 'normal', ping: null }; }
 function send(p, o) { if (p.ws && p.ws.readyState === 1) p.ws.send(JSON.stringify(o)); }
 function bcast(r, o) { const s = JSON.stringify(o); for (const p of r.players.values()) if (p.ws && p.ws.readyState === 1) p.ws.send(s); }
 function event(r, msg, kind) { bcast(r, { t: 'event', msg, kind: kind || 'info' }); }
@@ -400,7 +457,7 @@ function toLobby(r) {
   sendMap(r);
 }
 function sendMap(r, only) {
-  const m = r.map, o = { t: 'map', map: { w: m.w, h: m.h, theme: m.theme, walls: m.walls, trees: m.trees, bushes: m.bushes, vents: m.vents, heli: m.heli || null, poles: m.poles || [], lines: m.lines || [], loot: m.loot || [], bld: m.bld || [], props: m.props || [], islands: m.islands || null, safe: m.safe || 0, pools: m.pools || null, streets: m.streets || null, zones: m.zones || null, roads: m.roads || (m.road ? [m.road] : null), lifts: m.lifts || null, mall: m.mall || null } };
+  const m = r.map, o = { t: 'map', map: { w: m.w, h: m.h, theme: m.theme, walls: m.walls, trees: m.trees, bushes: m.bushes, vents: m.vents, heli: m.heli || null, poles: m.poles || [], lines: m.lines || [], loot: m.loot || [], bld: m.bld || [], props: m.props || [], islands: m.islands || null, safe: m.safe || 0, pools: m.pools || null, streets: m.streets || null, zones: m.zones || null, roads: m.roads || (m.road ? [m.road] : null), lifts: m.lifts || null, mall: m.mall || null, future: m.future || 0, lanes: m.lanes || null, rails: m.rails || null, roadX: m.roadX || null, roadY: m.roadY || null, miami: m.miami || null } };
   if (only) send(only, o); else bcast(r, o);
 }
 function addToRoom(r, p) {
@@ -431,8 +488,10 @@ function startRound(r) {
   if (ENV.TEST_ROLES === 'human-monster' && ps.some(p => !p.bot)) mons = [ps.find(p => !p.bot)]; // screenshot hook only (kill cam)
   // the map: a monster player's chosen monster takes the round to its home map (test hooks can force one)
   const prefM = (ENV.TEST_MON && MONSTERS[ENV.TEST_MON] && !ENV.THEME && MONSTERS[ENV.TEST_MON].home !== CLASSIC) ? ENV.TEST_MON : (mons.find(p => p.pref && MONSTERS[p.pref]) || {}).pref;
-  r.map = genMap(pickTheme(prefM)); bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || []).filter(b => !(r.map.vehicles || []).includes(b))]);
-  const homePool = MKEYS.filter(k => MONSTERS[k].home.includes(r.map.theme)), pool = homePool.slice().sort(() => Math.random() - .5);
+  const chosen = r.themePick && THEMES.includes(r.themePick) ? r.themePick : null;
+  r.map = genMap(chosen || pickTheme(prefM)); bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || []).filter(b => !(r.map.vehicles || []).includes(b))]);
+  let homePool = MKEYS.filter(k => MONSTERS[k].home.includes(r.map.theme)); if (!homePool.length) homePool = MKEYS.slice();
+  const pool = homePool.slice().sort(() => Math.random() - .5);
   while (pool.length < mons.length) pool.unshift(pick(homePool));
   for (const p of mons) if (p.pref && pool.includes(p.pref)) { pool.splice(pool.indexOf(p.pref), 1); pool.push(p.pref); } // chosen monsters go to the top of the pool
   const center = { x: r.map.w / 2, y: r.map.h / 2 };
@@ -489,8 +548,11 @@ const VEH_DEF = {
   pickup: { name: 'Pickup', seats: 3, vmax: 270, accel: 230, turn: 1.85, fuel: 90, hp: 150, r: 32 },
   sedan:  { name: 'Sedan', seats: 4, vmax: 300, accel: 250, turn: 2.15, fuel: 70, hp: 100, r: 28 },
   suv:    { name: 'SUV', seats: 4, vmax: 250, accel: 200, turn: 1.6, fuel: 85, hp: 180, r: 30 },
+  vanta:  { name: 'Vanta RS', seats: 2, vmax: 460, accel: 420, turn: 2.45, fuel: 64, hp: 90, r: 28, super: 1 },
+  solara: { name: 'Solara GT', seats: 2, vmax: 440, accel: 400, turn: 2.35, fuel: 66, hp: 96, r: 28, super: 1 },
+  nightfang: { name: 'Nightfang', seats: 2, vmax: 480, accel: 440, turn: 2.55, fuel: 60, hp: 88, r: 27, super: 1 },
 };
-const VEH_CODE = { boat: 0, ship: 1, pickup: 2, sedan: 3, suv: 4 };
+const VEH_CODE = { boat: 0, ship: 1, pickup: 2, sedan: 3, suv: 4, vanta: 5, solara: 6, nightfang: 7 };
 function vehDef(kind) { return VEH_DEF[kind] || VEH_DEF.sedan; }
 function makeVeh(v) { const d = vehDef(v.kind); return { id: v.id, x: v.x, y: v.y, a: v.a || 0, kind: v.kind in VEH_DEF ? v.kind : 'sedan', r: d.r, by: null, seats: [], spd: 0, fuel: d.fuel, hp: d.hp, maxHp: d.hp, maxFuel: d.fuel, home: { x: v.x, y: v.y, a: v.a || 0 }, stuck: 0 }; }
 function bindVehicles(r, list) { let n = 1; r.vehicles = (list || []).map(v => makeVeh({ ...v, id: n++ })); r.boats = r.vehicles.filter(v => vehDef(v.kind).water); }
@@ -527,6 +589,7 @@ function leaveBoat(r, p, force) {
 function driveVehicle(r, p, dx, dy, dt, coast) {
   const b = boatOf(r, p); if (!b || b.by !== p.id || b.hp <= 0) return;
   const D = vehDef(b.kind);
+  if (!D.water && p.drive) { driveCar(r, p, b, D, dt); return; }
   if (!coast && (dx || dy)) {
     const want = Math.atan2(dy, dx);
     let da = ((want - b.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
@@ -541,6 +604,29 @@ function driveVehicle(r, p, dx, dy, dt, coast) {
   else {
     b.spd *= 0.35;
     if (!D.water && b.home && !coast && (dx || dy)) b.stuck = (b.stuck || 0) + dt; else b.stuck = 0;
+    if ((b.stuck || 0) > 1.6) resetVehicle(r, b);
+  }
+}
+function driveCar(r, p, b, D, dt) {
+  const d = p.drive || {};
+  const steer = clamp(+d.steer || 0, -1, 1);
+  const grip = d.hand ? 1.55 : 1;
+  if (steer) b.a += steer * D.turn * grip * dt * (0.55 + Math.min(1, Math.abs(b.spd) / 90));
+  if (d.hand) b.spd *= Math.max(0, 1 - 3.4 * dt);
+  else if (d.gas && b.fuel > 0) {
+    b.spd = clamp(b.spd + D.accel * dt, -D.vmax * 0.32, D.vmax * (0.45 + 0.55 * b.hp / b.maxHp));
+    b.fuel = Math.max(0, b.fuel - 1.5 * dt);
+  } else if (d.brake) {
+    if (b.spd > 8) b.spd = Math.max(0, b.spd - D.accel * 1.35 * dt);
+    else if (b.fuel > 0) { b.spd = clamp(b.spd - D.accel * 0.55 * dt, -D.vmax * 0.32, D.vmax); b.fuel = Math.max(0, b.fuel - 0.6 * dt); }
+  } else b.spd *= Math.max(0, 1 - 1.15 * dt);
+  if (Math.abs(b.spd) < 1.2 && !d.gas && !d.brake) b.spd = 0;
+  const step = b.spd * dt, nx = b.x + Math.cos(b.a) * step, ny = b.y + Math.sin(b.a) * step;
+  const ok = nx > 40 && ny > 40 && nx < r.map.w - 40 && ny < r.map.h - 40 && !collides(r.map, nx, ny, b.r * 0.55);
+  if (ok) { b.x = nx; b.y = ny; b.stuck = 0; }
+  else {
+    b.spd *= 0.28;
+    if (b.home && (d.gas || d.brake)) b.stuck = (b.stuck || 0) + dt; else b.stuck = 0;
     if ((b.stuck || 0) > 1.6) resetVehicle(r, b);
   }
 }
@@ -1019,7 +1105,7 @@ function step() {
         }
       }
       if (p.lift) { len = 0; sp = 0; }
-      if (p.boat && boatOf(r, p) && boatOf(r, p).by === p.id && (r.state === 'playing' || r.state === 'lobby')) driveVehicle(r, p, len ? dx : 0, len ? dy : 0, dt, !len);
+      if (p.boat && boatOf(r, p) && boatOf(r, p).by === p.id && (r.state === 'playing' || r.state === 'lobby')) driveVehicle(r, p, len ? dx : 0, len ? dy : 0, dt, !len && !p.drive);
       else if (len && sp) {
         if ((!p.alive || p.escaped || p.role === 'ghost') && r.state === 'playing') { p.x = clamp(p.x + dx * sp * dt, 20, r.map.w - 20); p.y = clamp(p.y + dy * sp * dt, 20, r.map.h - 20); }
         else moveEnt(r.map, p, dx * sp * dt, dy * sp * dt);
@@ -1110,7 +1196,7 @@ function handleConnection(ws) {
         case 'create': {
           if (r) return;
           const max = clamp(parseInt(m.max) || 4, MIN_START, MAX_CAP);
-          const nr = { code: code(), name: clean(m.name, 24) || 'Night Hunt Server', max, isPublic: !!m.isPublic, players: new Map(), state: 'lobby', map: LOBBY, traps: [], items: [], opened: new Set(), itemId: 1, roundLen: ROUND_LENS.includes(+m.roundLen) ? +m.roundLen : DEFAULT_LEN };
+          const nr = { code: code(), name: clean(m.name, 24) || 'Night Hunt Server', max, isPublic: !!m.isPublic, players: new Map(), state: 'lobby', map: LOBBY, traps: [], items: [], opened: new Set(), itemId: 1, roundLen: ROUND_LENS.includes(+m.roundLen) ? +m.roundLen : DEFAULT_LEN, themePick: THEMES.includes(m.theme) ? m.theme : null, diff: ['story', 'normal', 'hard'].includes(m.diff) ? m.diff : 'normal' };
           bindVehicles(nr, LOBBY.vehicles); rooms.set(nr.code, nr); p = makePlayer(clean(m.player, 16) || 'Player', ws); nr.host = p.id; addToRoom(nr, p); break; }
         case 'join': {
           if (r) return;
@@ -1120,7 +1206,9 @@ function handleConnection(ws) {
           p = makePlayer(clean(m.player, 16) || 'Player', ws); addToRoom(jr, p); break; }
         case 'input': if (p) { const k = m.k || {}; p.keys = { up: !!k.up, down: !!k.down, left: !!k.left, right: !!k.right, sprint: !!k.sprint }; if (typeof m.a === 'number' && isFinite(m.a)) p.a = m.a;
           if (m.f && !p.fire) p.fireEdge = true; p.fire = !!m.f;
-          p.mv = Array.isArray(m.mv) && m.mv.length === 2 && m.mv.every(v => typeof v === 'number' && isFinite(v)) ? { x: Math.max(-1, Math.min(1, m.mv[0])), y: Math.max(-1, Math.min(1, m.mv[1])) } : null; } break;
+          p.mv = Array.isArray(m.mv) && m.mv.length === 2 && m.mv.every(v => typeof v === 'number' && isFinite(v)) ? { x: Math.max(-1, Math.min(1, m.mv[0])), y: Math.max(-1, Math.min(1, m.mv[1])) } : null;
+          const dr = m.drive; p.drive = dr && typeof dr === 'object' ? { gas: !!dr.gas, brake: !!dr.brake, hand: !!dr.hand, steer: Math.max(-1, Math.min(1, +dr.steer || 0)) } : null; } break;
+        case 'horn': if (r && p && p.boat) { const b = boatOf(r, p); if (b && now() > (p.hornAt || 0)) { p.hornAt = now() + 0.45; bcast(r, { t: 'sfx', kind: 'horn', x: b.x, y: b.y }); } } break;
         case 'ability': if (r) useAbility(r, p); break;
         case 'open': if (r) { if (p.boat) leaveBoat(r, p); else if (r.state === 'lobby') { if (!tryElevator(r, p) && !board(r, p) && !sitLobby(r, p)) send(p, { t: 'event', msg: 'Walk up to a vehicle, the helicopter door, or the elevator, then press E.', kind: 'info' }); } else if (p.sleeping) { wake(p); send(p, { t: 'event', msg: 'You woke up.' }); } else if (nearestVeh(r, p) && board(r, p)) { /* entered a vehicle before looting */ } else if (tryExtract(r, p)) { /* boarded the extraction helicopter */ } else if (!openLoot(r, p) && !board(r, p)) toggleSleep(r, p); } break;
         case 'gear': if (r && p) useGear(r, p, m.k); break;
@@ -1152,6 +1240,6 @@ function handleConnection(ws) {
     close() { if (p) removeFromRoom(p); p = null; }
   };
 }
-const api = { STORES, LOBBY, genMap, THEMES, inWater, DN_FORMS, WG_FORMS, useAbility, handleConnection, step, rooms, MONSTERS, ITEMS, TICK, MAX_CAP, roomInfo, ROUND_LENS, HATS, ACCS, MSKINS, GEAR, EMOTES, ownerAuthorized, VEH_DEF, VEH_CODE };
+const api = { STORES, LOBBY, genMap, THEMES, inWater, DN_FORMS, WG_FORMS, useAbility, handleConnection, step, rooms, MONSTERS, ITEMS, TICK, MAX_CAP, roomInfo, ROUND_LENS, HATS, ACCS, MSKINS, GEAR, EMOTES, ownerAuthorized, VEH_DEF, VEH_CODE, DRIVE_KEYS: { gas: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', hand: 'Space', horn: 'KeyF', exit: 'KeyE' } };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NightHuntCore = api;
 })(typeof self !== 'undefined' ? self : this);
