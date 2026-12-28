@@ -23,6 +23,9 @@ export const OUTFITS = [
   { id: 'of:plate', name: 'Plate Armor', price: 420, icon: '🛡️' }, { id: 'of:riot', name: 'Riot Fit', price: 380, icon: '🦺' }, { id: 'of:scale', name: 'Scale Mail', price: 460, icon: '🐉' },
   { id: 'of:harbor', name: 'Harbor FC Jersey', price: 200, icon: '⚽' }, { id: 'of:volt', name: 'Volt United Jersey', price: 200, icon: '⚽' }, { id: 'of:ridge', name: 'Ridge Athletic Jersey', price: 200, icon: '⚽' },
   { id: 'of:palm', name: 'Palm City Jersey', price: 200, icon: '⚽' }, { id: 'of:nightfc', name: 'Night FC Jersey', price: 220, icon: '⚽' }, { id: 'of:ember', name: 'Ember SC Jersey', price: 220, icon: '⚽' },
+  { id: 'of:midnight', name: 'Midnight Coat', price: 260, icon: '🧥' }, { id: 'of:coral', name: 'Coral Linen', price: 180, icon: '🪸' },
+  { id: 'of:frostwear', name: 'Frost Parka', price: 240, icon: '🧊' }, { id: 'of:venom', name: 'Venom Suit', price: 280, icon: '🐍' },
+  { id: 'of:royal', name: 'Royal Cloak', price: 340, icon: '👑' }, { id: 'of:circuit', name: 'Circuit Rig', price: 320, icon: '💠' },
 ];
 export const GOAL_FX = [
   { id: 'fx:burst', name: 'Gold Burst', price: 0, icon: '💥' }, { id: 'fx:comet', name: 'Comet Trail', price: 180, icon: '☄️' },
@@ -32,6 +35,9 @@ export const MSKIN_SHOP = [
   { id: 'skin:shadow', name: 'Shadow', price: 250, icon: '🌑' }, { id: 'skin:toxic', name: 'Toxic', price: 300, icon: '☢️' }, { id: 'skin:frost', name: 'Frost', price: 300, icon: '❄️' },
   { id: 'skin:blood', name: 'Blood Moon', price: 350, icon: '🌕' }, { id: 'skin:zombie', name: 'Zombie', price: 350, icon: '🧟' }, { id: 'skin:lava', name: 'Lava', price: 400, icon: '🌋' },
   { id: 'skin:neon', name: 'Neon', price: 400, icon: '💜' }, { id: 'skin:ghost', name: 'Ghost', price: 450, icon: '👻' }, { id: 'skin:abyss', name: 'Abyss', price: 500, icon: '🌊' }, { id: 'skin:golden', name: 'Golden', price: 600, icon: '🏆' },
+  { id: 'skin:storm', name: 'Storm', price: 420, icon: '⚡' }, { id: 'skin:crystal', name: 'Crystal', price: 460, icon: '💎' }, { id: 'skin:ember', name: 'Ember', price: 440, icon: '🔥' },
+  { id: 'skin:void', name: 'Void', price: 520, icon: '🕳️' }, { id: 'skin:plague', name: 'Plague', price: 380, icon: '☣️' }, { id: 'skin:chrome', name: 'Chrome', price: 540, icon: '🪞' },
+  { id: 'skin:aurora', name: 'Aurora', price: 480, icon: '🌌' }, { id: 'skin:bone', name: 'Bone', price: 360, icon: '🦴' },
 ];
 export const KIT_MAX = 3;
 export const SUPPLY = [

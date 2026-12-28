@@ -11,6 +11,7 @@ import { loadSky, skyById } from './skies.js';
 import { dressLobby } from './lobbydress.js';
 import { dressFuture } from './futurecity.js';
 import { dressMiami } from './miami.js';
+import { dressHarbor } from './harbor.js';
 import { dressHouses } from './houses.js';
 import { flyPose } from './playgate.js';
 import { buildIntroDragon, poseIntroDragon } from './introdragon.js';
@@ -74,7 +75,7 @@ const THEMES = {
   'Jungle Temple': { ground: 'grass', grep: 4, wall: 'stone', fog: '#142018', dens: .04, sky: '#2a4030', gnd: '#0c140c', hemi: .7, moon: .6, lamps: 4, tree: 'jungle', wisps: 6, wallH: 4.2, pg: 'forest', prep: 3, hdri: 'storm', skyT: [.2, .3, .2], vd: .05, wet: .5, cg: [[.006, .014, .006], [1, 1.03, 1], [.95, 1.04, .9], .85] },
   'Neon Arcade': { ground: 'asphalt', grep: 6, wall: 'concrete', fog: '#140818', dens: .02, sky: '#201028', gnd: '#100814', hemi: .85, moon: .7, lamps: 0, tree: 'round', wisps: 0, wallH: 4.4, pg: 'asphalt', prep: 5, hdri: 'clear', skyT: [.28, .16, .32], vd: .02, cg: [[.02, .008, .02], [1.04, 1, 1.06], [1.08, .94, 1.1], 1] },
   'Night Pitch': { ground: 'grass', grep: 4, wall: 'concrete', fog: '#142018', dens: .01, sky: '#243848', gnd: '#102018', hemi: 1.45, moon: 1.25, lamps: 12, tree: 'round', wisps: 0, wallH: 5, pg: 'grass', prep: 3, hdri: 'clear', skyT: [.32, .4, .36], vd: .012, cg: [[.01, .016, .012], [1.04, 1.06, 1.02], [.98, 1.06, .98], 1.02] },
-  'Vice Harbor': { ground: 'sand', grep: 6, wall: 'concrete', fog: '#d7eef8', dens: .003, sky: '#fff4dc', gnd: '#c8b48a', hemi: 2.4, moon: 2, lamps: 4, tree: 'palm', wisps: 0, wallH: 3.4, pg: 'sand', prep: 4, hdri: 'clear', skyT: [1.2, 1.14, 1.02], vd: .004, cg: [[.04, .03, .02], [1.05, 1.02, .98], [1.12, 1.06, .96], 1.05] },
+  'Vice Harbor': { ground: 'asphalt', grep: 6, wall: 'concrete', fog: '#d7eef8', dens: .0022, sky: '#fff4dc', gnd: '#8a9098', hemi: 2.4, moon: 2, lamps: 8, tree: 'palm', wisps: 0, wallH: 3.4, pg: 'asphalt', prep: 5, hdri: 'clear', skyT: [1.2, 1.14, 1.02], vd: .003, wet: .55, cg: [[.04, .03, .02], [1.05, 1.02, .98], [1.12, 1.06, .96], 1.05] },
 };
 
 // Screen-space "see-through" hole around the player for level geometry between camera and player
@@ -239,7 +240,7 @@ void main(){
 
 export class World {
   constructor(canvas, opts = {}) {
-    this.mobile = !!opts.mobile || GFX.tier === 'low'; // 'mobile' = the light content budget (fewer lamps / particles)
+    this.mobile = GFX.tier === 'low'; // phones keep the chosen graphics tier; only Low uses the light content budget
     installPCSS(); // high / ultra: contact-hardening soft shadows (must patch the shader chunk before anything compiles)
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true; r.shadowMap.type = GFX.pcss ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
@@ -248,7 +249,7 @@ export class World {
     // v1.6 post stack (gfx.js): HDR target + depth, SSAO, volumetric fog with moon god rays / flashlight shafts, bloom, DOF, grading, ACES, grain
     this.fx = new PostFX(r); this.post = { uniforms: this.fx.u }; this.rt = this.fx.rt; this.mainVol = { on: false, dens: 0, lights: [] }; this.mainCG = NEUTRAL_CG;
     this.nature = {}; this.natureWait = this.loadNature();
-    this.camera = new THREE.PerspectiveCamera(50, 1, .3, 260);
+    this.camera = new THREE.PerspectiveCamera(50, 1, .3, 720);
     this.camPos = new THREE.Vector3(0, 20, 20); this.camLook = new THREE.Vector3();
     this.shake = 0;
     this.chars = new Map();
@@ -303,6 +304,60 @@ export class World {
   }
 
   setSky(id) { this.playerSky = skyById(id); }
+  dressAuraWall(L, own, w, mesh, sx, sz, hgt) {
+    const glow = (this.map.arena && this.map.arena.glow) || '#ff6a1a';
+    const low = GFX.tier === 'low';
+    const aura = own(new THREE.Mesh(G.box(sx + .08, hgt + .12, sz + .08), new THREE.MeshBasicMaterial({ color: glow, transparent: true, opacity: .16, depthWrite: false })));
+    aura.position.copy(mesh.position); aura.userData.base = .22; aura.userData.ph = mesh.position.x; L.add(aura);
+    this.auraBits = this.auraBits || []; this.auraBits.push(aura);
+    const long = sx >= sz, len = long ? sx : sz, posts = Math.max(2, Math.round(len / 3.2));
+    const pillar = new THREE.MeshStandardMaterial({ color: '#3a342c', roughness: .7, metalness: .25 });
+    for (let i = 0; i <= posts; i++) {
+      const t = i / posts - .5;
+      const p = own(new THREE.Mesh(G.cyl(.16, .2, hgt + .4, low ? 6 : 10), pillar));
+      p.position.set(mesh.position.x + (long ? t * len : 0), (hgt + .4) / 2, mesh.position.z + (long ? 0 : t * len));
+      L.add(p);
+      if (!low || i % 2 === 0) {
+        const emit = own(new THREE.Mesh(G.sph(.12, 8, 6), new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 2.2 })));
+        emit.position.set(p.position.x, hgt + .15, p.position.z); L.add(emit);
+      }
+    }
+    if (!low) {
+      const trim = own(new THREE.Mesh(G.box(long ? sx + .2 : .12, .1, long ? .12 : sz + .2), new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 1.4 })));
+      trim.position.set(mesh.position.x, hgt + .05, mesh.position.z); L.add(trim);
+      for (let i = 0; i < 4; i++) {
+        const mote = own(new THREE.Mesh(G.sph(.06, 6, 4), new THREE.MeshBasicMaterial({ color: glow, transparent: true, opacity: .7 })));
+        mote.position.set(mesh.position.x + (long ? (i - 1.5) * len / 4 : 0), 1 + i * .4, mesh.position.z + (long ? 0 : (i - 1.5) * len / 4));
+        mote.userData.rise = 1; mote.userData.y0 = .6; mote.userData.ph = i; mote.userData.base = .55; L.add(mote); this.auraBits.push(mote);
+      }
+    }
+  }
+  dressArena(map, L, own) {
+    const A = map.arena || {}, low = GFX.tier === 'low', cx = map.w * S / 2, cz = map.h * S / 2;
+    const add = (geo, mat, x, y, z) => { const m = own(new THREE.Mesh(geo, mat)); m.position.set(x, y, z); m.castShadow = !low; m.receiveShadow = true; L.add(m); return m; };
+    if (A.id === 'Lava Colosseum') {
+      const lava = new THREE.MeshStandardMaterial({ color: '#ff5a12', emissive: '#ff3a00', emissiveIntensity: 1.6, roughness: .35 });
+      for (const [x, z, w, d] of [[cx, cz - 18, 28, 1.4], [cx, cz + 18, 28, 1.4], [cx - 18, cz, 1.4, 28], [cx + 18, cz, 1.4, 28]]) add(G.box(w, .12, d), lava, x, .08, z);
+      const rock = new THREE.MeshStandardMaterial({ color: '#2a2420', roughness: .95 });
+      for (let i = 0; i < (low ? 6 : 14); i++) add(G.sph(.6 + (i % 3) * .25, 8, 6), rock, cx + Math.sin(i * 1.7) * 22, .4, cz + Math.cos(i * 1.3) * 22);
+    } else if (A.id === 'Frozen Citadel') {
+      const ice = new THREE.MeshPhysicalMaterial({ color: '#d8f0ff', roughness: .12, metalness: .05, transparent: true, opacity: .75, clearcoat: .8 });
+      for (let i = 0; i < (low ? 5 : 12); i++) add(G.cone(.5 + (i % 3) * .2, 2.4 + (i % 4), 7), ice, cx + Math.sin(i) * 20, 1.2, cz + Math.cos(i * 1.4) * 20);
+      add(G.box(36, .06, 36), new THREE.MeshStandardMaterial({ color: '#eef6fc', roughness: .8 }), cx, .04, cz);
+    } else if (A.id === 'Neon Rooftop') {
+      const vent = new THREE.MeshStandardMaterial({ color: '#3a4250', metalness: .6, roughness: .35 });
+      for (let i = 0; i < (low ? 3 : 8); i++) { add(G.box(1.4, .7, 1.1), vent, cx - 12 + i * 3.2, .4, cz + 16); add(G.cyl(.3, .3, .5, 8), vent, cx - 12 + i * 3.2, .95, cz + 16); }
+      for (let i = 0; i < (low ? 4 : 10); i++) add(G.box(2.2, 8 + (i % 4) * 3, 2.2), new THREE.MeshStandardMaterial({ color: '#121826', emissive: i % 2 ? '#ff3ad8' : '#3ad0ff', emissiveIntensity: .35 }), cx - 28 + i * 6, 4, cz - 30);
+    } else if (A.id === 'Haunted Ruins') {
+      const stone = new THREE.MeshStandardMaterial({ color: '#5a564c', roughness: .9 });
+      for (const sx of [-1, 1]) { add(G.box(1.1, 4.2, 1.1), stone, cx + sx * 8, 2.1, cz - 14); add(G.box(8, .7, 1.2), stone, cx, 4.3, cz - 14); }
+      for (let i = 0; i < (low ? 2 : 5); i++) { add(G.cyl(.08, .1, 1.4, 6), stone, cx - 10 + i * 5, .7, cz + 12); add(G.sph(.16, 8, 6), new THREE.MeshStandardMaterial({ color: '#ffb060', emissive: '#ff8a30', emissiveIntensity: 2 }), cx - 10 + i * 5, 1.5, cz + 12); }
+    } else {
+      const moss = new THREE.MeshStandardMaterial({ color: '#3a6a32', roughness: .9 });
+      for (let i = 0; i < (low ? 6 : 16); i++) add(G.sph(.5 + (i % 3) * .2, 8, 6), moss, cx + Math.sin(i * 2) * 18, .4, cz + Math.cos(i) * 18);
+      for (const sx of [-1, 1]) add(G.box(1.4, 3.2, 1.4), new THREE.MeshStandardMaterial({ color: '#6a7058', roughness: .85 }), cx + sx * 10, 1.6, cz - 12);
+    }
+  }
   dressPitch(map, L, own) {
     const look = PITCH_LOOK[map.soccer.stadium] || PITCH_LOOK['Harbor Bowl'];
     const cx = map.w * S / 2, cz = map.h * S / 2, pw = 68, ph = 44;
@@ -328,7 +383,7 @@ export class World {
     }
   }
   setMap(map) {
-    this.map = map; this.theme = THEMES[map.theme] || THEMES['Foggy Woods'];
+    this.map = map; this.theme = THEMES[map.theme] || THEMES['Foggy Woods']; this.auraBits = [];
     const T = this.theme, L = this.level;
     L.traverse(o => { if (o.isMesh && o.userData.own && !o.geometry.userData.shared) o.geometry.dispose(); });
     L.clear(); this.lobbyDress = null; this.future = null; this.miami = null; this.houses = null; if (this.items) { for (const e of this.items.values()) this.scene.remove(e.g); this.items.clear(); } this.lamps = []; this.bushes = []; this.lobbyHeli = null; this.omens = new Map(); this.boats = new Map(); if (this.bio) { this.scene.remove(this.bio); this.bio = null; }
@@ -371,6 +426,7 @@ export class World {
     this.flickerWins = [];
     for (const w of map.walls) {
       if (w.hide || w.gone) { w._h = (w.base || 0) + (w.mh || 1); continue; }
+      if (map.story && w.city) { w._h = w.city || 8; continue; }
       if (map.miami && (w.x <= 0 || w.y <= 0 || w.x + w.w >= map.w || w.y + w.h >= map.h || (w.city && w.y >= 1680))) { w._h = w.city || 2.2; continue; }
       const inB = (map.bld || []).find(b => w.x >= b.x - 1 && w.y >= b.y - 1 && w.x + w.w <= b.x + b.w + 1 && w.y + w.h <= b.y + b.h + 1);
       const isOuter = outer(w), two = inB && inB.floors > 1, store = inB && inB.type === 'store';
@@ -388,7 +444,7 @@ export class World {
         if (long) { if (!edge || cy > wy) arr[4] = inner; if (!edge || cy < wy) arr[5] = inner; } else { if (!edge || cx > wx) arr[0] = inner; if (!edge || cx < wx) arr[1] = inner; }
         wm0 = arr; }
       const m = own(new THREE.Mesh(g, wm0)); m.castShadow = true; m.position.set((w.x + w.w / 2) * S, base + hgt / 2, (w.y + w.h / 2) * S); L.add(m);
-      if (w.aura && map.arena && !w.gone) { const glow = own(new THREE.Mesh(G.box(sx + .12, hgt + .2, sz + .12), new THREE.MeshBasicMaterial({ color: map.arena.glow || '#ff6a1a', transparent: true, opacity: .28, depthWrite: false }))); glow.position.copy(m.position); L.add(glow); }
+      if (w.aura && map.arena && !w.gone) this.dressAuraWall(L, own, w, m, sx, sz, hgt);
       if (!isOuter && T.wall !== 'wood' && !w.f && !w.cs && !inB) { const cap = own(new THREE.Mesh(boxUV(new THREE.BoxGeometry(sx + .1, .15, sz + .1), sx, .15, sz, 2), wallMat)); cap.position.set(m.position.x, hgt + .07, m.position.z); L.add(cap); }
       if (w.cs) { const long = sx > sz, n = Math.floor((long ? sx : sz) / 1.6); for (let i = 0; i < n; i++) { const mm = own(new THREE.Mesh(G.box(long ? .8 : sz + .1, .9, long ? sz + .1 : .8), stoneMat)); mm.position.set(long ? (w.x * S + .8 + i * 1.6) : m.position.x, hgt + .45, long ? m.position.z : (w.y * S + .8 + i * 1.6)); mm.castShadow = true; L.add(mm); } }
       // lit windows on the outside walls of houses (one or two storeys); every house has its own light colour
@@ -556,6 +612,8 @@ export class World {
     }
     if (map.future) { this.future = dressFuture(map, GFX.tier); L.add(this.future.group); }
     if (map.miami) { this.miami = dressMiami(map, GFX.tier); L.add(this.miami.group); } else this.miami = null;
+    if (map.story) { this.harbor = dressHarbor(map, GFX.tier); L.add(this.harbor.group); } else this.harbor = null;
+    if (map.arena) this.dressArena(map, L, own);
     this.houses = dressHouses(map, GFX.tier); L.add(this.houses);
     if (map.soccer && map.soccer.ball) {
       this.dressPitch(map, L, own);
@@ -696,13 +754,15 @@ export class World {
   worldTick(dt, t, snap, md, mp, playing) {
     const px = md.dx * S, pz = md.dy * S, T = this.theme;
     // streaming LOD
-    if ((this.lodT -= dt) <= 0 && this.lod) { this.lodT = .25; const R0 = this.map.theme === 'Helipad Lobby' ? 1e9 : this.map.islands ? 150 : 115;
+    if ((this.lodT -= dt) <= 0 && this.lod) { this.lodT = .25; const R0 = this.map.theme === 'Helipad Lobby' || this.map.story || this.map.future ? 1e9 : this.map.islands ? 150 : 115;
       for (const o of this.lod) { const dx = o.position.x - px, dz = o.position.z - pz, rr = R0 + o.userData.lr; o.visible = dx * dx + dz * dz < rr * rr; } }
     GU.uTime.value = t; this.fx.u.uTime.value = t;
     if (this.soccerBall && snap.soccer && snap.soccer.ball) { const b = snap.soccer.ball; this.soccerBall.position.set(b.x * S, b.h || .55, b.y * S); }
     if (this.lobbyDress) this.lobbyDress.tick(t, dt, md, snap);
     if (this.future) this.future.tick(t);
     if (this.miami) this.miami.tick(t);
+    if (this.harbor) this.harbor.tick(t);
+    if (this.auraBits) for (const bit of this.auraBits) { bit.material.opacity = bit.userData.base + Math.sin(t * 2.2 + bit.userData.ph) * 0.12; if (bit.userData.rise) bit.position.y = bit.userData.y0 + ((t * 0.6 + bit.userData.ph) % 1) * 2.4; }
     { const sk = this.sky.material.uniforms; sk.uMoonDir.value.copy(this.moon.position).sub(this.moon.target.position).normalize(); sk.uMoonDir.value.y = Math.max(.32, sk.uMoonDir.value.y * .55); sk.uMoonDir.value.normalize();
       sk.uRot.value = t * .0008; // slow drift of the stars
       const PS = this.playerSky || null;
@@ -717,7 +777,7 @@ export class World {
       if (u.pet) { u.pet.position.y = .3 + Math.abs(Math.sin(t * 3 + o.position.x)) * .08; u.pet.rotation.y = Math.sin(t * .7) * .8; } }
     if (this.flickerWins) for (const w of this.flickerWins) w.material.emissiveIntensity = Math.sin(t * 11 + w.id) + Math.sin(t * 6.3 + w.id * 2) > 1.2 ? .03 : .3;
     // vehicles (boats, ships, pickups, sedans, SUVs)
-    const VNAME = ['boat', 'ship', 'pickup', 'sedan', 'suv', 'vanta', 'solara', 'nightfang', 'heli', 'jet', 'cycle', 'tank', 'atv', 'hover', 'ski', 'sub'];
+    const VNAME = ['boat', 'ship', 'pickup', 'sedan', 'suv', 'vanta', 'solara', 'nightfang', 'heli', 'jet', 'cycle', 'tank', 'atv', 'hover', 'ski', 'sub', 'aether', 'cobalt', 'ember', 'halo'];
     const bts = snap.bt || [], seenB = new Set();
     this.vLights = this.vLights || [];
     let li = 0;
@@ -726,6 +786,7 @@ export class World {
       m.userData.p.lerp(W3(x, y), Math.min(1, dt * 10));
       const bob = water ? Math.sin(t * 1.7 + id) * (0.08 + Math.min(0.18, (spd || 0) / 900)) : 0;
       m.position.set(m.userData.p.x, (water ? 0.05 : 0) + bob, m.userData.p.z);
+      if (m.userData.burns) { const boost = Math.min(1, (spd || 0) / 280); for (const fl of m.userData.burns) { fl.material.opacity = boost * (.55 + .25 * Math.sin(t * 28)); fl.scale.set(1, .4 + boost * 1.4, 1); fl.visible = boost > .08; } }
       const yaw = Math.atan2(Math.cos(a), Math.sin(a));
       m.rotation.set(water ? Math.sin(t * 1.3 + id) * .06 : 0, angLerp(m.rotation.y, yaw, Math.min(1, dt * 8)), water ? Math.sin(t * 1.1 + id) * .05 : 0);
       m.visible = Math.hypot(x - md.dx, y - md.dy) < (this.mobile ? 1800 : 3600);

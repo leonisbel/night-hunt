@@ -142,8 +142,13 @@ check('soccer tricks, same-size monsters, story entry, and the seven brute roles
   for (const k of ['sawdrone', 'rotbrute', 'mauljack', 'pickvein', 'hornskew', 'hookshade', 'ironmaul']) assert.match(models, new RegExp('B\\.' + k + ' ='));
   assert.match(models, /chainsaw|1\.05/);
   assert.match(gfx, /low:   \{ pr: 1,/);
-  assert.match(gfx, /bloom: 8/);
-  assert.match(gfx, /vol: 36/);
+  assert.match(gfx, /bloom: 9/);
+  assert.match(gfx, /vol: 44/);
+  assert.match(gfx, /if \(coarse\) return 'high'/);
+  assert.equal(gfx.includes('adaptPr'), false);
+  assert.match(readFileSync(new URL('../js/skinfx.js', import.meta.url), 'utf8'), /storm/);
+  assert.ok(Core.MSKINS.includes('storm') && Core.MSKINS.includes('bone'));
+  assert.ok(Core.OUTFITS.includes('circuit') && Core.OUTFITS.includes('royal'));
   const pitch = Core.genMap('Night Pitch');
   assert.ok(Core.V20.STADIUMS.includes(pitch.soccer.stadium));
   process.env.THEME = 'Night Pitch';

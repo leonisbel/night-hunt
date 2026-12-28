@@ -46,8 +46,25 @@
     <button id="bcreate" class="big">Create Server</button>
     <button id="bstory" class="big" type="button">Play Story</button>
   </div>
-  <div id="tab-join" class="tab hide"><label>Server code <input id="jcode" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase"></label><button id="bjoin" class="big">Join</button></div>
-  <div id="tab-browse" class="tab hide"><div id="slist">Loading…</div><button id="brefresh">Refresh</button></div>
+  <div id="tab-join" class="tab card hide">
+    <button id="bquick" class="big" type="button">Quick Join</button>
+    <p class="lt">Quick Join puts you in the best open public server.</p>
+    <label>Join by code <input id="jcode" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase" inputmode="text"></label>
+    <button id="bjoin" class="big">Join</button>
+    <div id="joinstatus" class="joinstatus" role="status"></div>
+  </div>
+  <div id="tab-browse" class="tab card hide">
+    <div class="joinbar">
+      <button id="bquick2" class="big" type="button">Quick Join</button>
+      <button id="brefresh" type="button">Refresh</button>
+    </div>
+    <label>Search <input id="ssearch" maxlength="24" placeholder="Server or host"></label>
+    <div class="joinfilters">
+      <label>Map <select id="smapf"><option value="">Any map</option></select></label>
+      <label>Mode <select id="smodef"><option value="">Any mode</option><option value="story">Story</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
+    </div>
+    <div id="slist" class="slist">Loading servers…</div>
+  </div>
   <div id="merr" class="err"></div>
   <div id="dlwin" style="text-align:center;margin-top:12px"><a href="https://github.com/leonisbel/night-hunt/releases/latest/download/NightHunt-Windows.zip" style="display:inline-block;background:#1f6feb;color:#fff;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:bold">⬇ Download for Windows</a></div>
   <div class="help desk" id="ctrlhelp"><b>Settings · Controls</b><br>WASD moves · Arrow left and right turn the camera · Shift sprints · Click or Space attacks, uses an item, or fires the monster ability · E interacts · Q is the monster ability · Z X C are the coils · 1–6 pick a hotbar slot · G drops · B opens the emote wheel · Tab holds the scoreboard · M mutes · <b>H hides the HUD</b> · <b>F1 shows this key list in a round</b>. In soccer, keys 1–8 perform tricks. There is no jump key. On a phone, the eye button in the corner hides the on-screen buttons. The eye stays visible.</div>
@@ -66,11 +83,11 @@
   <div id="ability"></div>
   <div id="auraicon" class="hide"></div>
   <div id="gearbar" class="hide"></div>
-  <div id="hostbox" class="hide"><b>Host controls</b><div><button id="bstart" class="big">🚁 Take off!</button></div>
+  <div id="hostbox" class="hide"><button id="hostfold" type="button" aria-expanded="true">Host controls</button><div id="hostbody"><div><button id="bstart" class="big">🚁 Take off!</button></div>
     <div><button id="baddbot">+ Bot</button><button id="bkick">− Bot</button></div>
     <label>Round <select id="hround"><option value="300">5 min</option><option value="420">7 min</option><option value="600">10 min</option></select></label>
     <label>Max <input id="hmax" type="number" min="2" max="15"></label> <label><input type="checkbox" id="hpub"> Public</label>
-    <button id="hstory" type="button">Story: Vice Harbor</button></div>
+    <button id="hstory" type="button">Story: Vice Harbor</button></div></div>
   <div id="lobbyhint"></div>
   <div id="zoneprompt" class="hide"></div><div id="skypick" class="hide"></div><div id="p2over"></div><div id="p2warn" class="hide"></div>
   <div id="events"></div>

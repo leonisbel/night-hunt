@@ -440,9 +440,19 @@ function buildSeason(hub, group, season, tier, B, when, anim, cx, cz, leafMat, s
   else if (season === 'summer') summer(group, B, anim, tier, sand);
   else if (season === 'july4') july4(hub, group, B, anim, tier);
   else if (season === 'fall') fall(hub, group, B, anim, tier, leafMat);
+  else if (season === 'valentine') valentine(hub, group, B, anim, tier);
+  else if (season === 'halloween') halloween(hub, group, B, anim, tier);
+  if (season === 'christmas') spreadChristmas(group, tier);
+  if (season === 'newyear') spreadNewYear(group, tier);
+  if (season === 'valentine') spreadHearts(group, tier);
+  if (season === 'halloween') spreadHaunt(group, tier);
+  if (season === 'summer') spreadSummer(group, tier, anim);
+  if (season === 'july4') spreadJuly(group, tier);
   if (season === 'fall' || season === 'thanksgiving') drift(group, anim, B.leaves, { x: 8, z: 55, w: 100, d: 40, h: 8 }, '#c45a22', 0.22, 0.35);
-  if (season === 'christmas') drift(group, anim, B.snow, { x: 0, z: 50, w: 120, d: 50, h: 16 }, '#f4f7fb', 0.12, 0.55);
+  if (season === 'christmas') drift(group, anim, B.snow, { x: 0, z: 50, w: 280, d: 140, h: 16 }, '#f4f7fb', 0.12, 0.55);
   if (season === 'newyear') drift(group, anim, B.confetti, { x: cx - 12, z: cz - 12, w: 24, d: 24, h: 8 }, '#ffd23a', 0.1, 0.4);
+  if (season === 'valentine') drift(group, anim, tier === 'low' ? 8 : 28, { x: 10, z: 55, w: 200, d: 120, h: 10 }, '#ff7aa8', 0.16, 0.28);
+  if (season === 'halloween') drift(group, anim, tier === 'low' ? 6 : 18, { x: 10, z: 55, w: 200, d: 120, h: 8 }, '#ff8a20', 0.14, 0.22);
 }
 
 function drift(group, anim, n, box, color, size, speed) {
@@ -716,4 +726,100 @@ function scatterPumpkins(group, n) {
 function boardLocal(parent, text, sub, fg, bg, x, y, z, w) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w || 4.2, (w || 4.2) * 0.42), signMat(text, sub, fg, bg));
   m.position.set(x, y, z); parent.add(m); return m;
+}
+
+function heartMesh(color) {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.15); s.bezierCurveTo(0, 0.35, -0.35, 0.35, -0.35, 0.1); s.bezierCurveTo(-0.35, -0.1, 0, -0.28, 0, -0.42);
+  s.bezierCurveTo(0, -0.28, 0.35, -0.1, 0.35, 0.1); s.bezierCurveTo(0.35, 0.35, 0, 0.35, 0, 0.15);
+  return new THREE.Mesh(new THREE.ShapeGeometry(s), std(color, { e: color, ei: 0.35, r: 0.4 }));
+}
+function valentine(hub, group, B, anim, tier) {
+  boardLocal(hub, 'HAPPY VALENTINE', 'NIGHT MALL', '#fff0f4', '#8a2040', 0, 3.1, -2.4, 6);
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.12, 8, 20, Math.PI), std('#ff5a8a', { e: '#ff4a7a', ei: 0.6 }));
+  arch.position.set(0, 0.2, 2.4); hub.add(arch);
+  for (let i = 0; i < (tier === 'low' ? 4 : 10); i++) {
+    const h = heartMesh(i % 2 ? '#ff4a7a' : '#ffd0dc');
+    const a = i / 10 * Math.PI * 2; h.position.set(Math.cos(a) * 1.8, 1.2 + (i % 3) * 0.3, Math.sin(a) * 1.8); hub.add(h);
+  }
+  anim.push(t => { arch.rotation.z = Math.sin(t) * 0.04; });
+}
+function halloween(hub, group, B, anim, tier) {
+  boardLocal(hub, 'HALLOWEEN NIGHT', 'NIGHT MALL', '#ffe0b0', '#2a1030', 0, 3.1, -2.4, 6);
+  for (let i = 0; i < (tier === 'low' ? 3 : 7); i++) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), std('#e07018', { e: '#ff8a20', ei: 0.45, r: 0.6 }));
+    p.position.set(-2.4 + i * 0.8, 0.38, 1.6); hub.add(p);
+    const face = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.04), std('#2a1008', { e: '#ffb040', ei: 0.8 }));
+    face.position.set(-2.4 + i * 0.8, 0.4, 1.94); hub.add(face);
+  }
+  const ghost = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), std('#f4f7ff', { e: '#d0e8ff', ei: 0.4, r: 0.3 }));
+  ghost.position.set(2.2, 1.4, 0.4); hub.add(ghost);
+  anim.push(t => { ghost.position.y = 1.4 + Math.sin(t * 1.6) * 0.18; });
+}
+function spreadChristmas(group, tier) {
+  const n = tier === 'low' ? 4 : 10;
+  for (let i = 0; i < n; i++) {
+    const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.08, 6, 12), std('#1c6b34', { r: 0.7 }));
+    wreath.position.set(16 + i * 18, 2.2, i % 2 ? 62 : 86); group.add(wreath);
+    const light = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 5), std('#fff6d0', { e: i % 2 ? '#ff4060' : '#40ff80', ei: 1.4 }));
+    light.position.set(16 + i * 18, 2.2, (i % 2 ? 62 : 86) + 0.2); group.add(light);
+  }
+  const beach = tier === 'low' ? 3 : 8;
+  for (let i = 0; i < beach; i++) {
+    const cane = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 6), std('#f4f4f4'));
+    cane.position.set(20 + i * 28, 0.7, 162); group.add(cane);
+  }
+}
+function spreadNewYear(group, tier) {
+  const cols = ['#ffd24a', '#f4f7fb', '#ffd24a'];
+  for (let i = 0; i < (tier === 'low' ? 4 : 12); i++) {
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 5), std(cols[i % 3], { e: cols[i % 3], ei: 1.3 }));
+    bulb.position.set(14 + i * 16, 3.1, i % 2 ? 61 : 87); group.add(bulb);
+  }
+}
+function spreadHearts(group, tier) {
+  for (let i = 0; i < (tier === 'low' ? 4 : 10); i++) {
+    const h = heartMesh(i % 2 ? '#ff5a8a' : '#ffd0dc');
+    h.position.set(18 + i * 18, 1.6, i % 2 ? 63 : 85); group.add(h);
+    const rose = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), std('#c01838', { r: 0.5 }));
+    rose.position.set(20 + i * 18, 0.3, 164); group.add(rose);
+    const balloon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), std(i % 2 ? '#ff7aa8' : '#ffd0dc', { r: 0.35 }));
+    balloon.position.set(22 + i * 16, 2.4, 160); group.add(balloon);
+  }
+}
+function spreadHaunt(group, tier) {
+  for (let i = 0; i < (tier === 'low' ? 3 : 8); i++) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), std('#e07018', { e: '#ff8a20', ei: 0.4 }));
+    p.position.set(18 + i * 20, 0.3, i % 2 ? 62.5 : 85.5); group.add(p);
+    const web = new THREE.Mesh(new THREE.CircleGeometry(0.45, 8), std('#e8e8f0', { r: 0.8 }));
+    web.position.set(24 + i * 18, 2.4, 64); group.add(web);
+    const bat = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.16), std('#1a1018'));
+    bat.position.set(30 + i * 16, 2.8, 158); group.add(bat);
+  }
+}
+function spreadSummer(group, tier, anim) {
+  const cols = ['#ff6b8a', '#ffd36a', '#7ad0ff'];
+  for (let i = 0; i < (tier === 'low' ? 3 : 8); i++) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.7, 6), std('#f4efe6'));
+    pole.position.set(18 + i * 22, 0.85, 164); group.add(pole);
+    const top = new THREE.Mesh(new THREE.ConeGeometry(1.05, 0.32, 10), std(cols[i % 3]));
+    top.position.set(18 + i * 22, 1.75, 164); group.add(top);
+  }
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, 0.8), std('#f4efe6', { r: 0.5 }));
+  stand.position.set(40, 0.55, 158); group.add(stand);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.28, 8), std('#f0c070'));
+  cone.position.set(40, 1.25, 158); group.add(cone);
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.1), std('#f4f7fb', { r: 0.6 }));
+  net.position.set(70, 0.9, 166); group.add(net);
+  const floaty = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.12, 8, 14), std('#ff7aa8'));
+  floaty.rotation.x = Math.PI / 2; floaty.position.set(54, 0.2, 172); group.add(floaty);
+  const kite = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.7, 4), std('#7ad0ff'));
+  kite.position.set(90, 4.2, 150); group.add(kite);
+  anim.push(t => { kite.position.y = 4.2 + Math.sin(t) * 0.3; kite.rotation.z = Math.sin(t * 0.8) * 0.2; });
+}
+function spreadJuly(group, tier) {
+  for (let i = 0; i < (tier === 'low' ? 3 : 8); i++) {
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.45), std(i % 2 ? '#c0392b' : '#24508a'));
+    flag.position.set(16 + i * 20, 2.1, 63); group.add(flag);
+  }
 }

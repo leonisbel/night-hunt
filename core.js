@@ -90,7 +90,7 @@ const FESTER_MAX = 6;
 const MKEYS = Object.keys(MONSTERS);
 // cosmetics (bought with in-game coins in the lobby shop; no real money)
 const HATS = ['none', 'cap', 'beanie', 'cowboy', 'headphones', 'crown', 'hardhat', 'bunny', 'tophat', 'pirate', 'horns', 'halo', 'viking', 'witch'], ACCS = ['none', 'glasses', 'scarf', 'mask', 'goggles', 'backpack', 'cape', 'chain', 'bandana', 'wings'];
-const OUTFITS = ['none', 'ranger', 'hazmat', 'hunter', 'scout', 'diver', 'ninja', 'astronaut', 'knight', 'pajamas', 'ghostbuster', 'hoodie', 'leather', 'denim', 'track', 'cargo', 'plate', 'riot', 'scale', 'harbor', 'volt', 'ridge', 'palm', 'nightfc', 'ember'];
+const OUTFITS = ['none', 'ranger', 'hazmat', 'hunter', 'scout', 'diver', 'ninja', 'astronaut', 'knight', 'pajamas', 'ghostbuster', 'hoodie', 'leather', 'denim', 'track', 'cargo', 'plate', 'riot', 'scale', 'harbor', 'volt', 'ridge', 'palm', 'nightfc', 'ember', 'midnight', 'coral', 'frostwear', 'venom', 'royal', 'circuit'];
 const SUPPLIES = ['water', 'soda', 'energy', 'chips', 'choco', 'beans', 'medkit', 'knife', 'bat', 'crowbar', 'axe', 'pistol', 'shotgun', 'ammo_light', 'ammo_shells', 'vest', 'helmet'], KIT_MAX = 3; // v1.4.1: weapon / armor / food shops
 const PETS = ['none', 'puppy', 'kitty', 'bat', 'ghost', 'dragon', 'slime', 'owl', 'pumpkin'], TRAILS = ['none', 'fire', 'ice', 'toxic', 'rainbow', 'shadow', 'stars', 'blood'];
 const EMOTES = ['wave', 'groove', 'spin', 'jacks', 'flex', 'pendulum', 'robot', 'bow', 'cheer', 'shuffle', 'zombie', 'scream']; // 'wave' is free
@@ -102,7 +102,7 @@ const GEAR = {
   invis: { name: 'Invisibility', dur: 5, cd: 20 },
 };
 const GEAR_KEYS = Object.keys(GEAR);
-const MSKINS = ['classic', 'shadow', 'golden', 'toxic', 'frost', 'blood', 'lava', 'neon', 'ghost', 'zombie', 'abyss'];
+const MSKINS = ['classic', 'shadow', 'golden', 'toxic', 'frost', 'blood', 'lava', 'neon', 'ghost', 'zombie', 'abyss', 'storm', 'crystal', 'ember', 'void', 'plague', 'chrome', 'aurora', 'bone'];
 const HEX = /^#[0-9a-f]{6}$/i;
 function cleanLook(l) { l = l || {}; const n = (v, m) => Math.max(0, Math.min(m, parseInt(v) || 0)); return { sk: n(l.sk, 5), hc: n(l.hc, 5), hs: n(l.hs, 3), top: HEX.test(l.top) ? l.top : null, pants: HEX.test(l.pants) ? l.pants : null, hat: HATS.includes(l.hat) ? l.hat : 'none', acc: ACCS.includes(l.acc) ? l.acc : 'none', of: OUTFITS.includes(l.of) ? l.of : 'none', pet: PETS.includes(l.pet) ? l.pet : 'none', tr: TRAILS.includes(l.tr) ? l.tr : 'none' }; }
 const lookStr = l => [l.sk, l.hc, l.hs, l.top || '', l.pants || '', l.hat, l.acc, l.of || 'none', l.pet || 'none', l.tr || 'none'].join(',');
@@ -239,6 +239,8 @@ const LOBBY = { w: 7400, h: 5000, walls: [], trees: [], bushes: [], vents: [], p
     { id: 7, x: 1720, y: 1628, a: Math.PI, kind: 'pickup' }, { id: 8, x: 1980, y: 1500, a: 0.2, kind: 'sedan' },
     { id: 9, x: 620, y: 1488, a: 0, kind: 'vanta' }, { id: 10, x: 1280, y: 1510, a: 0.05, kind: 'solara' },
     { id: 11, x: 1860, y: 1472, a: -0.04, kind: 'nightfang' },
+    { id: 20, x: 1080, y: 1496, a: 0.02, kind: 'aether' }, { id: 21, x: 1560, y: 1484, a: -0.03, kind: 'cobalt' },
+    { id: 22, x: 980, y: 3400, a: 0.1, kind: 'ember' }, { id: 23, x: 1680, y: 3400, a: -0.08, kind: 'halo' },
     { id: 12, x: 280, y: 1180, a: 0, kind: 'cycle' }, { id: 13, x: 420, y: 1180, a: 0, kind: 'atv' },
     { id: 14, x: 560, y: 1180, a: 0, kind: 'hover' }, { id: 15, x: 500, y: 3600, a: 0, kind: 'ski' },
     { id: 16, x: 900, y: 3680, a: 0.2, kind: 'sub' }, { id: 17, x: 1500, y: 1180, a: 0, kind: 'jet' },
@@ -374,7 +376,7 @@ function genMap(theme = pickTheme()) {
     m.future = 1; m.lanes = []; m.rails = []; m.roadX = []; m.roadY = [];
     const names = ['HARBOR SPIRE', 'LUMEN ARC', 'NORTH FORGE', 'VOID MARKET', 'GLASS ORBIT', 'PULSE TOWER', 'ASH CIRCUIT', 'NIGHT ANNEX', 'DRIFT HALL', 'COPPER GATE', 'MIST QUAY', 'IRON LANTERN'];
     const colors = ['#3ee0ff', '#ff3ec8', '#ffb020', '#b388ff', '#7dffc3', '#ff6a4a'];
-    const shapes = ['setback', 'twist', 'taper', 'needle', 'slab', 'setback', 'taper', 'midrise'];
+    const shapes = ['setback', 'twist', 'taper', 'needle', 'diagrid', 'cantilever', 'artdeco', 'curve', 'fins', 'slab', 'midrise'];
     const widths = [420, 360, 480, 340, 440, 380, 400, 360];
     const depths = [380, 340, 420, 360, 400, 320, 440, 360];
     const gap = 240, cols = [], rows = [];
@@ -413,7 +415,9 @@ function genMap(theme = pickTheme()) {
     if (theme === 'Neon Spire' && m.roadX && m.roadY) {
       const spots = [
         ['vanta', m.roadX[1], m.roadY[1], 0], ['solara', m.roadX[3], m.roadY[2], Math.PI / 2],
-        ['nightfang', m.roadX[4], m.roadY[4], Math.PI], ['sedan', m.roadX[2], m.roadY[0], 0],
+        ['nightfang', m.roadX[4], m.roadY[4], Math.PI], ['aether', m.roadX[2], m.roadY[2], 0],
+        ['cobalt', m.roadX[5], m.roadY[1], Math.PI / 2], ['ember', m.roadX[0], m.roadY[4], 0],
+        ['halo', m.roadX[3], m.roadY[5], Math.PI], ['sedan', m.roadX[2], m.roadY[0], 0],
         ['suv', m.roadX[0], m.roadY[2], Math.PI / 2], ['pickup', m.roadX[5], m.roadY[3], 0],
       ];
       for (const [kind, x, y, a] of spots) if (!collides(m, x, y, 24)) m.vehicles.push({ id: vid++, x, y, a, kind });
@@ -455,7 +459,7 @@ function makePlayer(name, ws, bot) {
     alive: true, escaped: false, stamina: 100, cdUntil: 0, st: {}, score: 0, earn: 0, look: bot ? botLook() : cleanLook(), pref: null, skin: 'classic', botT: 0, botGoal: null, lastPos: null, fl: 0, alt: 0, climb: null, ...freshKit() };
 }
 function freshKit() { return { hp: 100, maxHp: 100, inv: Array(SLOTS).fill(null), sel: 0, ammo: { light: 0, shells: 0, heavy: 0 }, vest: 0, helmet: 0, atkUntil: 0, hitUntil: 0, fire: false, fireEdge: false, sleeping: false, preSleep: null }; }
-function roomInfo(r) { return { code: r.code, name: r.name, players: r.players.size, max: r.max, state: r.state, theme: r.map && r.state !== 'lobby' ? r.map.theme : 'Lobby', isPublic: r.isPublic, map: r.themePick || '', diff: r.diff || 'normal', ping: null }; }
+function roomInfo(r) { const host = r.players.get(r.host); return { code: r.code, name: r.name, host: host ? host.name : '', players: r.players.size, max: r.max, state: r.state, theme: r.map && r.state !== 'lobby' ? r.map.theme : 'Lobby', isPublic: r.isPublic, map: r.themePick || '', diff: r.diff || 'normal', ping: null }; }
 function send(p, o) { if (p.ws && p.ws.readyState === 1) p.ws.send(JSON.stringify(o)); }
 function bcast(r, o) { const s = JSON.stringify(o); for (const p of r.players.values()) if (p.ws && p.ws.readyState === 1) p.ws.send(s); }
 function event(r, msg, kind) { bcast(r, { t: 'event', msg, kind: kind || 'info' }); }
@@ -643,6 +647,10 @@ const VEH_DEF = {
   vanta:  { name: 'Vanta RS', seats: 2, vmax: 460, accel: 420, turn: 2.45, fuel: 64, hp: 90, r: 28, super: 1 },
   solara: { name: 'Solara GT', seats: 2, vmax: 440, accel: 400, turn: 2.35, fuel: 66, hp: 96, r: 28, super: 1 },
   nightfang: { name: 'Nightfang', seats: 2, vmax: 480, accel: 440, turn: 2.55, fuel: 60, hp: 88, r: 27, super: 1 },
+  aether: { name: 'Aether GT', seats: 2, vmax: 470, accel: 430, turn: 2.4, fuel: 62, hp: 92, r: 28, super: 1 },
+  cobalt: { name: 'Cobalt Fang', seats: 2, vmax: 500, accel: 460, turn: 2.6, fuel: 58, hp: 86, r: 27, super: 1 },
+  ember: { name: 'Emberline', seats: 2, vmax: 455, accel: 410, turn: 2.3, fuel: 66, hp: 98, r: 28, super: 1 },
+  halo: { name: 'Halo XR', seats: 2, vmax: 490, accel: 450, turn: 2.5, fuel: 60, hp: 90, r: 27, super: 1 },
   heli: { name: 'Rescue Hawk', seats: 4, vmax: 320, accel: 180, turn: 1.4, fuel: 120, hp: 160, r: 42, fly: 1 },
   jet: { name: 'Needlewing', seats: 2, vmax: 620, accel: 380, turn: 1.15, fuel: 90, hp: 120, r: 40, fly: 1 },
   cycle: { name: 'Street Fang', seats: 2, vmax: 390, accel: 340, turn: 2.8, fuel: 50, hp: 70, r: 18 },
@@ -652,7 +660,7 @@ const VEH_DEF = {
   ski: { name: 'Spray Dart', seats: 2, vmax: 340, accel: 280, turn: 2.1, fuel: 60, hp: 80, r: 22, water: 1 },
   sub: { name: 'Deep Lantern', seats: 3, vmax: 200, accel: 140, turn: 1.2, fuel: 110, hp: 180, r: 34, water: 1, fly: 1 },
 };
-const VEH_CODE = { boat: 0, ship: 1, pickup: 2, sedan: 3, suv: 4, vanta: 5, solara: 6, nightfang: 7, heli: 8, jet: 9, cycle: 10, tank: 11, atv: 12, hover: 13, ski: 14, sub: 15 };
+const VEH_CODE = { boat: 0, ship: 1, pickup: 2, sedan: 3, suv: 4, vanta: 5, solara: 6, nightfang: 7, heli: 8, jet: 9, cycle: 10, tank: 11, atv: 12, hover: 13, ski: 14, sub: 15, aether: 16, cobalt: 17, ember: 18, halo: 19 };
 function vehDef(kind) { return VEH_DEF[kind] || VEH_DEF.sedan; }
 function makeVeh(v) { const d = vehDef(v.kind); return { id: v.id, x: v.x, y: v.y, a: v.a || 0, kind: v.kind in VEH_DEF ? v.kind : 'sedan', r: d.r, by: null, seats: [], spd: 0, fuel: d.fuel, hp: d.hp, maxHp: d.hp, maxFuel: d.fuel, home: { x: v.x, y: v.y, a: v.a || 0 }, stuck: 0 }; }
 function bindVehicles(r, list) { let n = 1; r.vehicles = (list || []).map(v => makeVeh({ ...v, id: n++ })); r.boats = r.vehicles.filter(v => vehDef(v.kind).water); }

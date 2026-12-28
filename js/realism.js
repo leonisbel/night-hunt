@@ -7,11 +7,11 @@ import { TIER } from './gfx.js';
 const DOC = typeof document !== 'undefined';
 let LOW = false, ENV = null; const PENDING = new Set();
 const qs = DOC ? new URLSearchParams(location.search) : new URLSearchParams();
-if (DOC) LOW = TIER === 'low' || TIER === 'med'; // v1.6 quality tiers (gfx.js): low / med use the lighter monster materials
+if (DOC) LOW = TIER === 'low'; // low stays light on phones; med and up use the full monster PBR
 export const isLow = () => LOW;
 // called once by the renderer: phone flag + a soft moonlit environment for reflections (eyes, wet skin, rust)
 export function realSetup(renderer, mobile) {
-  if (DOC) LOW = TIER === 'low' || TIER === 'med';
+  if (DOC) LOW = TIER === 'low';
   if (ENV || !renderer) return ENV;
   const s = new THREE.Scene(), sky = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',

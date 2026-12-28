@@ -111,10 +111,10 @@
     skins: 'bff9acbf94ae696bda431f5bfabad635e69579b251ebcc64f5b1c04fb338d05b',
   };
   const STORY = [
-    { id: 1, title: 'Night Dock', who: 'Mara Voss', line: 'The harbor lights died an hour ago. Check the crate by the south pier and bring back whatever is humming inside.', goal: 'Reach the south pier crate', x: 4200, y: 3600 },
-    { id: 2, title: 'Glass Runner', who: 'Nico Hale', line: 'Someone tailed you from the mall. Lose them on the waterfront, then meet me under the palm row.', goal: 'Reach the palm row', x: 1800, y: 3440 },
-    { id: 3, title: 'Quiet Floor', who: 'Mara Voss', line: 'A locked office on the east glass row still has the ledger. Get in, get out, do not linger.', goal: 'Reach the east glass row', x: 5200, y: 700 },
-    { id: 4, title: 'Last Light', who: 'Captain Rhee', line: 'Whatever walked out of the water is heading inland. Hold the avenue until the helicopter can lift.', goal: 'Hold the avenue helipad', x: 780, y: 1460 },
+    { id: 1, title: 'Night Dock', who: 'Mara Voss', line: 'The harbor lights died an hour ago. Check the crate by the south pier and bring back whatever is humming inside.', goal: 'Reach the south pier crate', x: 4200, y: 5480 },
+    { id: 2, title: 'Glass Runner', who: 'Nico Hale', line: 'Someone tailed you from the mall. Lose them on the waterfront, then meet me under the palm row.', goal: 'Reach the palm row', x: 1800, y: 5480 },
+    { id: 3, title: 'Quiet Floor', who: 'Mara Voss', line: 'A locked office on the east glass row still has the ledger. Get in, get out, do not linger.', goal: 'Reach the east glass row', x: 8400, y: 700 },
+    { id: 4, title: 'Last Light', who: 'Captain Rhee', line: 'Whatever walked out of the water is heading inland. Hold the avenue until the helicopter can lift.', goal: 'Hold the avenue helipad', x: 780, y: 1540 },
   ];
 
   function blank(theme, W, H) {
@@ -182,21 +182,52 @@
   }
 
   function genStory() {
-    const W = 5600, H = 4200, m = blank('Vice Harbor', W, H);
-    m.story = 1; m.miami = { sand: 3000, shore: 3480 };
+    const W = 9200, H = 6800, m = blank('Vice Harbor', W, H);
+    m.story = 1; m.miami = { sand: 5200, shore: 5720 };
+    m.districts = ['downtown', 'neon', 'waterfront', 'docks', 'side'];
     border(m, 36);
-    for (let i = 0; i < 6; i++) {
-      const x = 220 + i * 820, y = 220;
-      m.walls.push({ x, y, w: 520, h: 28, city: 14, light: '#ffd0a0' }, { x, y: y + 360, w: 520, h: 28, city: 14, light: '#9fd0ff' }, { x, y, w: 28, h: 388, city: 14 }, { x: x + 492, y, w: 28, h: 388, city: 14 });
-      m.bld.push({ x, y, w: 520, h: 388, type: 'facility', kind: 'spire', floors: 4, light: '#ffcf7a', name: 'HARBOR ' + (i + 1) });
-    }
-    m.roads = [{ x: 80, y: 700, w: W - 160, h: 90 }, { x: 80, y: 1680, w: W - 160, h: 90 }];
+    const shapes = ['taper', 'twist', 'artdeco', 'cantilever', 'diagrid', 'needle', 'curve', 'fins'];
+    const lights = ['#ffd0a0', '#9fd0ff', '#ff7ad0', '#ffe08a', '#7af6ff'];
+    const block = (x, y, w, h, floors, name, shape, light) => {
+      m.walls.push({ x, y, w, h: 28, city: 10 + floors * 3, light }, { x, y: y + h - 28, w, h: 28, city: 10 + floors * 3, light }, { x, y, w: 28, h, city: 10 + floors * 3 }, { x: x + w - 28, y, w: 28, h, city: 10 + floors * 3 });
+      m.bld.push({ x, y, w, h, type: 'facility', kind: 'spire', floors, light, name, shape });
+    };
+    const lanes = [140, 1040, 1960, 3340, 4260, 5740, 6660, 7940];
+    lanes.forEach((x, i) => block(x, 160, 500, 400, 9 + (i % 6), 'DOWNTOWN ' + (i + 1), shapes[i % shapes.length], lights[i % lights.length]));
+    lanes.forEach((x, i) => block(x + 20, 980, 470, 360, 5 + (i % 5), 'NEON ' + (i + 1), shapes[(i + 2) % shapes.length], lights[(i + 1) % lights.length]));
+    lanes.forEach((x, i) => block(x + 30, 1760, 440, 340, 3 + (i % 4), 'SIDE ' + (i + 1), shapes[(i + 4) % shapes.length], lights[i % lights.length]));
+    lanes.forEach((x, i) => block(x + 40, 2560, 400, 300, 2 + (i % 3), 'QUAY ' + (i + 1), i % 2 ? 'slab' : 'curve', '#ffe6b0'));
+    lanes.forEach((x, i) => block(x + 50, 3480, 360, 260, 2 + (i % 2), 'WARE ' + (i + 1), 'midrise', '#c8d0d8'));
+    lanes.slice(0, 7).forEach((x, i) => block(x + 60, 4300, 340, 240, 2, 'DOCK ' + (i + 1), 'midrise', '#c8d0d8'));
+    m.roads = [
+      { x: 80, y: 760, w: W - 160, h: 100 },
+      { x: 80, y: 1500, w: W - 160, h: 100 },
+      { x: 80, y: 2360, w: W - 160, h: 100 },
+      { x: 80, y: 3180, w: W - 160, h: 90 },
+      { x: 80, y: 5000, w: W - 160, h: 90 },
+      { x: 900, y: 80, w: 90, h: 5000 },
+      { x: 3200, y: 80, w: 90, h: 5000 },
+      { x: 5600, y: 80, w: 90, h: 5000 },
+      { x: 7800, y: 80, w: 90, h: 4200 },
+    ];
+    m.landmarks = [
+      { k: 'lighthouse', x: 8600, y: 5480 },
+      { k: 'crane', x: 1400, y: 5480 },
+      { k: 'wheel', x: 4600, y: 5360 },
+    ];
     m.mission = STORY[0];
+    for (let i = 0; i < 28; i++) m.trees.push({ x: 200 + i * 310, y: 5480 + (i % 3) * 40, r: 16, palm: 1 });
     m.vehicles = [
-      { id: 1, x: 400, y: 760, a: 0, kind: 'solara' },
-      { id: 2, x: 900, y: 760, a: 0, kind: 'cycle' },
-      { id: 3, x: 1400, y: 1740, a: Math.PI, kind: 'atv' },
-      { id: 4, x: 2000, y: 3600, a: 0, kind: 'ski' },
+      { id: 1, x: 400, y: 800, a: 0, kind: 'solara' },
+      { id: 2, x: 900, y: 800, a: 0, kind: 'cycle' },
+      { id: 3, x: 1400, y: 1540, a: Math.PI, kind: 'atv' },
+      { id: 4, x: 2000, y: 5480, a: 0, kind: 'ski' },
+      { id: 5, x: 1800, y: 800, a: 0, kind: 'aether' },
+      { id: 6, x: 2600, y: 1540, a: Math.PI, kind: 'cobalt' },
+      { id: 7, x: 3400, y: 800, a: 0, kind: 'ember' },
+      { id: 8, x: 4200, y: 1540, a: Math.PI, kind: 'halo' },
+      { id: 9, x: 5000, y: 800, a: 0, kind: 'vanta' },
+      { id: 10, x: 1100, y: 2400, a: 0, kind: 'nightfang' },
     ];
     return m;
   }
