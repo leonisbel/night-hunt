@@ -50,7 +50,20 @@
     keenwail: { name: 'Keenwail', ability: 'Keen', desc: 'A piercing wail reveals every survivor for 7s and slows them', cd: 20, speed: 170, r: 18, home: ['Frozen Citadel', 'Snowy Mountain'] },
     veilpelt: { name: 'Veilpelt', ability: 'Borrowed Face', desc: 'Wear a stolen outline: survivors lose track of you for 5s', cd: 20, speed: 180, r: 19, home: ['Rainforest Swamp', 'Jungle Temple'] },
     brinewraith: { name: 'Brinewraith', ability: 'Undertow', desc: 'A cold undertow pulls nearby survivors toward you and soaks them', cd: 20, speed: 172, r: 20, home: ['Stormy Ocean', 'Frozen Citadel'] },
+    pickvein: { name: 'Pickvein', ability: 'Pick Swing', desc: 'Swing the pickaxe in a tight arc that stuns the survivor in front of you', cd: 20, speed: 168, r: 20, hp: 350, home: ['Snowy Mountain', 'Haunted Ruins'] },
+    hornskew: { name: 'Hornskew', ability: 'Blade Rush', desc: 'Lower the horns and rush. Hand blades cut anyone in the path', cd: 20, speed: 178, r: 21, hp: 360, home: ['Jungle Temple', 'Rainforest Swamp'] },
+    ironmaul: { name: 'Ironmaul', ability: 'Haymaker', desc: 'A heavy punch knocks the closest survivor back and stuns them', cd: 20, speed: 150, r: 28, hp: 460, home: ['Lava Colosseum', 'Static Fields'] },
   };
+  const TRICKS = [
+    { k: 'rainbow', name: 'Rainbow Flick', key: '1' },
+    { k: 'stepover', name: 'Step-over', key: '2' },
+    { k: 'elastico', name: 'Elastico', key: '3' },
+    { k: 'roulette', name: 'Roulette', key: '4' },
+    { k: 'nutmeg', name: 'Nutmeg', key: '5' },
+    { k: 'bicycle', name: 'Bicycle Kick', key: '6' },
+    { k: 'scorpion', name: 'Scorpion Kick', key: '7' },
+    { k: 'rabona', name: 'Rabona', key: '8' },
+  ];
   const CLOTHES = [
     { id: 'of:hoodie', name: 'Night Hoodie', price: 140, icon: '🧥' },
     { id: 'of:leather', name: 'Street Jacket', price: 180, icon: '🧥' },
@@ -152,7 +165,8 @@
 
   function genSoccer(stadium) {
     const W = 3200, H = 2200, m = blank('Night Pitch', W, H);
-    m.soccer = { stadium: stadium || STADIUMS[0], score: [0, 0], ball: { x: W / 2, y: H / 2, vx: 0, vy: 0 }, goalFx: null };
+    const name = stadium || STADIUMS[Math.floor(Math.random() * STADIUMS.length)];
+    m.soccer = { stadium: name, score: [0, 0], ball: { x: W / 2, y: H / 2, vx: 0, vy: 0, h: 0.55 }, goalFx: null };
     border(m, 30);
     const cx = W / 2, cy = H / 2, rx = 1380, ry = 900;
     for (let i = 0; i < 48; i++) {
@@ -216,5 +230,5 @@
     return ids[s % ids.length];
   }
 
-  return { ARENAS, ARENA_WEAPONS, WEAPON_STATS, NEW_MONSTERS, CLOTHES, GOAL_FX, STADIUMS, ARCADE, MAPS, CHEATS, STORY, isArena, arenaOf, gen, dropWalls, voteWinner, wheelPick };
+  return { ARENAS, ARENA_WEAPONS, WEAPON_STATS, NEW_MONSTERS, CLOTHES, GOAL_FX, STADIUMS, ARCADE, MAPS, CHEATS, STORY, TRICKS, isArena, arenaOf, gen, dropWalls, voteWinner, wheelPick };
 });

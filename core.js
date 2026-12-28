@@ -515,7 +515,7 @@ function startRound(r) {
   if (ENV.TEST_ROLES === 'human-monster' && ps.some(p => !p.bot)) mons = [ps.find(p => !p.bot)]; // screenshot hook only (kill cam)
   // the map: a monster player's chosen monster takes the round to its home map (test hooks can force one)
   const prefM = (ENV.TEST_MON && MONSTERS[ENV.TEST_MON] && !ENV.THEME && MONSTERS[ENV.TEST_MON].home !== CLASSIC) ? ENV.TEST_MON : (mons.find(p => p.pref && MONSTERS[p.pref]) || {}).pref;
-  const chosen = r.themePick && THEMES.includes(r.themePick) ? r.themePick : null;
+  const chosen = (r.diff === 'story' ? 'Vice Harbor' : null) || (r.themePick && THEMES.includes(r.themePick) ? r.themePick : null);
   r.map = genMap(chosen || pickTheme(prefM)); bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || []).filter(b => !(r.map.vehicles || []).includes(b))]);
   let homePool = MKEYS.filter(k => MONSTERS[k].home.includes(r.map.theme)); if (!homePool.length) homePool = MKEYS.slice();
   const pool = homePool.slice().sort(() => Math.random() - .5);
@@ -535,6 +535,7 @@ function startRound(r) {
   if (ENV.TEST_ROLES === 'human-monster') { const m = ps.find(p => !p.bot), v = ps.find(p => p.bot && p.role === 'survivor'); if (m && v) { v.hp = 1; m.x = v.x + 90; m.y = v.y; ps.forEach(p => { if (p.bot && p !== v) { p.x = v.x + 900; p.y = v.y; } }); } } // screenshot hook only
 
   if (ENV.TEST_MON && MONSTERS[ENV.TEST_MON]) for (const p of mons) if (p.bot || ENV.TEST_ROLES === 'human-monster') { p.mt = ENV.TEST_MON; p.r = MONSTERS[p.mt].r; p.hp = p.maxHp = MONSTERS[p.mt].hp || MON_HP; } // screenshot hook only
+  sizeSoccer(r);
   sendMap(r);
   const ids = ps.map(p => p.id);
   const mon = ps.find(p => p.role === 'monster');
@@ -553,6 +554,27 @@ function startFlight(r) {
   const ps = [...r.players.values()];
   r.state = 'flight'; r.flightEnd = now() + FLIGHT_TIME;
   bcast(r, { t: 'flight', theme: r.map.theme, secs: FLIGHT_TIME, roles: ps.map(p => ({ id: p.id, role: p.role, mt: p.mt })) });
+}
+function sizeSoccer(r) {
+  if (!r.map || !r.map.soccer) return;
+  for (const p of r.players.values()) if (p.role === 'monster') { p.r = 16; p.soccerSize = 1; }
+}
+function doTrick(r, p, k) {
+  if (!r.map || !r.map.soccer || r.state !== 'playing' || !p.alive || p.escaped) return;
+  if (!V20 || !V20.TRICKS.some(t => t.k === k)) return;
+  const t = now(); if (p.trickUntil > t) return;
+  p.trick = k; p.trickUntil = t + 0.85;
+  const b = r.map.soccer.ball, a = p.a || 0;
+  const fx = Math.cos(a), fy = Math.sin(a);
+  if (k === 'rainbow') { b.vx = fx * 220; b.vy = fy * 220; b.h = 2.4; }
+  else if (k === 'stepover') { p.x += fx * 18; p.y += fy * 18; }
+  else if (k === 'elastico') { b.vx = -fy * 260; b.vy = fx * 260; }
+  else if (k === 'roulette') { p.a = a + Math.PI; b.vx = -fx * 180; b.vy = -fy * 180; }
+  else if (k === 'nutmeg') { b.vx = fx * 340; b.vy = fy * 340; }
+  else if (k === 'bicycle') { b.vx = -fx * 300; b.vy = -fy * 300; b.h = 2.8; }
+  else if (k === 'scorpion') { b.vx = -fx * 260; b.vy = -fy * 260; b.h = 2.2; }
+  else if (k === 'rabona') { b.vx = (fx * .4 - fy) * 280; b.vy = (fy * .4 + fx) * 280; }
+  bcast(r, { t: 'trick', id: p.id, k });
 }
 function placeArena(r) {
   const pens = r.map.pens || [];
@@ -744,6 +766,8 @@ function tickFly(p, t, dt) {
 function tickSoccer(r, dt) {
   const S = r.map && r.map.soccer; if (!S || r.state !== 'playing') return;
   const b = S.ball; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.98; b.vy *= 0.98;
+  if (b.h == null) b.h = 0.55;
+  if (b.h > 0.55) { b.h = Math.max(0.55, b.h - 3.2 * dt); }
   for (const p of r.players.values()) {
     if (!p.alive || p.escaped) continue;
     const d = Math.hypot(p.x - b.x, p.y - b.y);
@@ -872,6 +896,9 @@ function useAbility(r, p) {
   const nearest = () => surv.slice().sort((a, b) => dist(a, p) - dist(b, p))[0], within = d => surv.filter(s => dist(s, p) < d), say = (s, msg) => send(s, { t: 'event', msg, kind: 'bad' });
   const appearNear = (tg, d0, d1) => { for (let k = 0; k < 60; k++) { const a = Math.random() * 6.283, d = d0 + Math.random() * (d1 - d0), x = clamp(tg.x + Math.cos(a) * d, 60, r.map.w - 60), y = clamp(tg.y + Math.sin(a) * d, 60, r.map.h - 60); if (!collides(r.map, x, y, p.r)) { p.x = x; p.y = y; p.a = Math.atan2(tg.y - y, tg.x - x); return true; } } Object.assign(p, freeSpot(r.map, p.r, tg, d1)); return true; };
   switch (p.mt) {
+    case 'pickvein': { const tg = nearest(); if (tg && dist(tg, p) < 90) { tg.st.stun = t + 1.1; hurtSurvivor(r, tg, 24, p); } break; }
+    case 'hornskew': { p.st.dash = t + 1.1; for (const s of within(150)) { hurtSurvivor(r, s, 20, p); shove(r, s, p, 70); } break; }
+    case 'ironmaul': { const tg = nearest(); if (tg && dist(tg, p) < 80) { hurtSurvivor(r, tg, 32, p); shove(r, tg, p, 140); tg.st.stun = t + 1.2; } break; }
     case 'grinmaw': surv.filter(s => dist(s, p) < 520 && (s.keys && (s.keys.sprint || s.stamina < 90))).forEach(s => s.st.reveal = t + 6); event(r, 'Grinmaw turns toward the sound of running feet.', 'bad'); break;
     case 'blankform': { const tg = nearest(); if (tg && dist(tg, p) < 280) { appearNear(tg, 40, 80); tg.st.stun = t + 1.1; } break; }
     case 'tidefang': { p.st.dash = t + 1.4; const tg = nearest(); if (tg && dist(tg, p) < 360) { tg.x = p.x; tg.y = p.y; } break; }
@@ -1211,6 +1238,7 @@ function step() {
         r.map = genMap(win); bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || [])]); sendMap(r);
         const center = { x: r.map.w / 2, y: r.map.h / 2 };
         for (const p of r.players.values()) Object.assign(p, freeSpot(r.map, p.r || 16, p.role === 'survivor' ? center : null, 180));
+        sizeSoccer(r);
       }
       startReveal(r);
     }
@@ -1329,7 +1357,7 @@ function snapshot(r, t) {
       }
       const st = {}; for (const k in p.st) if (p.st[k] > t) st[k] = 1;
       if (me.role === 'monster' && me.st.sight > t && p.role === 'survivor') st.reveal = 1;
-      const q = { id: p.id, n: p.name, c: p.color, x: Math.round(p.x), y: Math.round(p.y), a: +p.a.toFixed(2), role: p.role, mt: p.mt, al: p.alive, es: p.escaped, h: r.host === p.id, b: p.bot, st, sc: p.score, lk: lookStr(p.look), sk: p.role === 'monster' ? p.skin : undefined, fm: p.role === 'monster' && ['drnowhere', 'megalodon', 'fester', 'wendigo'].includes(p.mt) ? monForm(r, p) : undefined, bt: p.boat || undefined, pf: r.state === 'lobby' ? p.pref : undefined, em: p.emoteUntil > t ? p.emote : undefined, seat: p.seated ? 1 : undefined, fl: p.fl || 0, alt: +((p.alt || 0).toFixed(2)), au: p.role === 'survivor' ? (p.auraKind || '') : undefined };
+      const q = { id: p.id, n: p.name, c: p.color, x: Math.round(p.x), y: Math.round(p.y), a: +p.a.toFixed(2), role: p.role, mt: p.mt, al: p.alive, es: p.escaped, h: r.host === p.id, b: p.bot, st, sc: p.score, lk: lookStr(p.look), sk: p.role === 'monster' ? p.skin : undefined, fm: p.role === 'monster' && ['drnowhere', 'megalodon', 'fester', 'wendigo'].includes(p.mt) ? monForm(r, p) : undefined, bt: p.boat || undefined, pf: r.state === 'lobby' ? p.pref : undefined, em: p.emoteUntil > t ? p.emote : undefined, seat: p.seated ? 1 : undefined, fl: p.fl || 0, alt: +((p.alt || 0).toFixed(2)), au: p.role === 'survivor' ? (p.auraKind || '') : undefined, tr: p.trickUntil > t ? p.trick : undefined, sz: p.soccerSize ? 1 : undefined };
       if (r.state === 'playing') { q.hp = Math.round(p.hp / p.maxHp * 100); if (p.role === 'survivor') { const s = p.inv[p.sel]; q.w = s ? s.k : null; q.ar = (p.vest > 0 ? 1 : 0) | (p.helmet > 0 ? 2 : 0); } }
       ps.push(q);
     }
@@ -1397,7 +1425,9 @@ function handleConnection(ws) {
           if (m.max) { r.max = clamp(parseInt(m.max) || r.max, Math.max(MIN_START, r.players.size), MAX_CAP); }
           if (typeof m.isPublic === 'boolean') r.isPublic = m.isPublic;
           if (ROUND_LENS.includes(+m.roundLen)) r.roundLen = +m.roundLen;
-          bcast(r, { t: 'settings', max: r.max, isPublic: r.isPublic, roundLen: r.roundLen });
+          if (typeof m.theme === 'string') r.themePick = THEMES.includes(m.theme) ? m.theme : null;
+          if (['story', 'normal', 'hard'].includes(m.diff)) r.diff = m.diff;
+          bcast(r, { t: 'settings', max: r.max, isPublic: r.isPublic, roundLen: r.roundLen, map: r.themePick || '', diff: r.diff });
         } break;
         case 'emote': if (p) { const e = EMOTE_ALIAS[m.e] || m.e; if (EMOTES.includes(e) && (e === 'wave' || (p.emotes && p.emotes.has(e)))) { p.emote = e; p.emoteUntil = now() + (EMOTE_LEN[e] || 3); } } break;
         case 'profile': if (p) { p.look = cleanLook(m.look); { const pf = m.pref === 'monochrome' ? 'boisvert' : m.pref; p.pref = MKEYS.includes(pf) ? pf : null; } p.skin = MSKINS.includes(m.skin) ? m.skin : 'classic'; p.kit = (Array.isArray(m.kit) ? m.kit : []).filter(k => SUPPLIES.includes(k)).slice(0, KIT_MAX); p.gearOwned = (Array.isArray(m.gear) ? m.gear : []).filter(k => GEAR_KEYS.includes(k)); p.gearOn = (Array.isArray(m.gearOn) ? m.gearOn : []).filter(k => p.gearOwned.includes(k)); p.emotes = new Set(['wave']); for (const raw of (Array.isArray(m.emotes) ? m.emotes : [])) { const e = EMOTE_ALIAS[raw] || raw; if (EMOTES.includes(e)) p.emotes.add(e); } if (r) bcast(r, { t: 'event', msg: p.pref ? `${p.name} wants to play ${MONSTERS[p.pref].name}` : `${p.name} updated their look`, kind: '' }); } break;
@@ -1405,6 +1435,8 @@ function handleConnection(ws) {
         case 'loadout': if (r && r.state === 'pick' && p.role === 'survivor') { const kit = (Array.isArray(m.k) ? m.k : []).filter(k => ITEMS[k] && (ITEMS[k].type === 'gun' || ITEMS[k].type === 'melee')).slice(0, 3); if (kit.length) r.picks[p.id] = kit; } break;
         case 'task': if (r && r.state === 'playing' && r.map.arcade && p.role === 'survivor') { r.tasks = r.tasks || new Set(); r.tasks.add(p.id + ':' + m.id); if (r.tasks.size >= (r.map.tasksNeed || 4)) { for (const s of r.players.values()) if (s.role === 'survivor') { s.escaped = true; s.earn += 60; } checkEnd(r); } } break;
         case 'cheat': if (r && p) applyCheat(r, p, String(m.h || '')); break;
+        case 'trick': if (r && p) doTrick(r, p, String(m.k || '')); break;
+        case 'story': if (r && r.state === 'lobby') { r.themePick = 'Vice Harbor'; r.diff = 'story'; bcast(r, { t: 'settings', max: r.max, isPublic: r.isPublic, roundLen: r.roundLen, map: r.themePick, diff: r.diff }); event(r, `${p.name} picked Story: Vice Harbor.`, 'good'); } break;
         case 'leave': if (p) { removeFromRoom(p); p = null; } break;
       }
     },

@@ -117,5 +117,41 @@ check('arena walls hold players until the pick ends, then drop', () => {
   delete process.env.TEST_ROLES;
 });
 
+check('soccer tricks, same-size monsters, story entry, and the seven brute roles', () => {
+  assert.equal(Core.V20.TRICKS.length, 8);
+  for (const k of ['sawdrone', 'rotbrute', 'mauljack', 'pickvein', 'hornskew', 'hookshade', 'ironmaul']) assert.ok(Core.MONSTERS[k], k);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="bstory"/);
+  assert.match(html, /id="hstory"/);
+  assert.match(html, /id="trickbar"/);
+  process.env.THEME = 'Night Pitch';
+  process.env.TEST_ROLES = 'humans-survive';
+  const a = { readyState: 1, msgs: [], send(s) { this.msgs.push(JSON.parse(s)); } };
+  const b = { readyState: 1, msgs: [], send(s) { this.msgs.push(JSON.parse(s)); } };
+  const ca = Core.handleConnection(a), cb = Core.handleConnection(b);
+  ca.message(JSON.stringify({ t: 'create', player: 'Alex', name: 'Pitch', max: 4, theme: 'Night Pitch' }));
+  const code = a.msgs.find(m => m.t === 'joined').code;
+  cb.message(JSON.stringify({ t: 'join', code, player: 'Blair' }));
+  const room = [...Core.rooms.values()].find(r => r.code === code);
+  ca.message(JSON.stringify({ t: 'story' }));
+  assert.equal(room.themePick, 'Vice Harbor');
+  room.themePick = 'Night Pitch'; room.diff = 'normal';
+  ca.message(JSON.stringify({ t: 'addBot' }));
+  room.boarded = [...room.players.values()].map(p => p.id);
+  ca.message(JSON.stringify({ t: 'start' }));
+  for (let i = 0; i < 8 && room.state !== 'playing'; i++) { room.revealEnd = 0; room.flightEnd = 0; room.pickEnd = 0; Core.step(); }
+  assert.equal(room.map.theme, 'Night Pitch');
+  const mon = [...room.players.values()].find(p => p.role === 'monster');
+  const surv = [...room.players.values()].find(p => p.role === 'survivor');
+  assert.equal(mon.r, surv.r);
+  const ball = room.map.soccer.ball;
+  const vx = ball.vx;
+  ca.message(JSON.stringify({ t: 'trick', k: 'rainbow' }));
+  assert.equal(surv.trick, 'rainbow');
+  assert.ok(ball.h > 1 || ball.vx !== vx);
+  delete process.env.THEME;
+  delete process.env.TEST_ROLES;
+});
+
 if (failed) process.exit(1);
 console.log('v20 checks passed');

@@ -1300,6 +1300,27 @@ B.brinewraith = r => {
   const head = grp(body, [0, 1.95, 0], 'head'); add(head, G.sph(.16, 12, 10), wet);
   for (const sx of [-1, 1]) { const l = limb(body, [sx * .1, .65, 0], .5, .05, wet, wet, .45); l.name = sx < 0 ? 'legL' : 'legR'; }
 };
+B.pickvein = r => {
+  const cloth = mat('#3a3428', { map: 'cloth', r: .85 }), skin = mat('#8a6a4a', { r: .6 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.cap(.2, .85), cloth, [0, 1.15, 0]);
+  const head = grp(body, [0, 1.85, 0], 'head'); add(head, G.sph(.16, 12, 10), skin); add(head, G.cyl(.18, .18, .08, 10), mat('#c8a040', { m: .4 }), [0, .14, 0]);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .12, .7, 0], .55, .06, cloth, cloth, .5); l.name = sx < 0 ? 'legL' : 'legR'; }
+  const arm = limb(body, [.26, 1.45, 0], .55, .05, skin, skin, .5); arm.name = 'armR';
+  add(arm, G.cyl(.03, .03, .7, 6), mat('#5a3a20'), [0, -.7, 0]); add(arm, G.box(.22, .06, .08), mat('#8a9098', { m: .7 }), [0, -1.05, .04]);
+};
+B.hornskew = r => {
+  const hide = mat('#3a2820', { map: 'fur', r: .8 }), bone = mat('#e8dcc0', { r: .4 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.32, 14, 10), hide, [0, 1.15, 0], [0, 0, 0], [1.1, 1.2, .85]);
+  const head = grp(body, [0, 1.75, .1], 'head'); add(head, G.sph(.18, 12, 10), hide);
+  for (const sx of [-1, 1]) { add(head, G.cone(.05, .38, 6), bone, [sx * .12, .22, -.02], [0, 0, sx * .4]); }
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .14, .7, 0], .55, .07, hide, hide, .5); l.name = sx < 0 ? 'legL' : 'legR'; const a = limb(body, [sx * .32, 1.4, 0], .5, .05, hide, hide, .45); a.name = sx < 0 ? 'armL' : 'armR'; add(a, G.cone(.03, .28, 5), bone, [0, -.7, .08], [Math.PI, 0, 0]); }
+};
+B.ironmaul = r => {
+  const hide = mat('#4a4038', { map: 'skin', r: .7 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.55, 16, 12), hide, [0, 1.35, 0], [0, 0, 0], [1.25, 1.15, .95]);
+  const head = grp(body, [0, 2.2, .08], 'head'); add(head, G.sph(.22, 12, 10), hide);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .22, .8, 0], .6, .12, hide, hide, .55); l.name = sx < 0 ? 'legL' : 'legR'; const a = limb(body, [sx * .55, 1.7, 0], .7, .12, hide, hide, .6); a.name = sx < 0 ? 'armL' : 'armR'; add(a, G.sph(.16, 10, 8), hide, [0, -.85, 0]); }
+};
 
 const TEMPLATE = {};
 export function buildMonster(kind) {
@@ -1333,7 +1354,7 @@ function locustScreen() {
   _lscr = new THREE.CanvasTexture(c); _lscr.colorSpace = THREE.SRGBColorSpace; return _lscr;
 }
 export function monsterHeight(kind) { const [b, a] = String(kind).split('#'); if (b === 'fester') return 2.25 * (1 + (+a || 0) * .12); return { sirenhead: 8.2, cartooncat: 4.0, locust: 3.9, dn_conezone: 3.0, dn_sixarm: 4.5, dn_guilt: 4.1, sonicexe: 2.1, demogorgon: 3.1, boisvert: 2.6, wendigo: 3.2, wendigo_h: 2.1,
-  megalodon: 3.0, megalodon_h: 4.0, kraken: 7.0, cthulhu: 7.8, leviathan: 5.2, mosasaurus: 3.0, nessie: 6.0, spinosaurus: 6.4, trex: 5.2, quetzalcoatlus: 4.6, yeti: 3.6, bigfoot: 3.1, dragon: 4.6, chupacabra: 1.6, vampire: 2.2, gargoyle: 2.6, grinmaw: 1.1, blankform: 2.5, tidefang: 1.4, sawdrone: 2.2, rotbrute: 2.6, mauljack: 2.6, hookshade: 2.1, mothwing: 2.2, keenwail: 2.3, veilpelt: 2.0, brinewraith: 2.2 }[b] || 2.8; }
+  megalodon: 3.0, megalodon_h: 4.0, kraken: 7.0, cthulhu: 7.8, leviathan: 5.2, mosasaurus: 3.0, nessie: 6.0, spinosaurus: 6.4, trex: 5.2, quetzalcoatlus: 4.6, yeti: 3.6, bigfoot: 3.1, dragon: 4.6, chupacabra: 1.6, vampire: 2.2, gargoyle: 2.6, grinmaw: 1.1, blankform: 2.5, tidefang: 1.4, sawdrone: 2.2, rotbrute: 2.6, mauljack: 2.6, hookshade: 2.1, mothwing: 2.2, keenwail: 2.3, veilpelt: 2.0, brinewraith: 2.2, pickvein: 2.1, hornskew: 2.2, ironmaul: 2.8 }[b] || 2.8; }
 export const DN_MODELS = ['drnowhere', 'dn_conezone', 'dn_nightmare', 'dn_sixarm', 'dn_guilt'];
 export function modelKey(mt, fm) { return mt === 'drnowhere' ? DN_MODELS[fm || 0] : mt === 'megalodon' && fm === 1 ? 'megalodon_h' : mt === 'fester' ? 'fester#' + (fm || 0) : mt === 'wendigo' ? (fm === 1 ? 'wendigo_h' : 'wendigo') : mt; }
 

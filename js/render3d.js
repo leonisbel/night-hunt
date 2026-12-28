@@ -21,6 +21,17 @@ const WALLPBR = { brick: 'brick', concrete: 'concrete', wood: 'oldwood', stone: 
 export const S = 1 / 20; // simulation pixels -> metres
 const W3 = (x, y, h = 0) => new THREE.Vector3(x * S, h, y * S);
 const lerp = (a, b, k) => a + (b - a) * k;
+function poseTrick(o, k, t) {
+  const parts = o.userData.parts || {}, u = (Math.sin(t * 10) + 1) / 2;
+  if (k === 'rainbow') { o.position.y += 0.35 + u * 0.4; if (parts.legR) parts.legR.rotation.x = -1.4; }
+  else if (k === 'stepover') { if (parts.legL) parts.legL.rotation.x = 1.1; if (parts.legR) parts.legR.rotation.y = 0.6; }
+  else if (k === 'elastico') { o.rotation.z = Math.sin(t * 14) * 0.25; if (parts.legR) parts.legR.rotation.z = 0.8; }
+  else if (k === 'roulette') { o.rotation.y += t * 8; }
+  else if (k === 'nutmeg') { if (parts.legR) parts.legR.rotation.x = -1.2; }
+  else if (k === 'bicycle') { o.rotation.x = -1.2; o.position.y += 0.8; if (parts.legL) parts.legL.rotation.x = -1.6; if (parts.legR) parts.legR.rotation.x = 0.8; }
+  else if (k === 'scorpion') { o.rotation.x = 0.9; if (parts.legR) parts.legR.rotation.x = 1.8; }
+  else if (k === 'rabona') { if (parts.legL) parts.legL.rotation.y = 1.1; if (parts.legR) parts.legR.rotation.x = -0.9; }
+}
 const _bv = new THREE.Vector3();
 const angLerp = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * k; };
 
@@ -644,6 +655,7 @@ export class World {
     if ((this.lodT -= dt) <= 0 && this.lod) { this.lodT = .25; const R0 = this.map.theme === 'Helipad Lobby' ? 1e9 : this.map.islands ? 150 : 115;
       for (const o of this.lod) { const dx = o.position.x - px, dz = o.position.z - pz, rr = R0 + o.userData.lr; o.visible = dx * dx + dz * dz < rr * rr; } }
     GU.uTime.value = t; this.fx.u.uTime.value = t;
+    if (this.soccerBall && snap.soccer && snap.soccer.ball) { const b = snap.soccer.ball; this.soccerBall.position.set(b.x * S, b.h || .55, b.y * S); }
     if (this.lobbyDress) this.lobbyDress.tick(t, dt, md, snap);
     if (this.future) this.future.tick(t);
     if (this.miami) this.miami.tick(t);
@@ -774,6 +786,9 @@ export class World {
       let yaw = Math.atan2(Math.cos(p.a), Math.sin(p.a)); c.yaw = angLerp(c.yaw, yaw, Math.min(1, dt * 12));
       const feet = d.alt != null ? d.alt : (p.alt != null ? p.alt : (p.fl || 0) * 4.2);
       o.position.set(x, feet, z); o.rotation.y = c.yaw;
+      if (this.map && this.map.soccer && p.role === 'monster' && st !== 'lobby') { const h = monsterHeight(modelKey(p.mt, p.fm)) || 2.2; o.scale.setScalar(1.78 / h); }
+      else o.scale.setScalar(1);
+      if (p.tr) poseTrick(o, p.tr, t);
       if (p.sk) tickSkinFx(o, t);
       const parts = o.userData.parts, sp = Math.min(c.speed / 6, 1.6);
       c.phase += dt * (3 + c.speed * 1.6);

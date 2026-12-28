@@ -44,6 +44,7 @@
     <div class="priv"><label><input type="radio" name="priv" value="friends" checked> 🔒 Private <small>join with a code</small></label>
     <label><input type="radio" name="priv" value="public"> 🌍 Public <small>listed in the browser</small></label></div>
     <button id="bcreate" class="big">Create Server</button>
+    <button id="bstory" class="big" type="button">Play Story</button>
   </div>
   <div id="tab-join" class="tab hide"><label>Server code <input id="jcode" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase"></label><button id="bjoin" class="big">Join</button></div>
   <div id="tab-browse" class="tab hide"><div id="slist">Loading…</div><button id="brefresh">Refresh</button></div>
@@ -68,7 +69,8 @@
   <div id="hostbox" class="hide"><b>Host controls</b><div><button id="bstart" class="big">🚁 Take off!</button></div>
     <div><button id="baddbot">+ Bot</button><button id="bkick">− Bot</button></div>
     <label>Round <select id="hround"><option value="300">5 min</option><option value="420">7 min</option><option value="600">10 min</option></select></label>
-    <label>Max <input id="hmax" type="number" min="2" max="15"></label> <label><input type="checkbox" id="hpub"> Public</label></div>
+    <label>Max <input id="hmax" type="number" min="2" max="15"></label> <label><input type="checkbox" id="hpub"> Public</label>
+    <button id="hstory" type="button">Story: Vice Harbor</button></div>
   <div id="lobbyhint"></div>
   <div id="zoneprompt" class="hide"></div><div id="skypick" class="hide"></div><div id="p2over"></div><div id="p2warn" class="hide"></div>
   <div id="events"></div>
@@ -91,6 +93,7 @@
 <div id="pickcard" class="panel hide"></div>
 <div id="minicard" class="panel hide"><b>Arcade cabinet</b><div id="minibody"></div><button type="button" id="miniclose">Leave</button></div>
 <div id="storycard" class="panel hide"></div>
+<div id="trickbar" class="hide"></div>
 <div id="arrows"></div>
 <div id="touch">
   <div id="joyzone"><div id="joybase"><div id="joyknob"></div></div><span class="zl">MOVE</span></div>

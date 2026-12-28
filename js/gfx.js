@@ -18,9 +18,9 @@ export const AUTO = DOC && !new URLSearchParams(location.search).get('gfx') && !
 const PRESETS = {
   //       pixel ratio cap, MSAA, moon shadow map, flashlight shadow, SSAO taps, volumetric steps (+shadowed shafts), bloom mips, DOF, foliage density, PCSS
   low:   { pr: 1,    msaa: 0, shadow: 0,    flashShadow: 256,  ssao: 0,  vol: 0,  volShadow: false, bloom: 0, dof: false, fol: .28, pcss: false, aniso: 1,  realFol: false },
-  med:   { pr: 1.3,  msaa: 0, shadow: 1024, flashShadow: 512,  ssao: 0,  vol: 14, volShadow: false, bloom: 6, dof: false, fol: .58, pcss: false, aniso: 4,  realFol: false },
-  high:  { pr: 1.95, msaa: 4, shadow: 2048, flashShadow: 1024, ssao: 18, vol: 28, volShadow: true,  bloom: 8, dof: true,  fol: 1.08, pcss: true,  aniso: 8,  realFol: true },
-  ultra: { pr: 2,    msaa: 4, shadow: 4096, flashShadow: 2048, ssao: 24, vol: 42, volShadow: true,  bloom: 9, dof: true,  fol: 1.6, pcss: true,  aniso: 16, realFol: true },
+  med:   { pr: 1.4,  msaa: 0, shadow: 1024, flashShadow: 512,  ssao: 0,  vol: 16, volShadow: false, bloom: 7, dof: false, fol: .66, pcss: false, aniso: 4,  realFol: false },
+  high:  { pr: 2,    msaa: 4, shadow: 2048, flashShadow: 1024, ssao: 20, vol: 32, volShadow: true,  bloom: 9, dof: true,  fol: 1.16, pcss: true,  aniso: 8,  realFol: true },
+  ultra: { pr: 2,    msaa: 4, shadow: 4096, flashShadow: 2048, ssao: 26, vol: 46, volShadow: true,  bloom: 10, dof: true,  fol: 1.7, pcss: true,  aniso: 16, realFol: true },
 };
 export const GFX = { tier: TIER, ...PRESETS[TIER] };
 export function setTier(t) { try { if (t === 'auto') localStorage.removeItem('nh_gfx'); else localStorage.setItem('nh_gfx', t); } catch (e) { /* ignore */ } }
