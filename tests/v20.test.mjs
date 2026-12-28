@@ -90,6 +90,7 @@ check('v2.0 maps, monsters, vehicles, clothing, and hashed cheats are present', 
   assert.ok(Core.genMap('Neon Arcade').cabinets.length >= 7);
   assert.ok(Core.genMap('Night Pitch').goals.length === 2);
   assert.ok(Core.genMap('Vice Harbor').story);
+  assert.ok(Core.genMap('Vice Harbor').bld.filter(b => b.kind === 'spire').length >= 70, 'Vice Harbor city fill');
 });
 
 check('arena walls hold players until the pick ends, then drop', () => {
@@ -146,6 +147,8 @@ check('soccer tricks, same-size monsters, story entry, and the seven brute roles
   assert.match(gfx, /vol: 44/);
   assert.match(gfx, /if \(coarse\) return 'high'/);
   assert.equal(gfx.includes('adaptPr'), false);
+  assert.match(rend, /this\.mobile = GFX\.tier === 'low'/);
+  assert.match(readFileSync(new URL('../js/realism.js', import.meta.url), 'utf8'), /LOW = TIER === 'low'/);
   assert.match(readFileSync(new URL('../js/skinfx.js', import.meta.url), 'utf8'), /storm/);
   assert.ok(Core.MSKINS.includes('storm') && Core.MSKINS.includes('bone'));
   assert.ok(Core.OUTFITS.includes('circuit') && Core.OUTFITS.includes('royal'));

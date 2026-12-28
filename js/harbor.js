@@ -74,9 +74,43 @@ export function dressHarbor(map, tier) {
   if (!map || !map.story) return { group, tick() {} };
   for (const b of map.bld || []) if (b.kind === 'spire') group.add(tower(b, 0, low));
   const roadMat = new THREE.MeshStandardMaterial({ color: '#1a222c', roughness: 0.12, metalness: 0.55, envMapIntensity: 1.4 });
+  const walkMat = new THREE.MeshStandardMaterial({ color: '#c8c2b6', roughness: 0.86, metalness: 0.04 });
+  const lotMat = new THREE.MeshStandardMaterial({ color: '#8d8680', roughness: 0.9 });
+  for (const b of map.bld || []) {
+    const lot = new THREE.Mesh(new THREE.PlaneGeometry(b.w * S + 1.6, b.h * S + 1.6), lotMat);
+    lot.rotation.x = -Math.PI / 2; lot.position.set((b.x + b.w / 2) * S, 0.02, (b.y + b.h / 2) * S); lot.receiveShadow = true; group.add(lot);
+  }
   for (const road of map.roads || []) {
     const rd = new THREE.Mesh(new THREE.PlaneGeometry(road.w * S, road.h * S), roadMat);
     rd.rotation.x = -Math.PI / 2; rd.position.set((road.x + road.w / 2) * S, 0.04, (road.y + road.h / 2) * S); rd.receiveShadow = true; group.add(rd);
+    const alongX = road.w >= road.h;
+    const walk = new THREE.Mesh(new THREE.PlaneGeometry(alongX ? road.w * S : 2.2, alongX ? 2.2 : road.h * S), walkMat);
+    walk.rotation.x = -Math.PI / 2;
+    walk.position.set((road.x + road.w / 2) * S + (alongX ? 0 : road.w * S * 0.5 + 1.2), 0.035, (road.y + road.h / 2) * S + (alongX ? road.h * S * 0.5 + 1.2 : 0));
+    walk.receiveShadow = true; group.add(walk);
+  }
+  if (!low) {
+    const parked = ['#c43a3a', '#2a4a7a', '#e8e4dc', '#1a1c22', '#d8a020'];
+    for (let i = 0; i < 28; i++) {
+      const car = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.52, 1.4), std(parked[i % parked.length], { m: 0.5, r: 0.3 }));
+      body.position.y = 0.48; car.add(body);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.38, 1.22), glass('#b9d4e4'));
+      cab.position.set(-0.15, 0.86, 0); car.add(cab);
+      const road = map.roads[i % map.roads.length];
+      const alongX = road.w >= road.h;
+      car.position.set(alongX ? (road.x + 180 + i * 280) * S : (road.x + road.w + 36) * S, 0, alongX ? (road.y + road.h + 36) * S : (road.y + 160 + i * 240) * S);
+      if (alongX) car.rotation.y = Math.PI / 2;
+      group.add(car);
+    }
+    for (let i = 0; i < 22; i++) {
+      const x = 18 + (i * 19) % Math.max(24, map.w * S - 36);
+      const z = 14 + (i % 5) * 18;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 2.4, 6), std('#8d6236', { r: 0.88 }));
+      trunk.position.set(x, 1.2, z); group.add(trunk);
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(1.15, 8, 6), std('#2f9a42', { r: 0.7 }));
+      crown.position.set(x, 2.7, z); group.add(crown);
+    }
   }
   const lampN = low ? 10 : 36;
   for (let i = 0; i < lampN; i++) {

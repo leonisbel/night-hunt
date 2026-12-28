@@ -284,7 +284,7 @@ function makeMat(src, name, span, o) {
   const [ux, uy] = span; let rx = ux * (s.d || 1), ry = uy * (s.d || 1);
   if (o.isSkinnedMesh && o.geometry.userData.boxUV) { rx = ry = (o.userData.lenM || 8) * (s.d || 1); }
   if (s.keepMap && src.map) { m.map = src.map; if (o.isSkinnedMesh) rx = ry = 18; }
-  if (LOW) { rx *= .7; ry *= .7; } // phones: coarser, softer detail (less shimmer on small screens)
+  if (LOW) { rx *= .7; ry *= .7; } // Low tier only: coarser detail. Phones on High keep the full maps.
   if (set) { m.normalMap = rep(set.nor, rx, ry); const k = (s.ns ?? 1) * (LOW ? .5 : 1.35); m.normalScale.set(k, k); m.roughnessMap = rep(set.rough, rx, ry); if (!m.map) m.map = rep(set.col, rx, ry); }
   if (s.wet) m.color.multiplyScalar(.82); if (s.dirt) m.color.multiplyScalar(s.dirt);
   if (!LOW) { if (s.sh) { m.sheen = s.sh; m.sheenRoughness = s.shr ?? .5; m.sheenColor = src.color.clone().lerp(new THREE.Color('#ffffff'), .35); }

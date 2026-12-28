@@ -199,6 +199,21 @@
     lanes.forEach((x, i) => block(x + 40, 2560, 400, 300, 2 + (i % 3), 'QUAY ' + (i + 1), i % 2 ? 'slab' : 'curve', '#ffe6b0'));
     lanes.forEach((x, i) => block(x + 50, 3480, 360, 260, 2 + (i % 2), 'WARE ' + (i + 1), 'midrise', '#c8d0d8'));
     lanes.slice(0, 7).forEach((x, i) => block(x + 60, 4300, 340, 240, 2, 'DOCK ' + (i + 1), 'midrise', '#c8d0d8'));
+    const roadsSoon = [
+      { x: 80, y: 760, w: W - 160, h: 100 }, { x: 80, y: 1500, w: W - 160, h: 100 }, { x: 80, y: 2360, w: W - 160, h: 100 },
+      { x: 80, y: 3180, w: W - 160, h: 90 }, { x: 80, y: 5000, w: W - 160, h: 90 },
+      { x: 900, y: 80, w: 90, h: 5000 }, { x: 3200, y: 80, w: 90, h: 5000 }, { x: 5600, y: 80, w: 90, h: 4200 }, { x: 7800, y: 80, w: 90, h: 4200 },
+    ];
+    const hitsRoad = (x, y, w, h) => roadsSoon.some(r => x < r.x + r.w + 24 && x + w > r.x - 24 && y < r.y + r.h + 24 && y + h > r.y - 24);
+    const hitsBld = (x, y, w, h) => m.bld.some(b => x < b.x + b.w + 18 && x + w > b.x - 18 && y < b.y + b.h + 18 && y + h > b.y - 18);
+    let fillN = 0;
+    for (const [y, h, floors] of [[180, 340, 6], [1000, 300, 4], [1780, 280, 3], [2580, 250, 2], [3500, 220, 2], [4320, 200, 2]]) {
+      for (let x = 160; x < W - 280; x += 210) {
+        const w = 170 + (fillN % 3) * 16;
+        if (hitsRoad(x, y, w, h) || hitsBld(x, y, w, h)) continue;
+        block(x, y, w, h, floors + (fillN % 3), 'FILL ' + (++fillN), shapes[fillN % shapes.length], lights[fillN % lights.length]);
+      }
+    }
     m.roads = [
       { x: 80, y: 760, w: W - 160, h: 100 },
       { x: 80, y: 1500, w: W - 160, h: 100 },
