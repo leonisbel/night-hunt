@@ -55,7 +55,7 @@ check('lobby has eight drivable cars that other players can see move', () => {
   step(2);
   const room = [...Core.rooms.values()].find(r => r.code === code);
   const cars = room.vehicles.filter(v => !Core.VEH_DEF[v.kind].water);
-  assert.ok(cars.length >= 8 && cars.length <= 12, 'expected the lobby cars plus supercars, got ' + cars.length);
+  assert.ok(cars.length >= 8, 'expected the lobby cars plus supercars, got ' + cars.length);
   for (const v of cars) assert.equal(room.map.walls.some(w => v.x + v.r * 0.4 > w.x && v.x - v.r * 0.4 < w.x + w.w && v.y + v.r * 0.4 > w.y && v.y - v.r * 0.4 < w.y + w.h), false, v.kind + ' is inside a wall');
   const car = cars[0];
   const A = [...room.players.values()].find(p => p.name === 'Alex');

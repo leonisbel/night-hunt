@@ -38,6 +38,14 @@ const THEMES = {
   'Vampire Castle': { ground: 'dirt', grep: 4, ground2: 'grass', wall: 'stone', fog: '#160c16', dens: .038, sky: '#4a2a50', gnd: '#0c080c', hemi: .58, moon: .85, moonC: '#ff9a8a', lamps: 10, tree: 'dead', wisps: 0, wallH: 3.4 , pg: 'trail', prep: 3, pg2: 'grass', hdri: 'clear', skyT: [.42, .22, .28], vd: .055, cg: [[.016, .004, .01], [1.02, .98, 1], [1.06, .92, .98], .85] },
   'Fester Street': { ground: 'grass', grep: 4, wall: 'brick', fog: '#14141c', dens: .032, sky: '#3a3a54', gnd: '#0c0c10', hemi: .62, moon: .6, lamps: 0, tree: 'round', wisps: 0, wallH: 3.2, streets: true , pg: 'grass', prep: 3, hdri: 'milky', skyT: [.24, .24, .34], vd: .04, cg: [[.008, .008, .016], [1, 1, 1.02], [.98, .98, 1.04], .8] },
   'Neon Spire': { ground: 'asphalt', grep: 6, wall: 'concrete', fog: '#101826', dens: .0072, sky: '#24344c', gnd: '#0a0c12', hemi: 1.18, moon: 1.08, lamps: 0, tree: 'round', wisps: 4, wallH: 4.2, streets: true, pg: 'asphalt', prep: 5, hdri: 'clear', skyT: [.2, .24, .36], vd: .014, wet: .94, cg: [[.008, .014, .026], [1.02, 1.02, 1.05], [.96, 1.04, 1.14], 1.04] },
+  'Lava Colosseum': { ground: 'dirt', grep: 4, wall: 'stone', fog: '#2a1008', dens: .03, sky: '#4a2010', gnd: '#1a0804', hemi: .7, moon: .8, moonC: '#ff8a40', lamps: 6, tree: 'dead', wisps: 8, wallH: 4.2, pg: 'dirt', prep: 3, hdri: 'storm', skyT: [.5, .22, .12], vd: .04, cg: [[.04, .01, .004], [1.08, .96, .9], [1.1, .9, .8], .9] },
+  'Frozen Citadel': { ground: 'snow', grep: 5, wall: 'stone', fog: '#8aa0b8', dens: .028, sky: '#c8d8ec', gnd: '#8aa0b0', hemi: 1.1, moon: 1, lamps: 4, tree: 'snowpine', wisps: 0, wallH: 4.4, snow: true, pg: 'snow', prep: 3.5, hdri: 'milky', skyT: [.5, .58, .7], vd: .03, cg: [[.02, .024, .03], [1, 1.02, 1.06], [.95, 1, 1.1], .85] },
+  'Neon Rooftop': { ground: 'asphalt', grep: 6, wall: 'concrete', fog: '#101018', dens: .02, sky: '#1a1430', gnd: '#0a0a12', hemi: .9, moon: .8, lamps: 0, tree: 'round', wisps: 2, wallH: 4.2, pg: 'asphalt', prep: 5, hdri: 'clear', skyT: [.2, .16, .32], vd: .02, wet: .8, cg: [[.01, .008, .02], [1.02, 1, 1.08], [1, .96, 1.14], 1] },
+  'Haunted Ruins': { ground: 'dirt', grep: 4, wall: 'stone', fog: '#141810', dens: .04, sky: '#2a3030', gnd: '#101410', hemi: .55, moon: .6, lamps: 4, tree: 'dead', wisps: 16, wallH: 4, pg: 'trail', prep: 3, hdri: 'storm', skyT: [.22, .26, .22], vd: .06, cg: [[.01, .014, .01], [1, 1.02, 1], [.92, 1.02, .94], .75] },
+  'Jungle Temple': { ground: 'grass', grep: 4, wall: 'stone', fog: '#142018', dens: .04, sky: '#2a4030', gnd: '#0c140c', hemi: .7, moon: .6, lamps: 4, tree: 'jungle', wisps: 6, wallH: 4.2, pg: 'forest', prep: 3, hdri: 'storm', skyT: [.2, .3, .2], vd: .05, wet: .5, cg: [[.006, .014, .006], [1, 1.03, 1], [.95, 1.04, .9], .85] },
+  'Neon Arcade': { ground: 'asphalt', grep: 6, wall: 'concrete', fog: '#140818', dens: .02, sky: '#201028', gnd: '#100814', hemi: .85, moon: .7, lamps: 0, tree: 'round', wisps: 0, wallH: 4.4, pg: 'asphalt', prep: 5, hdri: 'clear', skyT: [.28, .16, .32], vd: .02, cg: [[.02, .008, .02], [1.04, 1, 1.06], [1.08, .94, 1.1], 1] },
+  'Night Pitch': { ground: 'grass', grep: 4, wall: 'concrete', fog: '#101810', dens: .016, sky: '#1a2830', gnd: '#0c140c', hemi: 1, moon: .9, lamps: 8, tree: 'round', wisps: 0, wallH: 5, pg: 'grass', prep: 3, hdri: 'clear', skyT: [.24, .3, .28], vd: .02, cg: [[.008, .012, .01], [1.02, 1.04, 1], [.96, 1.04, .96], .95] },
+  'Vice Harbor': { ground: 'sand', grep: 6, wall: 'concrete', fog: '#d7eef8', dens: .003, sky: '#fff4dc', gnd: '#c8b48a', hemi: 2.4, moon: 2, lamps: 4, tree: 'palm', wisps: 0, wallH: 3.4, pg: 'sand', prep: 4, hdri: 'clear', skyT: [1.2, 1.14, 1.02], vd: .004, cg: [[.04, .03, .02], [1.05, 1.02, .98], [1.12, 1.06, .96], 1.05] },
 };
 
 // Screen-space "see-through" hole around the player for level geometry between camera and player
@@ -309,7 +317,7 @@ export class World {
     const winMats = new Map(), winMat = c => { if (!winMats.has(c)) winMats.set(c, new THREE.MeshStandardMaterial({ color: '#3a3020', map: windowTex(), emissiveMap: windowTex(), emissive: c === 'off' ? '#000' : c === 'flicker' ? '#ffd890' : c, emissiveIntensity: c === 'off' ? 0 : 4.1, roughness: .08, metalness: .18 })); return winMats.get(c); };
     this.flickerWins = [];
     for (const w of map.walls) {
-      if (w.hide) { w._h = (w.base || 0) + (w.mh || 1); continue; }
+      if (w.hide || w.gone) { w._h = (w.base || 0) + (w.mh || 1); continue; }
       if (map.miami && (w.x <= 0 || w.y <= 0 || w.x + w.w >= map.w || w.y + w.h >= map.h || (w.city && w.y >= 1680))) { w._h = w.city || 2.2; continue; }
       const inB = (map.bld || []).find(b => w.x >= b.x - 1 && w.y >= b.y - 1 && w.x + w.w <= b.x + b.w + 1 && w.y + w.h <= b.y + b.h + 1);
       const isOuter = outer(w), two = inB && inB.floors > 1, store = inB && inB.type === 'store';
@@ -327,6 +335,7 @@ export class World {
         if (long) { if (!edge || cy > wy) arr[4] = inner; if (!edge || cy < wy) arr[5] = inner; } else { if (!edge || cx > wx) arr[0] = inner; if (!edge || cx < wx) arr[1] = inner; }
         wm0 = arr; }
       const m = own(new THREE.Mesh(g, wm0)); m.castShadow = true; m.position.set((w.x + w.w / 2) * S, base + hgt / 2, (w.y + w.h / 2) * S); L.add(m);
+      if (w.aura && map.arena && !w.gone) { const glow = own(new THREE.Mesh(G.box(sx + .12, hgt + .2, sz + .12), new THREE.MeshBasicMaterial({ color: map.arena.glow || '#ff6a1a', transparent: true, opacity: .28, depthWrite: false }))); glow.position.copy(m.position); L.add(glow); }
       if (!isOuter && T.wall !== 'wood' && !w.f && !w.cs && !inB) { const cap = own(new THREE.Mesh(boxUV(new THREE.BoxGeometry(sx + .1, .15, sz + .1), sx, .15, sz, 2), wallMat)); cap.position.set(m.position.x, hgt + .07, m.position.z); L.add(cap); }
       if (w.cs) { const long = sx > sz, n = Math.floor((long ? sx : sz) / 1.6); for (let i = 0; i < n; i++) { const mm = own(new THREE.Mesh(G.box(long ? .8 : sz + .1, .9, long ? sz + .1 : .8), stoneMat)); mm.position.set(long ? (w.x * S + .8 + i * 1.6) : m.position.x, hgt + .45, long ? m.position.z : (w.y * S + .8 + i * 1.6)); mm.castShadow = true; L.add(mm); } }
       // lit windows on the outside walls of houses (one or two storeys); every house has its own light colour
@@ -495,6 +504,12 @@ export class World {
     if (map.future) { this.future = dressFuture(map, GFX.tier); L.add(this.future.group); }
     if (map.miami) { this.miami = dressMiami(map, GFX.tier); L.add(this.miami.group); } else this.miami = null;
     this.houses = dressHouses(map, GFX.tier); L.add(this.houses);
+    if (map.soccer && map.soccer.ball) {
+      const ball = own(new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), new THREE.MeshStandardMaterial({ color: '#f4f4f4', roughness: .4 })));
+      ball.position.set(map.soccer.ball.x * S, .55, map.soccer.ball.y * S); L.add(ball); this.soccerBall = ball;
+      for (const g of map.goals || []) { const goal = own(new THREE.Mesh(G.box(g.w * S, 3.2, g.h * S), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#7af6ff', emissiveIntensity: 1.4, transparent: true, opacity: .35 }))); goal.position.set((g.x + g.w / 2) * S, 1.6, (g.y + g.h / 2) * S); L.add(goal); }
+    }
+    if (map.cabinets) for (const c of map.cabinets) { const cab = own(new THREE.Mesh(G.box(c.w * S, 1.8, c.h * S), new THREE.MeshStandardMaterial({ color: '#1a1020', emissive: '#ff3ad8', emissiveIntensity: .6 }))); cab.position.set((c.x + c.w / 2) * S, .9, (c.y + c.h / 2) * S); L.add(cab); }
     this.lod = []; this.lodT = 0; const tmpS = new THREE.Sphere();
     for (const o of L.children) { if (o.isInstancedMesh || o.isLight) continue; let r = 2;
       if (o.isMesh) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); tmpS.copy(o.geometry.boundingSphere); r = tmpS.radius * Math.max(o.scale.x, o.scale.y, o.scale.z); }

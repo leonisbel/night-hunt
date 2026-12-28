@@ -17,6 +17,15 @@ button.big{background:#a00;border-color:#f44;font-size:18px;padding:10px 18px;fo
 .thumb.woods{background:linear-gradient(#0c140e,#1c3a28)}
 .thumb.street{background:linear-gradient(#14141c,#3a3050)}
 .thumb.castle{background:linear-gradient(#140810,#4a2030)}
+.thumb.lava{background:linear-gradient(#2a0804,#ff6a1a)}
+.thumb.frost{background:linear-gradient(#d8e8f4,#6aa0c8)}
+.thumb.ruins{background:linear-gradient(#1c1814,#6a8a70)}
+.thumb.jungle{background:linear-gradient(#142010,#6aaa3a)}
+.thumb.arcade{background:linear-gradient(#120818,#ff3ad8)}
+.thumb.pitch{background:linear-gradient(#0a2010,#3aaa4a)}
+.thumb.harbor{background:linear-gradient(#102030,#f0b070)}
+#wheelcard canvas,#votecard,#pickcard,#minicard,#storycard{z-index:20}
+#pickcard .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
 .thumb.any{background:linear-gradient(#201018,#403050)}
 #tab-create.card,#tab-join.card,#tab-browse.card{background:#0e1018aa;border:1px solid #334;border-radius:14px;padding:10px}
 #bcreate,#bjoin,#bplay{min-height:48px;width:100%}

@@ -1224,6 +1224,83 @@ B.wendigo_h = r => {
   for (const [x, y] of [[-.03, -.12], [.02, -.15], [.0, -.2]]) add(head, G.sph(.015, 6, 4), stain, [x, y, .09], [0, 0, 0], [1, 2.2, .5]); // blood drip down the chin
 };
 
+// v2.0 original monsters. Inspired by horror archetypes, not copied from any game's assets.
+B.grinmaw = r => {
+  const hide = mat('#6a4a32', { map: 'fur', r: .9 }), grin = mat('#f0e6c8', { r: .4 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.42, 16, 12), hide, [0, .38, 0], [0, 0, 0], [1.3, .7, 1.5]);
+  const head = grp(body, [0, .42, .55], 'head');
+  add(head, G.sph(.28, 16, 12), hide, [0, 0, 0], [0, 0, 0], [1.15, .8, 1]);
+  add(head, G.box(.42, .08, .12), grin, [0, -.08, .22]);
+  for (let i = -3; i <= 3; i++) add(head, G.box(.04, .08, .03), grin, [i * .055, -.08, .28]);
+  for (const sx of [-1, 1]) { const a = limb(body, [sx * .38, .42, .2], .7, .07, hide, hide, .85); a.name = sx < 0 ? 'armL' : 'armR'; a.rotation.x = 1.1; }
+};
+B.blankform = r => {
+  const clay = mat('#d8d0c4', { r: .55 }), crack = mat('#3a342c', { r: .8 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.cyl(.16, .2, 1.5, 12), clay, [0, 1.35, 0]);
+  add(body, G.sph(.2, 14, 10), clay, [0, 2.25, 0], [0, 0, 0], [.9, 1.15, .85]);
+  add(body, G.box(.02, .7, .02), crack, [.08, 1.6, .18], [0, 0, .2]);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .12, .7, 0], .55, .06, clay, clay, .55); l.name = sx < 0 ? 'legL' : 'legR'; }
+  grp(body, [0, 2.25, 0], 'head');
+};
+B.tidefang = r => {
+  const skin = mat('#1a4a58', { r: .35, m: .15 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.38, 16, 12), skin, [0, .7, 0], [0, 0, 0], [.8, .7, 1.8]);
+  const head = grp(body, [0, .75, .7], 'head'); add(head, G.sph(.2, 12, 10), skin, [0, 0, 0], [0, 0, 0], [1, .7, 1.3]);
+  add(head, G.cone(.08, .28, 6), mat('#e8f4ff'), [0, -.04, .28], [Math.PI / 2, 0, 0]);
+  add(body, G.box(.06, .28, .5), skin, [0, .85, -.7], [.4, 0, 0]);
+};
+B.sawdrone = r => {
+  const steel = mat('#6a7078', { m: .8, r: .3 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.box(.7, 1.1, .45), steel, [0, 1.2, 0]);
+  grp(body, [0, 1.85, 0], 'head'); add(body, G.box(.4, .28, .3), mat('#222'), [0, 1.85, .05]);
+  add(body, G.cyl(.28, .28, .06, 16), mat('#c8ccd0', { m: .9, r: .2 }), [.55, 1.1, .2], [0, 0, Math.PI / 2]);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .18, .7, 0], .5, .07, steel, steel, .5); l.name = sx < 0 ? 'legL' : 'legR'; }
+};
+B.rotbrute = r => {
+  const rot = mat('#5a6a3a', { map: 'skin', r: .85 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.5, 16, 12), rot, [0, 1.3, 0], [0, 0, 0], [1.2, 1.3, .9]);
+  const head = grp(body, [0, 2.15, .1], 'head'); add(head, G.sph(.24, 14, 10), rot);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .22, .85, 0], .6, .1, rot, rot, .6); l.name = sx < 0 ? 'legL' : 'legR'; const a = limb(body, [sx * .5, 1.7, 0], .7, .1, rot, rot, .6); a.name = sx < 0 ? 'armL' : 'armR'; }
+};
+B.mauljack = r => {
+  B.rotbrute(r);
+  const arm = r.getObjectByName('armR'); if (arm) { add(arm, G.cyl(.05, .05, .9, 8), mat('#4a3020'), [0, -.9, 0]); add(arm, G.box(.28, .18, .18), mat('#6a6a70', { m: .7, r: .35 }), [0, -1.35, 0]); }
+};
+B.hookshade = r => {
+  const cloth = mat('#1a1c22', { map: 'cloth', r: .8 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.cap(.22, .9), cloth, [0, 1.2, 0]);
+  const head = grp(body, [0, 1.9, 0], 'head'); add(head, G.sph(.16, 12, 10), mat('#c8b8a0'));
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .12, .7, 0], .55, .06, cloth, cloth, .55); l.name = sx < 0 ? 'legL' : 'legR'; }
+  const arm = limb(body, [.28, 1.5, 0], .6, .05, cloth, cloth, .55); arm.name = 'armR';
+  add(arm, G.tor(.1, .025), mat('#aaa', { m: .8 }), [0, -.7, .1]);
+};
+B.mothwing = r => {
+  const fur = mat('#3a2a28', { map: 'fur', r: .9 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.28, 14, 10), fur, [0, 1.4, 0]);
+  const head = grp(body, [0, 1.85, .1], 'head'); add(head, G.sph(.16, 12, 10), fur); add(head, G.sph(.05, 8, 6), mat('#ff3030', { e: '#ff2020', ei: 2 }), [-.07, .04, .12]); add(head, G.sph(.05, 8, 6), mat('#ff3030', { e: '#ff2020', ei: 2 }), [.07, .04, .12]);
+  for (const sx of [-1, 1]) { const w = add(body, G.box(.08, .9, 1.3), mat('#5a4038', { r: .7 }), [sx * .55, 1.5, -.1], [0, sx * .4, sx * .3]); w.userData.keep = 1; }
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .1, .9, 0], .7, .05, fur, fur, .6); l.name = sx < 0 ? 'legL' : 'legR'; }
+};
+B.keenwail = r => {
+  const pale = mat('#d8e0ea', { r: .45 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.cap(.16, 1.2), pale, [0, 1.2, 0]);
+  const head = grp(body, [0, 2.05, 0], 'head'); add(head, G.sph(.15, 12, 10), pale); add(head, G.sph(.08, 10, 8), mat('#1a1018'), [0, -.04, .12]);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .1, .7, 0], .55, .05, pale, pale, .5); l.name = sx < 0 ? 'legL' : 'legR'; }
+};
+B.veilpelt = r => {
+  const fur = mat('#4a3a28', { map: 'fur', r: 1 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.32, 14, 10), fur, [0, 1.15, 0], [0, 0, 0], [1, 1.2, .8]);
+  const head = grp(body, [0, 1.7, .15], 'head'); add(head, G.sph(.18, 12, 10), fur); add(head, G.sph(.08, 10, 8), fur, [0, -.02, .16], [0, 0, 0], [1, .7, 1.3]);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .14, .7, 0], .55, .07, fur, fur, .5); l.name = sx < 0 ? 'legL' : 'legR'; }
+};
+B.brinewraith = r => {
+  const wet = new THREE.MeshStandardMaterial({ color: '#6aa0b8', transparent: true, opacity: .72, roughness: .2 });
+  const body = grp(r, [0, 0, 0], 'body');
+  add(body, G.cap(.2, 1.1), wet, [0, 1.15, 0]);
+  const head = grp(body, [0, 1.95, 0], 'head'); add(head, G.sph(.16, 12, 10), wet);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .1, .65, 0], .5, .05, wet, wet, .45); l.name = sx < 0 ? 'legL' : 'legR'; }
+};
+
 const TEMPLATE = {};
 export function buildMonster(kind) {
   const root = new THREE.Group(); root.userData.kind = kind; const [base, arg] = String(kind).split('#');
@@ -1256,7 +1333,7 @@ function locustScreen() {
   _lscr = new THREE.CanvasTexture(c); _lscr.colorSpace = THREE.SRGBColorSpace; return _lscr;
 }
 export function monsterHeight(kind) { const [b, a] = String(kind).split('#'); if (b === 'fester') return 2.25 * (1 + (+a || 0) * .12); return { sirenhead: 8.2, cartooncat: 4.0, locust: 3.9, dn_conezone: 3.0, dn_sixarm: 4.5, dn_guilt: 4.1, sonicexe: 2.1, demogorgon: 3.1, boisvert: 2.6, wendigo: 3.2, wendigo_h: 2.1,
-  megalodon: 3.0, megalodon_h: 4.0, kraken: 7.0, cthulhu: 7.8, leviathan: 5.2, mosasaurus: 3.0, nessie: 6.0, spinosaurus: 6.4, trex: 5.2, quetzalcoatlus: 4.6, yeti: 3.6, bigfoot: 3.1, dragon: 4.6, chupacabra: 1.6, vampire: 2.2, gargoyle: 2.6 }[b] || 2.8; }
+  megalodon: 3.0, megalodon_h: 4.0, kraken: 7.0, cthulhu: 7.8, leviathan: 5.2, mosasaurus: 3.0, nessie: 6.0, spinosaurus: 6.4, trex: 5.2, quetzalcoatlus: 4.6, yeti: 3.6, bigfoot: 3.1, dragon: 4.6, chupacabra: 1.6, vampire: 2.2, gargoyle: 2.6, grinmaw: 1.1, blankform: 2.5, tidefang: 1.4, sawdrone: 2.2, rotbrute: 2.6, mauljack: 2.6, hookshade: 2.1, mothwing: 2.2, keenwail: 2.3, veilpelt: 2.0, brinewraith: 2.2 }[b] || 2.8; }
 export const DN_MODELS = ['drnowhere', 'dn_conezone', 'dn_nightmare', 'dn_sixarm', 'dn_guilt'];
 export function modelKey(mt, fm) { return mt === 'drnowhere' ? DN_MODELS[fm || 0] : mt === 'megalodon' && fm === 1 ? 'megalodon_h' : mt === 'fester' ? 'fester#' + (fm || 0) : mt === 'wendigo' ? (fm === 1 ? 'wendigo_h' : 'wendigo') : mt; }
 
@@ -1281,6 +1358,20 @@ export const OUTFIT_DEF = {
   knight: { top: '#9aa0a8', pants: '#7a8088', metal: true, x: (P) => { const s = mat('#a8aeb6', { m: .85, r: .3, map: 'metal' }); P.add(P.head, G.cyl(.125, .12, .24, 16), s, [0, .03, 0]); P.add(P.head, G.box(.16, .015, .02), mat('#050505'), [0, .04, .125]); P.add(P.torso, G.sph(.1, 12, 8), s, [-.22, .46, 0]); P.add(P.torso, G.sph(.1, 12, 8), s, [.22, .46, 0]); } },
   pajamas: { top: '#7a9ad8', pants: '#7a9ad8', x: (P) => { P.add(P.head, G.cone(.11, .28, 12), mat('#7a9ad8', { map: 'cloth' }), [0, .2, -.03], [-.4, 0, 0]); P.add(P.head, G.sph(.03, 8, 6), mat('#ffffff'), [0, .31, -.12]); } },
   ghostbuster: { top: '#c8b890', pants: '#c8b890', x: (P) => { P.add(P.torso, G.box(.3, .42, .16), mat('#3a3a3a', { m: .5, r: .4 }), [0, .27, -.22]); P.add(P.torso, G.cyl(.03, .03, .4, 8), mat('#d82020', { e: '#ff2020', ei: .8 }), [.14, .2, -.3]); } },
+  hoodie: { top: '#2a2e38', pants: '#1a1c22', x: (P) => { P.add(P.torso, G.box(.4, .22, .3), mat('#2a2e38', { map: 'cloth' }), [0, .42, -.02]); } },
+  leather: { top: '#1a1210', pants: '#1a1a1e', x: (P) => { P.add(P.torso, G.box(.4, .4, .28), mat('#1a1210', { r: .4, m: .2 }), [0, .28, 0]); } },
+  denim: { top: '#2a4a78', pants: '#243044', x: (P) => { P.add(P.torso, G.box(.4, .38, .28), mat('#2a4a78', { map: 'cloth' }), [0, .28, 0]); } },
+  track: { top: '#1a3a6a', pants: '#1a3a6a', x: (P) => { P.add(P.torso, G.box(.08, .4, .02), mat('#f0f0f0'), [-.12, .28, .14]); } },
+  cargo: { top: '#4a4638', pants: '#3a382c', x: (P) => { P.add(P.torso, G.box(.12, .1, .08), mat('#3a382c'), [.16, .1, .12]); } },
+  plate: { top: '#8a9098', pants: '#5a6068', metal: true, x: (P) => { P.add(P.torso, G.box(.42, .4, .3), mat('#9aa0a8', { m: .8, r: .3 }), [0, .28, 0]); } },
+  riot: { top: '#2a3038', pants: '#1a1e24', x: (P) => { P.add(P.torso, G.box(.42, .36, .3), mat('#2a3038', { m: .4, r: .4 }), [0, .28, 0]); P.add(P.head, G.box(.2, .08, .04), mat('#111'), [0, .04, .12]); } },
+  scale: { top: '#3a5a48', pants: '#2a3a30', metal: true, x: (P) => { P.add(P.torso, G.box(.4, .4, .28), mat('#3a6a50', { m: .5, r: .35 }), [0, .28, 0]); } },
+  harbor: { top: '#1a4a8a', pants: '#f0f0f0', x: (P) => { P.add(P.torso, G.box(.12, .16, .02), mat('#f0c14a'), [0, .32, .14]); } },
+  volt: { top: '#f0c020', pants: '#1a1a1a', x: (P) => { P.add(P.torso, G.box(.28, .06, .02), mat('#1a1a1a'), [0, .3, .14]); } },
+  ridge: { top: '#c03030', pants: '#f4f4f4', x: (P) => { P.add(P.torso, G.box(.1, .14, .02), mat('#ffffff'), [0, .32, .14]); } },
+  palm: { top: '#1a8a6a', pants: '#ffffff', x: (P) => { P.add(P.torso, G.box(.22, .05, .02), mat('#ffe08a'), [0, .34, .14]); } },
+  nightfc: { top: '#141820', pants: '#141820', x: (P) => { P.add(P.torso, G.box(.26, .05, .02), mat('#7af6ff'), [0, .3, .14]); } },
+  ember: { top: '#c04018', pants: '#2a1810', x: (P) => { P.add(P.torso, G.box(.1, .14, .02), mat('#ffd27a'), [0, .32, .14]); } },
 };
 export function buildSurvivor(color, look) {
   const L = typeof look === 'string' ? parseLook(look) : (look || parseLook('')), h = hashStr(color), root = new THREE.Group();
@@ -1413,7 +1504,12 @@ export function buildItem(k) {
     case 'axe': C(.017, .02, .72, wood, [0, 0, .28]); B2(.025, .12, .09, steel, [0, .045, .6]); B2(.008, .16, .02, mat('#d8dce0', { m: 1, r: .2 }), [0, .05, .65]); B2(.03, .05, .06, dark, [0, -.035, .6]); break;
     case 'pistol': B2(.03, .036, .19, dark, [0, .05, .06]); B2(.028, .1, .045, grip, [0, -.005, -.01], [-.25, 0, 0]); B2(.006, .03, .05, dark, [0, .02, .03]); C(.007, .007, .02, dark, [0, .05, .16]); break;
     case 'shotgun': C(.017, .017, .62, dark, [0, .05, .38]); C(.014, .014, .45, dark, [0, .02, .3]); C(.024, .024, .16, wood, [0, .02, .3]); B2(.04, .06, .22, dark, [0, .04, .02]); B2(.035, .09, .3, wood, [0, -.01, -.22], [-.12, 0, 0]); B2(.03, .07, .04, wood, [0, -.03, -.02], [-.4, 0, 0]); break;
-    case 'rifle': B2(.04, .07, .32, dark, [0, .04, .05]); C(.012, .012, .42, dark, [0, .05, .42]); B2(.03, .13, .05, dark, [0, -.05, .1], [.25, 0, 0]); B2(.035, .08, .26, dark, [0, .02, -.22]); B2(.03, .09, .04, grip, [0, -.03, -.05], [-.35, 0, 0]); C(.02, .02, .18, mat('#111', { m: .5, r: .2 }), [0, .1, .06]); B2(.044, .04, .14, mat('#3a3e2e', { r: .8 }), [0, .04, .3]); break;
+    case 'rifle': case 'sniper': case 'smg': B2(.04, .07, .32, dark, [0, .04, .05]); C(.012, .012, k === 'sniper' ? .7 : .42, dark, [0, .05, .42]); B2(.03, .13, .05, dark, [0, -.05, .1], [.25, 0, 0]); B2(.035, .08, .26, dark, [0, .02, -.22]); B2(.03, .09, .04, grip, [0, -.03, -.05], [-.35, 0, 0]); C(.02, .02, .18, mat('#111', { m: .5, r: .2 }), [0, .1, .06]); B2(.044, .04, .14, mat('#3a3e2e', { r: .8 }), [0, .04, .3]); break;
+    case 'rpg': C(.05, .05, .7, dark, [0, .04, .2]); B2(.08, .08, .16, mat('#3a4a28'), [0, .04, -.2]); break;
+    case 'grenade': add(g, G.sph(.07, 10, 8), mat('#3a4a28', { r: .5 }), [0, .06, 0]); break;
+    case 'bow': C(.012, .012, .7, wood, [0, 0, .1], [0, 0, 0]); break;
+    case 'saber': C(.015, .015, .16, grip, [0, 0, 0]); B2(.02, .02, .7, mat('#7af6ff', { e: '#3ad0ff', ei: 2 }), [0, 0, .4]); break;
+    case 'sword': case 'katana': C(.016, .018, .16, grip, [0, 0, 0]); B2(.012, .04, k === 'katana' ? .78 : .62, steel, [0, .01, .4]); break;
     case 'water': { const bm = new THREE.MeshPhysicalMaterial({ color: '#9fd4ff', roughness: .1, transparent: true, opacity: .6 }); add(g, G.cyl(.034, .034, .2, 14), bm, [0, .1, 0]); add(g, G.cyl(.016, .03, .04, 12), bm, [0, .22, 0]); add(g, G.cyl(.017, .017, .02, 10), mat('#1e6ad8'), [0, .245, 0]); add(g, G.cyl(.035, .035, .06, 14), mat('#e8f4ff', { r: .5 }), [0, .1, 0]); break; }
     case 'soda': add(g, G.cyl(.033, .033, .12, 16), mat('#c81e1e', { m: .6, r: .3 }), [0, .06, 0]); add(g, G.cyl(.028, .033, .012, 16), steel, [0, .126, 0]); add(g, G.box(.067, .03, .067), mat('#f4f4f4', { r: .4 }), [0, .06, 0], [0, .7, 0], [.98, 1, .98]); break;
     case 'energy': add(g, G.cyl(.03, .03, .16, 16), mat('#12161a', { m: .6, r: .3 }), [0, .08, 0]); add(g, G.cyl(.031, .031, .05, 16), mat('#6aff2a', { e: '#3aff1a', ei: .4 }), [0, .09, 0]); add(g, G.cyl(.026, .03, .012, 16), steel, [0, .166, 0]); break;
@@ -1428,7 +1524,7 @@ export function buildItem(k) {
   }
   return g;
 }
-const MELEE = new Set(['knife', 'bat', 'crowbar', 'axe']), GUNS = new Set(['pistol', 'shotgun', 'rifle']);
+const MELEE = new Set(['knife', 'bat', 'crowbar', 'axe', 'saber', 'sword', 'katana']), GUNS = new Set(['pistol', 'shotgun', 'rifle', 'sniper', 'smg', 'rpg', 'grenade', 'bow']);
 export const itemClass = k => MELEE.has(k) ? 'melee' : GUNS.has(k) ? 'gun' : 'use';
 // pose an item for holding in the right hand (hand's -Y runs along the forearm)
 export function heldItem(k) {
@@ -1514,9 +1610,12 @@ export function buildHelicopter(color = '#2d4a34') {
     add(root, G.cyl(.04, .04, .7, 6), dark, [sx, .62, -.55], [0, 0, sx > 0 ? -.3 : .3]);
   }
   add(root, G.cyl(.16, .2, .28, 12), dark, [0, 2.35, .15]);
-  const rotor = grp(root, [0, 2.55, .15], 'rotor');
-  add(rotor, G.cyl(.22, .18, .12, 12), steel, [0, .08, 0]);
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; add(rotor, G.box(.18, .035, 5.6), dark, [Math.sin(a) * 2.7, .1, Math.cos(a) * 2.7], [0.08, a, 0]); }
+  add(root, G.box(1.55, .18, 2.2), paint, [0, 2.28, .1]);
+  add(root, G.cyl(.08, .12, .7, 10), steel, [0, 2.55, .15]);
+  const rotor = grp(root, [0, 2.85, .15], 'rotor');
+  add(rotor, G.cyl(.26, .2, .14, 14), steel, [0, .08, 0]);
+  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; add(rotor, G.box(.16, .03, 6.1), dark, [Math.sin(a) * 2.9, .1, Math.cos(a) * 2.9], [0.06, a, 0]); }
+  add(root, G.box(.9, .08, .35), steel, [0, 2.42, -1.1]);
   const tail = grp(root, [.28, 2.15, -5.15], 'tailrotor');
   add(tail, G.cyl(.08, .08, .08, 10), steel);
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; add(tail, G.box(.025, .55, .08), dark, [0, Math.sin(a) * .32, Math.cos(a) * .32], [a, 0, 0]); }
@@ -1547,6 +1646,33 @@ export function buildVehicle(kind = 'sedan') {
     add(g, G.box(.18, .1, .12), lamp, [W * .28, ship ? 1.1 : .7, L * .36]); add(g, G.box(.18, .1, .12), lamp, [-W * .28, ship ? 1.1 : .7, L * .36]);
     if (ship) { add(g, G.box(1.6, 1.3, 2.2), mat('#eeeae2', { r: .5 }), [0, 1.55, -.6]); add(g, G.box(1.62, .4, 1.4), glass, [0, 1.7, -.4]); }
     g.userData.water = 1; g.userData.lights = [[W * .28, ship ? 1.1 : .7, L * .4], [-W * .28, ship ? 1.1 : .7, L * .4]];
+    return g;
+  }
+  if (kind === 'jet' || kind === 'heli' || kind === 'hover' || kind === 'cycle' || kind === 'tank' || kind === 'atv' || kind === 'ski' || kind === 'sub') {
+    if (kind === 'heli') return buildHelicopter('#3a4a38');
+    const body = kind === 'jet' ? '#c8d0d8' : kind === 'tank' ? '#4a5438' : kind === 'cycle' ? '#1a1c22' : kind === 'hover' ? '#2a3858' : kind === 'ski' ? '#e8f0f4' : kind === 'sub' ? '#2a4a58' : '#6a4a28';
+    const pm = mat(body, { m: .55, r: .35, map: 'metal' });
+    if (kind === 'jet') {
+      add(g, G.box(1.1, .55, 5.4), pm, [0, .7, 0]); add(g, G.cone(.42, 1.3, 10), pm, [0, .7, 3.1], [Math.PI / 2, 0, 0]);
+      add(g, G.box(4.6, .08, 1.3), pm, [0, .7, -.2]); add(g, G.box(.08, .7, .7), pm, [0, 1.15, -2.2]);
+      add(g, G.box(.7, .28, .9), glass, [0, 1.05, 1.3]);
+    } else if (kind === 'cycle') {
+      add(g, G.box(.28, .28, 1.6), pm, [0, .55, 0]); wheel(-.0, .7, .32); wheel(0, -.7, .32);
+      add(g, G.box(.08, .4, .08), dark, [0, .85, .2]);
+    } else if (kind === 'tank') {
+      add(g, G.box(2.2, .7, 3.4), pm, [0, .7, 0]); add(g, G.box(1.3, .55, 1.5), pm, [0, 1.25, -.1]);
+      add(g, G.cyl(.08, .08, 2.2, 8), dark, [0, 1.3, 1.2], [Math.PI / 2, 0, 0]);
+      for (const sx of [-1.05, 1.05]) add(g, G.box(.28, .45, 3.2), dark, [sx, .4, 0]);
+    } else if (kind === 'atv') {
+      add(g, G.box(1.1, .4, 1.8), pm, [0, .6, 0]); for (const [x, z] of [[-.55, .7], [.55, .7], [-.55, -.7], [.55, -.7]]) wheel(x, z, .34);
+    } else if (kind === 'hover') {
+      add(g, G.box(1.2, .28, 2.2), pm, [0, .7, 0]); add(g, G.tor(.7, .08), mat('#7af6ff', { e: '#3ad0ff', ei: 1.4 }), [0, .35, 0], [Math.PI / 2, 0, 0]);
+    } else if (kind === 'ski') {
+      add(g, G.box(.7, .28, 2.4), pm, [0, .28, 0]); add(g, G.box(.4, .3, .5), dark, [0, .5, .2]);
+    } else {
+      add(g, G.cyl(.55, .7, 3.6, 14), pm, [0, .7, 0], [Math.PI / 2, 0, 0]); add(g, G.box(.3, .4, .3), glass, [0, 1.15, .4]);
+    }
+    g.userData.fly = kind === 'jet' || kind === 'hover' || kind === 'sub' ? 1 : 0;
     return g;
   }
   const suv = kind === 'suv', pickup = kind === 'pickup';

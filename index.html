@@ -15,6 +15,8 @@
   <label>Jumpscare <select id="optscare"><option value="intense">Intense</option><option value="normal">Normal</option></select></label>
   <label class="chk"><input type="checkbox" id="optphoto"> Reduce flashing (photosensitivity)</label>
   <label>Graphics <select id="optgfx"><option value="auto">Auto</option><option value="low">Low (phones)</option><option value="med">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+  <label>Cheat code <input id="cheatbox" maxlength="24" autocomplete="off" placeholder="Enter a code"></label>
+  <button type="button" id="bcheat">Redeem</button>
   <label>Sky <select id="optsky"></select></label>
   <div class="tabs"><button data-tab="create" class="on">Create Server</button><button data-tab="join">Join with Code</button><button data-tab="browse">Public Servers</button></div>
   <div id="tab-create" class="tab card">
@@ -29,6 +31,14 @@
       <button type="button" class="mapcard" data-map="Foggy Woods"><i class="thumb woods"></i><b>Foggy Woods</b></button>
       <button type="button" class="mapcard" data-map="Fester Street"><i class="thumb street"></i><b>Fester Street</b></button>
       <button type="button" class="mapcard" data-map="Vampire Castle"><i class="thumb castle"></i><b>Vampire Castle</b></button>
+      <button type="button" class="mapcard" data-map="Lava Colosseum"><i class="thumb lava"></i><b>Lava Colosseum</b></button>
+      <button type="button" class="mapcard" data-map="Frozen Citadel"><i class="thumb frost"></i><b>Frozen Citadel</b></button>
+      <button type="button" class="mapcard" data-map="Neon Rooftop"><i class="thumb neon"></i><b>Neon Rooftop</b></button>
+      <button type="button" class="mapcard" data-map="Haunted Ruins"><i class="thumb ruins"></i><b>Haunted Ruins</b></button>
+      <button type="button" class="mapcard" data-map="Jungle Temple"><i class="thumb jungle"></i><b>Jungle Temple</b></button>
+      <button type="button" class="mapcard" data-map="Neon Arcade"><i class="thumb arcade"></i><b>Neon Arcade</b></button>
+      <button type="button" class="mapcard" data-map="Night Pitch"><i class="thumb pitch"></i><b>Night Pitch</b></button>
+      <button type="button" class="mapcard" data-map="Vice Harbor"><i class="thumb harbor"></i><b>Vice Harbor</b></button>
     </div>
     <input type="hidden" id="smapv" value="">
     <div class="priv"><label><input type="radio" name="priv" value="friends" checked> 🔒 Private <small>join with a code</small></label>
@@ -76,6 +86,11 @@
 <div id="emotewheel" class="hide"></div>
 <div id="admin" class="panel hide"><h2>Owner admin</h2><p id="adminstate">Locked. Night Hunt does not grant admin because you host a room or because your name is Leo. There is no password in this build. To turn it on, run your own authoritative server, verify Leo with an identity provider you control, and set <b>globalThis.NH_OWNER_CHECK</b> on that server to a function that returns true only after the check. The site and the Windows wrapper do not set that function, so commands stay off.</p><p class="muted">Commands that exist behind that check: kick a player, end the round, grant a small coin amount. They do nothing while the check is missing.</p><button id="adminclose" class="big">Close</button></div>
 <div id="flightcard" class="hide"></div>
+<div id="votecard" class="panel hide"></div>
+<div id="wheelcard" class="panel hide"></div>
+<div id="pickcard" class="panel hide"></div>
+<div id="minicard" class="panel hide"><b>Arcade cabinet</b><div id="minibody"></div><button type="button" id="miniclose">Leave</button></div>
+<div id="storycard" class="panel hide"></div>
 <div id="arrows"></div>
 <div id="touch">
   <div id="joyzone"><div id="joybase"><div id="joyknob"></div></div><span class="zl">MOVE</span></div>
@@ -99,4 +114,4 @@
     <button id="dexit" class="db" type="button" title="Exit" aria-label="Exit">EXIT</button>
   </div>
 </div>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/nostr.bundle.js"></script><script src="js/auras.js"></script><script src="core.js"></script><script src="net.js"></script><script type="module" src="game.js"></script></body></html>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/nostr.bundle.js"></script><script src="js/auras.js"></script><script src="js/v20.js"></script><script src="core.js"></script><script src="net.js"></script><script type="module" src="game.js"></script></body></html>

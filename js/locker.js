@@ -18,6 +18,15 @@ export const OUTFITS = [
   { id: 'of:scout', name: 'Scout', price: 120, icon: '🏕️' }, { id: 'of:pajamas', name: 'Pajamas', price: 100, icon: '🛌' }, { id: 'of:ranger', name: 'Park Ranger', price: 150, icon: '🌲' },
   { id: 'of:hunter', name: 'Monster Hunter', price: 180, icon: '🎯' }, { id: 'of:diver', name: 'Scuba Diver', price: 220, icon: '🤿' }, { id: 'of:hazmat', name: 'Hazmat Suit', price: 250, icon: '☣️' },
   { id: 'of:ninja', name: 'Ninja', price: 300, icon: '🥷' }, { id: 'of:ghostbuster', name: 'Ghost Catcher', price: 350, icon: '👻' }, { id: 'of:astronaut', name: 'Astronaut', price: 450, icon: '👨‍🚀' }, { id: 'of:knight', name: 'Knight Armor', price: 500, icon: '🛡️' },
+  { id: 'of:hoodie', name: 'Night Hoodie', price: 140, icon: '🧥' }, { id: 'of:leather', name: 'Street Jacket', price: 180, icon: '🧥' }, { id: 'of:denim', name: 'Denim Jacket', price: 160, icon: '🧥' },
+  { id: 'of:track', name: 'Track Suit', price: 150, icon: '🏃' }, { id: 'of:cargo', name: 'Cargo Streetwear', price: 170, icon: '👖' },
+  { id: 'of:plate', name: 'Plate Armor', price: 420, icon: '🛡️' }, { id: 'of:riot', name: 'Riot Fit', price: 380, icon: '🦺' }, { id: 'of:scale', name: 'Scale Mail', price: 460, icon: '🐉' },
+  { id: 'of:harbor', name: 'Harbor FC Jersey', price: 200, icon: '⚽' }, { id: 'of:volt', name: 'Volt United Jersey', price: 200, icon: '⚽' }, { id: 'of:ridge', name: 'Ridge Athletic Jersey', price: 200, icon: '⚽' },
+  { id: 'of:palm', name: 'Palm City Jersey', price: 200, icon: '⚽' }, { id: 'of:nightfc', name: 'Night FC Jersey', price: 220, icon: '⚽' }, { id: 'of:ember', name: 'Ember SC Jersey', price: 220, icon: '⚽' },
+];
+export const GOAL_FX = [
+  { id: 'fx:burst', name: 'Gold Burst', price: 0, icon: '💥' }, { id: 'fx:comet', name: 'Comet Trail', price: 180, icon: '☄️' },
+  { id: 'fx:frost', name: 'Frost Bloom', price: 220, icon: '❄️' }, { id: 'fx:ember', name: 'Ember Ring', price: 240, icon: '🔥' }, { id: 'fx:prism', name: 'Prism Pop', price: 300, icon: '🌈' },
 ];
 export const MSKIN_SHOP = [
   { id: 'skin:shadow', name: 'Shadow', price: 250, icon: '🌑' }, { id: 'skin:toxic', name: 'Toxic', price: 300, icon: '☢️' }, { id: 'skin:frost', name: 'Frost', price: 300, icon: '❄️' },
@@ -55,7 +64,7 @@ const PANTS = ['#2c3e60', '#3a3a3a', '#4a4030', '#25303f', '#6a5a40', '#1a1a1a',
 const KEY = 'nhProfile';
 const TABS = { skinshop: '🧍 Skin Shop', weapons: '🔫 Weapons', armor: '🛡️ Armor', food: '🍔 Food & Drinks', monskins: '👹 Monster Skins', emotes: '💃 Emotes', pets: '🐾 Pets & Trails', clothing: '🪞 Dressing Room', crate: '🎁 Mystery Crates', coins: '🪙 Coin Store' };
 const ALIAS = { look: 'clothing', mirror: 'clothing', monster: 'monskins', shop: 'food', skins: 'skinshop' };
-const ALL = () => [...SHOP, ...OUTFITS, ...MSKIN_SHOP, ...EMOTE_SHOP, ...PETS, ...TRAILS];
+const ALL = () => [...SHOP, ...OUTFITS, ...MSKIN_SHOP, ...EMOTE_SHOP, ...PETS, ...TRAILS, ...GOAL_FX];
 function loadRaw() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
 export function loadProfile() {
   const raw = loadRaw();
@@ -274,5 +283,6 @@ export function initLocker({ onChange, monsters, sfx, preview, onEmote }) {
   $('lclose').onclick = hide;
   render();
   return { profile: P, addCoins(n) { const total = applyRoundReward(P, n); render(); return total; }, render, open: show, close: hide, get isOpen() { return !el.classList.contains('hide'); }, get tab() { return tab; }, emote: () => P.emote || 'wave',
-    kitUsed(list) { for (const k of list || []) { const i = P.kit.indexOf(k); if (i >= 0) P.kit.splice(i, 1); } saveProfile(P); render(); } };
+    kitUsed(list) { for (const k of list || []) { const i = P.kit.indexOf(k); if (i >= 0) P.kit.splice(i, 1); } saveProfile(P); render(); },
+    unlockAll() { for (const s of ALL()) if (s.id && !P.owned.includes(s.id)) P.owned.push(s.id); saveProfile(P); render(); } };
 }

@@ -62,5 +62,60 @@ check('shops open from a nearby button instead of a floor pad', () => {
   assert.equal(rend.includes('PlaneGeometry(z.w * S * .9'), false);
 });
 
+check('v2.0 maps, monsters, vehicles, clothing, and hashed cheats are present', () => {
+  for (const theme of ['Lava Colosseum', 'Frozen Citadel', 'Neon Rooftop', 'Haunted Ruins', 'Jungle Temple', 'Neon Arcade', 'Night Pitch', 'Vice Harbor']) {
+    assert.ok(Core.THEMES.includes(theme), theme);
+    const m = Core.genMap(theme);
+    assert.equal(m.theme, theme);
+  }
+  const arena = Core.genMap('Lava Colosseum');
+  assert.equal(arena.arena.aura, 'fire');
+  assert.ok(arena.walls.some(w => w.aura && w.drop));
+  assert.ok(Core.V20.ARENA_WEAPONS.length >= 12);
+  for (const k of ['grinmaw', 'blankform', 'tidefang', 'sawdrone', 'rotbrute', 'mauljack', 'hookshade', 'mothwing', 'keenwail', 'veilpelt', 'brinewraith']) assert.ok(Core.MONSTERS[k], k);
+  for (const k of ['jet', 'heli', 'cycle', 'tank', 'atv', 'hover', 'ski', 'sub']) assert.ok(Core.VEH_DEF[k], k);
+  assert.ok(Core.OUTFITS.includes('harbor') && Core.OUTFITS.includes('hoodie') && Core.OUTFITS.includes('plate'));
+  const hashes = Object.values(Core.V20.CHEATS);
+  assert.equal(hashes.length, 12);
+  assert.ok(hashes.every(h => /^[0-9a-f]{64}$/.test(h)));
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const game = readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+  assert.match(html, /id="cheatbox"/);
+  assert.match(html, /id="votecard"/);
+  assert.match(html, /id="wheelcard"/);
+  assert.match(game, /trim\(\)\.toUpperCase\(\)/);
+  assert.match(game, /nighthunt:/);
+  assert.equal(game.includes(hashes[0]) || readFileSync(new URL('../js/v20.js', import.meta.url), 'utf8').includes('nighthunt:'), false);
+  assert.match(readFileSync(new URL('../js/minigames.js', import.meta.url), 'utf8'), /snake/);
+  assert.ok(Core.genMap('Neon Arcade').cabinets.length >= 7);
+  assert.ok(Core.genMap('Night Pitch').goals.length === 2);
+  assert.ok(Core.genMap('Vice Harbor').story);
+});
+
+check('arena walls hold players until the pick ends, then drop', () => {
+  process.env.THEME = 'Lava Colosseum';
+  process.env.TEST_ROLES = 'humans-survive';
+  const a = { readyState: 1, msgs: [], send(s) { this.msgs.push(JSON.parse(s)); } };
+  const b = { readyState: 1, msgs: [], send(s) { this.msgs.push(JSON.parse(s)); } };
+  const ca = Core.handleConnection(a), cb = Core.handleConnection(b);
+  ca.message(JSON.stringify({ t: 'create', player: 'Alex', name: 'Arena', max: 4, theme: 'Lava Colosseum' }));
+  const code = a.msgs.find(m => m.t === 'joined').code;
+  cb.message(JSON.stringify({ t: 'join', code, player: 'Blair' }));
+  const room = [...Core.rooms.values()].find(r => r.code === code);
+  ca.message(JSON.stringify({ t: 'addBot' }));
+  room.boarded = [...room.players.values()].map(p => p.id);
+  for (const p of room.players.values()) p.seated = true;
+  ca.message(JSON.stringify({ t: 'start' }));
+  room.revealEnd = 0; Core.step();
+  room.flightEnd = 0; Core.step();
+  assert.equal(room.state, 'pick');
+  assert.ok(room.map.walls.some(w => w.drop && !w.gone));
+  room.pickEnd = 0; Core.step();
+  assert.equal(room.state, 'playing');
+  assert.ok(room.map.walls.filter(w => w.drop).every(w => w.gone));
+  delete process.env.THEME;
+  delete process.env.TEST_ROLES;
+});
+
 if (failed) process.exit(1);
 console.log('v20 checks passed');

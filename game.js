@@ -10,6 +10,7 @@ import { initTouch } from './js/touch.js';
 import { initLocker } from './js/locker.js';
 import { EMOTES } from './js/emotes.js';
 import { showcaseStats, closeShowcase } from './js/showcase.js';
+import { startMini, GAMES } from './js/minigames.js';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const cam = { yaw: -Math.PI / 2, pitch: .55, zoom: localStorage.nhZoom != null ? +localStorage.nhZoom : .5 };
@@ -130,7 +131,11 @@ function onMsg(m) {
     case 'map': map = m.map; disp = {}; clearEnd(); cam.yaw = -Math.PI / 2; cam.pitch = .55; if (world) world.camInit = false; results = null; $('overlay').classList.add('hide'); if (world) world.setMap(map); setAmbience(map.heli ? 'lobby' : map.theme); break;
     case 's': snap = m; break;
     case 'event': addEvent(m.msg, m.kind); break;
-    case 'flight': { const mine = m.roles.find(r => r.id === me); flight = { start: performance.now(), until: performance.now() + m.secs * 1000, theme: m.theme, mine }; showFlightCard(); sfx('heli'); break; }
+    case 'flight': { const mine = m.roles.find(r => r.id === me); flight = { start: performance.now(), until: performance.now() + m.secs * 1000, theme: m.theme, mine }; showFlightCard(); sfx('heli'); $('votecard').classList.add('hide'); $('wheelcard').classList.add('hide'); break; }
+    case 'vote': showVote(m); break;
+    case 'wheel': showWheelReveal(m); break;
+    case 'pick': showPick(m); break;
+    case 'cheatok': if (m.k === 'unlock' && locker) locker.unlockAll(); break;
     case 'caught': jumpscare = { type: m.by, fm: m.fm || 0, start: performance.now(), until: performance.now() + scareLen(m.by, m.fm || 0) * 1000, death: { by: m.by, fm: m.fm || 0, killer: m.killer, stats: m.stats || {} } }; sfx(scareSound(m.by)); if (navigator.vibrate) navigator.vibrate([80, 40, 200]); break;
     case 'scare': if (m.mid === me && world) { // the monster who made the catch sees the kill from its own view
         const v = snap && snap.ps.find(p => p.id === m.id); world.addWitness(m, disp);
@@ -222,6 +227,57 @@ function showWheel(on) {
 }
 function armWheel() { clearTimeout(wheelTimer); wheelTimer = setTimeout(() => showWheel(true), 280); }
 function releaseWheel() { clearTimeout(wheelTimer); if (wheelOn) { const items = wheelItems(); if (items[wheelPick]) playEmote(items[wheelPick].id); showWheel(false); } else playEmote(); }
+async function hashCheat(raw) {
+  const norm = String(raw || '').trim().toUpperCase();
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('nighthunt:' + norm));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function redeemCheat() {
+  const box = $('cheatbox'); if (!box) return;
+  const hex = await hashCheat(box.value);
+  box.value = '';
+  const table = (window.NightHuntV20 && NightHuntV20.CHEATS) || {};
+  const hit = Object.values(table).includes(hex);
+  if (!hit) { addEvent('That code did nothing.', 'bad'); return; }
+  if (hex === table.coins && locker) { locker.addCoins(1000); addEvent('Coins added.', 'good'); }
+  else if (hex === table.skins && locker) locker.unlockAll();
+  else send({ t: 'cheat', h: hex });
+}
+if ($('bcheat')) $('bcheat').onclick = () => redeemCheat();
+function showVote(m) {
+  const el = $('votecard'); if (!el) return; el.classList.remove('hide');
+  el.innerHTML = '<h2>Vote for the map</h2><p>Everyone in the room can pick. The most votes wins.</p>' + (m.maps || []).map(name => `<button type="button" data-map="${name}">${name}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => send({ t: 'vote', map: b.dataset.map }));
+}
+function showWheelReveal(m) {
+  const el = $('wheelcard'); if (!el) return; el.classList.remove('hide');
+  const names = (m.wheel && m.wheel.names) || (m.roles || []).map(r => r.name);
+  const pick = m.roles && m.roles.find(r => r.role === 'monster');
+  const reduce = reducedNow();
+  el.innerHTML = `<h2>Who is the monster?</h2><canvas id="wheelcv" width="280" height="280"></canvas><p id="wheelout">${reduce ? ((pick && pick.name) || 'Someone') + ' is the monster.' : 'The wheel is spinning…'}</p>`;
+  const cv = $('wheelcv'), g = cv.getContext('2d');
+  const draw = (ang, knife) => {
+    g.clearRect(0, 0, 280, 280); const cx = 140, cy = 140, r = 120;
+    names.forEach((n, i) => { const a0 = ang + i / names.length * Math.PI * 2, a1 = ang + (i + 1) / names.length * Math.PI * 2; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r, a0, a1); g.fillStyle = i % 2 ? '#3a2030' : '#1a2838'; g.fill(); g.fillStyle = '#fff'; g.fillText(n, cx + Math.cos((a0 + a1) / 2) * 62, cy + Math.sin((a0 + a1) / 2) * 62); });
+    if (knife) { g.strokeStyle = '#ddd'; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, 18); g.lineTo(cx, 70); g.stroke(); }
+  };
+  if (reduce) { draw(0, true); return; }
+  const start = performance.now(), dur = (m.secs || 4) * 1000;
+  const spin = t => {
+    const u = Math.min(1, (t - start) / dur), ang = (1 - u) * (1 - u) * 18;
+    draw(ang, u > 0.82);
+    if (u < 1) requestAnimationFrame(spin);
+    else if ($('wheelout')) $('wheelout').textContent = ((pick && pick.name) || 'Someone') + ' is the monster.';
+  };
+  requestAnimationFrame(spin);
+}
+function showPick(m) {
+  const el = $('pickcard'); if (!el) return; el.classList.remove('hide');
+  const chosen = [];
+  el.innerHTML = `<h2>${(m.arena && m.arena.id) || 'Arena'} weapons</h2><p>Pick up to 3. Walls drop when everyone is ready or the timer ends.</p><div class="wgrid">${(m.weapons || []).map(w => `<button type="button" data-k="${w.k}">${w.name}</button>`).join('')}</div><button type="button" id="pickgo" class="big">Ready</button>`;
+  el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (chosen.includes(b.dataset.k)) return; if (chosen.length >= 3) chosen.shift(); chosen.push(b.dataset.k); b.classList.add('on'); });
+  $('pickgo').onclick = () => { send({ t: 'loadout', k: chosen.length ? chosen : ['rifle', 'pistol', 'knife'] }); el.classList.add('hide'); };
+}
 function showFlightCard() {
   const f = flight, M = f.mine && f.mine.role === 'monster' ? MON[f.mine.mt] : null, c = $('flightcard');
   c.classList.remove('hide'); c.classList.toggle('mon', !!M);
@@ -237,7 +293,7 @@ addEventListener('keydown', e => {
   if (KM[e.code]) { keys[KM[e.code]] = 1; e.preventDefault(); }
   if (e.code === 'Space') { if (drivingLand()) keys.hand = 1; else if (!e.repeat) primary(true); e.preventDefault(); }
   if (e.code === 'KeyF' && drivingLand() && !e.repeat) { send({ t: 'horn' }); sfx('horn'); e.preventDefault(); }
-  if (e.code === 'KeyE') { const z = storeZone(); if (z) locker.open(ZONE_TAB[z.k] || z.k); else if (snap && (snap.state === 'lobby' || amSurvivor())) send({ t: 'open' }); else send({ t: 'ability' }); e.preventDefault(); }
+  if (e.code === 'KeyE') { const z = storeZone(); if (z) locker.open(ZONE_TAB[z.k] || z.k); else if (tryCabinet()) { /* arcade */ } else if (snap && (snap.state === 'lobby' || amSurvivor())) send({ t: 'open' }); else send({ t: 'ability' }); e.preventDefault(); }
   if (e.code === 'KeyZ') send({ t: 'gear', k: 'speed' });
   if (e.code === 'KeyX') send({ t: 'gear', k: 'grav' });
   if (e.code === 'KeyC') send({ t: 'gear', k: 'invis' });
@@ -400,6 +456,17 @@ function hud(mp, ghost) {
 // ---------- v1.4: the walk-in lobby store, boats, storm / weather overlays, Father Fester stage ----------
 const ZONE_TAB = { shop: 'food', mirror: 'clothing', skins: 'skinshop' };
 let lastZone = null;
+function tryCabinet() {
+  if (!snap || snap.state !== 'playing' || !map || !map.cabinets) return false;
+  const md = disp[me]; if (!md) return false;
+  const cab = map.cabinets.find(c => Math.hypot(md.dx - (c.x + c.w / 2), md.dy - (c.y + c.h / 2)) < 70);
+  if (!cab) return false;
+  const card = $('minicard'); card.classList.remove('hide');
+  $('minibody').innerHTML = '';
+  startMini(cab.game, $('minibody'), () => { send({ t: 'task', id: cab.id }); card.classList.add('hide'); addEvent((GAMES[cab.game] || 'Cabinet') + ' cleared.', 'good'); });
+  return true;
+}
+if ($('miniclose')) $('miniclose').onclick = () => $('minicard').classList.add('hide');
 function storeZone() {
   if (!snap || snap.state !== 'lobby' || !map || !map.zones) return null;
   const md = disp[me]; if (!md) return null;
@@ -706,6 +773,34 @@ if (params.has('shot')) {
     const bt = lobby ? (NightHuntCore.LOBBY.vehicles || []).map((v, i) => [i + 1, v.x, v.y, v.a, CODE[v.kind] || 3, (kind === 'drive' || kind === 'drivephone') && v.kind === 'vanta' ? 1 : 0, 80, 120, 0]) : null;
     const snapS = { state: lobby ? 'lobby' : 'playing', ps, boarded: [], bt, max: 4, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 0 };
     let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind === 'super' || kind === 'miami', hideSelf: kind === 'drive' || kind === 'drivephone' || kind === 'super' || kind === 'miami', aim: spot.yaw, cam: camS, day: lobby }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+  else if (['arena', 'pick', 'monster', 'arcade', 'jet', 'heli', 'story', 'clothes', 'soccer', 'vote', 'wheel'].includes(kind)) {
+    shotHold = true; document.body.classList.add('ingame'); $('hud').classList.add('hide'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
+    const theme = kind === 'arcade' ? 'Neon Arcade' : kind === 'soccer' ? 'Night Pitch' : kind === 'story' ? 'Vice Harbor' : kind === 'monster' ? 'Haunted Ruins' : 'Lava Colosseum';
+    const map = (kind === 'jet' || kind === 'heli' || kind === 'clothes') ? NightHuntCore.LOBBY : NightHuntCore.genMap(theme);
+    world.setMap(map);
+    if (kind === 'vote') showVote({ maps: NightHuntCore.THEMES });
+    if (kind === 'wheel') showWheelReveal({ secs: 0.2, wheel: { names: ['Alex', 'Blair', 'Casey', 'Drew'] }, roles: [{ name: 'Casey', role: 'monster' }] });
+    if (kind === 'pick') showPick({ arena: map.arena, weapons: NightHuntV20.ARENA_WEAPONS });
+    if (kind === 'story') { const card = $('storycard'); card.classList.remove('hide'); const m = NightHuntV20.STORY[0]; card.innerHTML = `<h2>${m.title}</h2><p><b>${m.who}</b>: ${m.line}</p><p>${m.goal}</p>`; }
+    if (kind === 'clothes' && locker) locker.open('clothing');
+    if (kind === 'arcade') { $('minicard').classList.remove('hide'); startMini('snake', $('minibody'), () => {}); }
+    const focus = kind === 'monster' ? { x: map.w / 2, y: map.h / 2 } : kind === 'jet' || kind === 'heli' ? { x: kind === 'jet' ? 1500 : 1680, y: 1180 } : { x: (map.pens && map.pens[0] ? map.pens[0].x + 80 : map.w / 2), y: (map.pens && map.pens[0] ? map.pens[0].y + 80 : map.h / 2) };
+    const mt = kind === 'monster' ? 'grinmaw' : null;
+    const ps = [
+      { id: 1, n: 'Alex', c: '#3498db', x: focus.x, y: focus.y, a: 0.4, role: mt ? 'monster' : (kind === 'jet' || kind === 'heli' || kind === 'clothes' ? 'lobby' : 'survivor'), mt, al: 1, es: 0, st: {}, lk: kind === 'clothes' ? '2,1,0,,,none,none,harbor' : '2,1,0' },
+      { id: 2, n: 'Blair', c: '#e74c3c', x: focus.x + 40, y: focus.y + 20, a: 1, role: 'monster', mt: 'blankform', al: 1, es: 0, st: {}, lk: '1,2,1' },
+      { id: 3, n: 'Casey', c: '#2ecc71', x: focus.x - 30, y: focus.y + 36, a: 2, role: 'monster', mt: 'mothwing', al: 1, es: 0, st: {}, lk: '3,1,0' },
+    ];
+    const disp = { 1: { dx: focus.x, dy: focus.y, alt: 0 }, 2: { dx: focus.x + 40, dy: focus.y + 20, alt: 0 }, 3: { dx: focus.x - 30, dy: focus.y + 36, alt: 0 } };
+    const camS = kind === 'jet' || kind === 'heli'
+      ? { free: { x: focus.x * 0.05 + 4, y: 2.2, z: focus.y * 0.05 + 6, lx: focus.x * 0.05, ly: 1.1, lz: focus.y * 0.05 } }
+      : { free: { x: focus.x * 0.05 + 10, y: 7, z: focus.y * 0.05 + 12, lx: focus.x * 0.05, ly: 2, lz: focus.y * 0.05 } };
+    const CODE = NightHuntCore.VEH_CODE;
+    const bt = map.vehicles ? map.vehicles.map(v => [v.id, v.x, v.y, v.a, CODE[v.kind] || 3, 0, 80, 120, 0]) : null;
+    const snapS = { state: kind === 'jet' || kind === 'heli' || kind === 'clothes' ? 'lobby' : 'playing', ps, boarded: [], bt, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 90, soccer: map.soccer };
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind !== 'monster', hideSelf: kind !== 'monster' && kind !== 'clothes', aim: 0, cam: camS, day: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'story' }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   else if (kind === 'house') {

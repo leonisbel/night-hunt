@@ -70,7 +70,7 @@ function sit(client) {
 }
 function untilPlaying(client) {
   const t0 = Date.now();
-  while (Date.now() - t0 < 6000) { Core.step(); if (snap(client) && snap(client).state === 'playing') return snap(client); }
+  while (Date.now() - t0 < 16000) { Core.step(); if (snap(client) && snap(client).state === 'playing') return snap(client); }
   return snap(client);
 }
 
@@ -97,7 +97,7 @@ check('two clients join, move, sit, and play a round with a moving monster', () 
   step(2);
   a.conn.message(JSON.stringify({ t: 'start' }));
   step(2);
-  assert.equal(snap(a).state, 'flight');
+  assert.ok(['vote', 'reveal', 'flight'].includes(snap(a).state), snap(a).state);
   const play = untilPlaying(a);
   assert.equal(play.state, 'playing');
   const mon = play.ps.find(p => p.role === 'monster');

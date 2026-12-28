@@ -1,5 +1,6 @@
 // Night Hunt game core: runs in Node (server.js) or in a host's browser (P2P mode).
 (function (root) {
+const V20 = (typeof NightHuntV20 !== 'undefined' && NightHuntV20) || (typeof require === 'function' ? require('./js/v20.js') : null);
 const MAX_CAP = 15, MIN_START = 2, TICK = 1000 / 30, SEND_EVERY = 2; // 30Hz sim, 15Hz net
 const ROUND_ENV = +(typeof process !== 'undefined' && process.env && process.env.ROUND_TIME) || 0, RESULTS_TIME = 14, FLIGHT_TIME = 4;
 const ROUND_LENS = [300, 420, 600], DEFAULT_LEN = 420; // host picks 5 / 7 / 10 minutes
@@ -81,13 +82,15 @@ const MONSTERS = {
   wendigo:    { name: 'Wendigo',        ability: 'Bone Shift',        desc: 'Changes form every 30s with a bone crack — deer skull: antler charge · human: mimic voice lure & leap', forms: WG_FORMS, cd: 20, speed: 178, r: 22, hp: 360, home: ['Powerline Forest', 'Foggy Woods', 'Snowy Mountain'] },
   fester:     { name: 'Father Fester',  ability: 'Lights Out',        desc: 'Every house light dies near you: survivors black out and are revealed. Passive: each new survivor who sees you makes you stronger (6 stages)', cd: 20, speed: 166, r: 20, home: ['Fester Street'] },
 };
+if (V20) Object.assign(MONSTERS, V20.NEW_MONSTERS);
+if (V20) Object.assign(ITEMS, V20.WEAPON_STATS);
 const CLASSIC = ['Powerline Forest', 'Abandoned Pizzeria Town', 'Foggy Woods', 'Static Fields'];
 for (const k in MONSTERS) if (!MONSTERS[k].home) MONSTERS[k].home = CLASSIC;
 const FESTER_MAX = 6;
 const MKEYS = Object.keys(MONSTERS);
 // cosmetics (bought with in-game coins in the lobby shop; no real money)
 const HATS = ['none', 'cap', 'beanie', 'cowboy', 'headphones', 'crown', 'hardhat', 'bunny', 'tophat', 'pirate', 'horns', 'halo', 'viking', 'witch'], ACCS = ['none', 'glasses', 'scarf', 'mask', 'goggles', 'backpack', 'cape', 'chain', 'bandana', 'wings'];
-const OUTFITS = ['none', 'ranger', 'hazmat', 'hunter', 'scout', 'diver', 'ninja', 'astronaut', 'knight', 'pajamas', 'ghostbuster'];
+const OUTFITS = ['none', 'ranger', 'hazmat', 'hunter', 'scout', 'diver', 'ninja', 'astronaut', 'knight', 'pajamas', 'ghostbuster', 'hoodie', 'leather', 'denim', 'track', 'cargo', 'plate', 'riot', 'scale', 'harbor', 'volt', 'ridge', 'palm', 'nightfc', 'ember'];
 const SUPPLIES = ['water', 'soda', 'energy', 'chips', 'choco', 'beans', 'medkit', 'knife', 'bat', 'crowbar', 'axe', 'pistol', 'shotgun', 'ammo_light', 'ammo_shells', 'vest', 'helmet'], KIT_MAX = 3; // v1.4.1: weapon / armor / food shops
 const PETS = ['none', 'puppy', 'kitty', 'bat', 'ghost', 'dragon', 'slime', 'owl', 'pumpkin'], TRAILS = ['none', 'fire', 'ice', 'toxic', 'rainbow', 'shadow', 'stars', 'blood'];
 const EMOTES = ['wave', 'groove', 'spin', 'jacks', 'flex', 'pendulum', 'robot', 'bow', 'cheer', 'shuffle', 'zombie', 'scream']; // 'wave' is free
@@ -105,7 +108,7 @@ function cleanLook(l) { l = l || {}; const n = (v, m) => Math.max(0, Math.min(m,
 const lookStr = l => [l.sk, l.hc, l.hs, l.top || '', l.pants || '', l.hat, l.acc, l.of || 'none', l.pet || 'none', l.tr || 'none'].join(',');
 function botLook() { const r = a => a[Math.floor(Math.random() * a.length)]; return { sk: Math.floor(Math.random() * 6), hc: Math.floor(Math.random() * 6), hs: Math.floor(Math.random() * 4), top: null, pants: r(['#2c3e60', '#3a3a3a', '#4a4030', '#25303f']), hat: r(['none', 'none', 'cap', 'beanie', 'hardhat']), acc: r(['none', 'none', 'glasses', 'scarf']), of: r(['none', 'none', 'none', 'ranger', 'hunter', 'scout']) }; }
 const COLORS = ['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#1abc9c','#e67e22','#ecf0f1','#fd79a8','#00cec9','#a29bfe','#55efc4','#fab1a0','#74b9ff','#ffeaa7'];
-const THEMES = [...CLASSIC, 'Stormy Ocean', 'Rainforest Swamp', 'Snowy Mountain', 'Haunted Farm', 'Vampire Castle', 'Fester Street', 'Neon Spire'];
+const THEMES = [...CLASSIC, 'Stormy Ocean', 'Rainforest Swamp', 'Snowy Mountain', 'Haunted Farm', 'Vampire Castle', 'Fester Street', 'Neon Spire', ...(V20 ? V20.MAPS.filter(t => !CLASSIC.includes(t) && !['Stormy Ocean', 'Rainforest Swamp', 'Snowy Mountain', 'Haunted Farm', 'Vampire Castle', 'Fester Street', 'Neon Spire'].includes(t)) : [])];
 const ENV = (typeof process !== 'undefined' && process.env) || {};
 const Auras = (typeof NightHuntAuras !== 'undefined' && NightHuntAuras) || (typeof require === 'function' ? require('./js/auras.js') : null);
 // the power-line forest is still the most common map; a monster player's chosen monster pulls the round to that monster's home map
@@ -236,6 +239,10 @@ const LOBBY = { w: 7400, h: 5000, walls: [], trees: [], bushes: [], vents: [], p
     { id: 7, x: 1720, y: 1628, a: Math.PI, kind: 'pickup' }, { id: 8, x: 1980, y: 1500, a: 0.2, kind: 'sedan' },
     { id: 9, x: 620, y: 1488, a: 0, kind: 'vanta' }, { id: 10, x: 1280, y: 1510, a: 0.05, kind: 'solara' },
     { id: 11, x: 1860, y: 1472, a: -0.04, kind: 'nightfang' },
+    { id: 12, x: 280, y: 1180, a: 0, kind: 'cycle' }, { id: 13, x: 420, y: 1180, a: 0, kind: 'atv' },
+    { id: 14, x: 560, y: 1180, a: 0, kind: 'hover' }, { id: 15, x: 500, y: 3600, a: 0, kind: 'ski' },
+    { id: 16, x: 900, y: 3680, a: 0.2, kind: 'sub' }, { id: 17, x: 1500, y: 1180, a: 0, kind: 'jet' },
+    { id: 18, x: 1680, y: 1180, a: 0, kind: 'heli' }, { id: 19, x: 1320, y: 1180, a: 0, kind: 'tank' },
   ]; }
 // Miami waterfront south of the old lobby edge, and a glass row east of the mall. Mall coordinates stay put.
 { const L = LOBBY;
@@ -290,6 +297,7 @@ function onIsland(m, x, y, pad = 0) { return m.islands.some(i => Math.hypot(i.x 
 function inWater(m, x, y) { if (m.islands) return !onIsland(m, x, y); return !!(m.pools && m.pools.some(o => Math.hypot(o.x - x, o.y - y) < o.r)); }
 const WINDOW_LIGHTS = ['#ffcf7a', '#ffe9b0', '#9fd0ff', '#ff5a3a', '#7aff9a', 'flicker', 'off', '#ffb35a'];
 function genMap(theme = pickTheme()) {
+  if (V20) { const special = V20.gen(theme); if (special) return special; }
   const ocean = theme === 'Stormy Ocean', W = +ENV.MAP_SIZE || (ocean ? 7200 : 5400), H = W, SC = W / (ocean ? 3600 : 2600), A = SC * SC, N = n => Math.round(n * A), m = { w: W, h: H, theme, walls: [], trees: [], bushes: [], vents: [], poles: [], lines: [], loot: [], bld: [], props: [] };
   const B = 40; m.walls.push({ x: 0, y: 0, w: W, h: B }, { x: 0, y: H - B, w: W, h: B }, { x: 0, y: 0, w: B, h: H }, { x: W - B, y: 0, w: B, h: H });
   const forest = theme === 'Powerline Forest', C = { x: W / 2, y: H / 2 };
@@ -430,7 +438,7 @@ function freeSpot(m, r, near, spread, where) { // where: undefined = land on the
 }
 function collides(m, x, y, r, fl) {
   const F = fl || 0;
-  const wall = w => (w.fl == null || w.fl === F) && !(w.door && m._doors && m._doors[w.door]) && x + r > w.x && x - r < w.x + w.w && y + r > w.y && y - r < w.y + w.h;
+  const wall = w => !w.gone && (w.fl == null || w.fl === F) && !(w.door && m._doors && m._doors[w.door]) && x + r > w.x && x - r < w.x + w.w && y + r > w.y && y - r < w.y + w.h;
   const prop = o => o.solid && (o.fl == null || o.fl === F) && x + r > o.x && x - r < o.x + o.w && y + r > o.y && y - r < o.y + o.h;
   return m.walls.some(wall) || m.trees.some(t => Math.hypot(t.x - x, t.y - y) < t.r + r) || (m.poles && m.poles.some(t => Math.hypot(t.x - x, t.y - y) < t.r + r)) || (m.props && m.props.some(prop));
 }
@@ -475,7 +483,7 @@ function toLobby(r) {
   sendMap(r);
 }
 function sendMap(r, only) {
-  const m = r.map, o = { t: 'map', map: { w: m.w, h: m.h, theme: m.theme, walls: m.walls, trees: m.trees, bushes: m.bushes, vents: m.vents, heli: m.heli || null, poles: m.poles || [], lines: m.lines || [], loot: m.loot || [], bld: m.bld || [], props: m.props || [], islands: m.islands || null, safe: m.safe || 0, pools: m.pools || null, streets: m.streets || null, zones: m.zones || null, roads: m.roads || (m.road ? [m.road] : null), lifts: m.lifts || null, mall: m.mall || null, future: m.future || 0, lanes: m.lanes || null, rails: m.rails || null, roadX: m.roadX || null, roadY: m.roadY || null, miami: m.miami || null } };
+  const m = r.map, o = { t: 'map', map: { w: m.w, h: m.h, theme: m.theme, walls: m.walls, trees: m.trees, bushes: m.bushes, vents: m.vents, heli: m.heli || null, poles: m.poles || [], lines: m.lines || [], loot: m.loot || [], bld: m.bld || [], props: m.props || [], islands: m.islands || null, safe: m.safe || 0, pools: m.pools || null, streets: m.streets || null, zones: m.zones || null, roads: m.roads || (m.road ? [m.road] : null), lifts: m.lifts || null, mall: m.mall || null, future: m.future || 0, lanes: m.lanes || null, rails: m.rails || null, roadX: m.roadX || null, roadY: m.roadY || null, miami: m.miami || null, arena: m.arena || null, arcade: m.arcade || 0, cabinets: m.cabinets || null, soccer: m.soccer || null, goals: m.goals || null, story: m.story || 0, mission: m.mission || null, pens: m.pens || null } };
   if (only) send(only, o); else bcast(r, o);
 }
 function addToRoom(r, p) {
@@ -496,7 +504,8 @@ function removeFromRoom(p) {
 function startRound(r) {
   const ps = [...r.players.values()], n = ps.length;
   if (n < MIN_START) return 'Need at least 2 players (add a bot!)';
-  r.state = 'flight'; r.flightEnd = now() + FLIGHT_TIME; r.roundN = (r.roundN || 0) + 1; r.traps = []; r.portal = null; r.extract = null; r.items = []; r.opened = new Set(); r.itemId = 1; r.strikes = []; r.whirls = [];
+  r.roundN = (r.roundN || 0) + 1; r.traps = []; r.portal = null; r.extract = null; r.items = []; r.opened = new Set(); r.itemId = 1; r.strikes = []; r.whirls = [];
+  r.votes = {}; r.picks = {}; r.wheel = null;
   // each player has a random chance to be a monster: 1 per ~5 players on average, at least 1, never everyone
   let chance = 0.2, mons = ps.filter(() => Math.random() < chance);
   const maxM = Math.max(1, Math.floor(n / 3));
@@ -527,10 +536,53 @@ function startRound(r) {
 
   if (ENV.TEST_MON && MONSTERS[ENV.TEST_MON]) for (const p of mons) if (p.bot || ENV.TEST_ROLES === 'human-monster') { p.mt = ENV.TEST_MON; p.r = MONSTERS[p.mt].r; p.hp = p.maxHp = MONSTERS[p.mt].hp || MON_HP; } // screenshot hook only
   sendMap(r);
+  const ids = ps.map(p => p.id);
+  const mon = ps.find(p => p.role === 'monster');
+  r.wheel = { ids, names: ps.map(p => p.name), pick: mon ? mon.id : ids[0], seed: ((r.roundN || 1) * 997 + ids.length * 13) >>> 0 };
+  if (!chosen && !ENV.THEME && !ENV.TEST_ROLES) {
+    r.state = 'vote'; r.voteEnd = now() + 6;
+    bcast(r, { t: 'vote', secs: 6, maps: V20 ? V20.MAPS : THEMES, votes: r.votes });
+  } else startReveal(r);
+}
+function startReveal(r) {
+  const ps = [...r.players.values()];
+  r.state = 'reveal'; r.revealEnd = now() + 4.2;
+  bcast(r, { t: 'wheel', secs: 4.2, wheel: r.wheel, roles: ps.map(p => ({ id: p.id, role: p.role, mt: p.mt, name: p.name })) });
+}
+function startFlight(r) {
+  const ps = [...r.players.values()];
+  r.state = 'flight'; r.flightEnd = now() + FLIGHT_TIME;
   bcast(r, { t: 'flight', theme: r.map.theme, secs: FLIGHT_TIME, roles: ps.map(p => ({ id: p.id, role: p.role, mt: p.mt })) });
 }
+function placeArena(r) {
+  const pens = r.map.pens || [];
+  let i = 0;
+  for (const p of r.players.values()) {
+    const pen = pens[i++ % Math.max(1, pens.length)] || { x: 200, y: 200, w: 200, h: 200 };
+    p.x = pen.x + pen.w / 2; p.y = pen.y + pen.h / 2;
+  }
+}
+function finishPick(r) {
+  if (V20) V20.dropWalls(r.map);
+  sendMap(r);
+  for (const p of r.players.values()) {
+    if (p.role !== 'survivor') continue;
+    const kit = r.picks[p.id] || ['rifle', 'pistol', 'knife'];
+    p.inv = Array(SLOTS).fill(null);
+    kit.slice(0, 3).forEach((k, i) => { if (ITEMS[k]) { p.inv[i] = { k, n: 1 }; if (ITEMS[k].ammo) p.ammo[ITEMS[k].ammo] = Math.max(p.ammo[ITEMS[k].ammo] || 0, ITEMS[k].start || 12); } });
+    p.sel = 0;
+  }
+  beginPlay(r);
+}
 function fmtTime(s) { return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min` : s + 's'; }
-function beginPlay(r) { r.state = 'playing'; r.playStart = now(); if (ENV.TEST_NEAR) { const h = [...r.players.values()].find(p => !p.bot && p.role === 'survivor'), m = [...r.players.values()].find(p => p.role === 'monster'); if (h && m) { m.x = h.x + 160; m.y = h.y; } } /* screenshot hook only */ r.roundEnd = now() + roundTime(r); event(r, `Dropped into ${r.map.theme}. Survive ${fmtTime(roundTime(r))} or reach the extraction helicopter! Search chests and bags for gear.`, 'big'); }
+function beginPlay(r) {
+  if (r.map && r.map.arena && !r.map.arena.drop && r.state !== 'pick') {
+    r.state = 'pick'; r.pickEnd = now() + 16; placeArena(r); sendMap(r);
+    bcast(r, { t: 'pick', secs: 16, weapons: V20 ? V20.ARENA_WEAPONS : [], arena: r.map.arena });
+    return;
+  }
+  r.state = 'playing'; r.playStart = now(); if (ENV.TEST_NEAR) { const h = [...r.players.values()].find(p => !p.bot && p.role === 'survivor'), m = [...r.players.values()].find(p => p.role === 'monster'); if (h && m) { m.x = h.x + 160; m.y = h.y; } } /* screenshot hook only */ r.roundEnd = now() + roundTime(r); event(r, `Dropped into ${r.map.theme}. Survive ${fmtTime(roundTime(r))} or reach the extraction helicopter! Search chests and bags for gear.`, 'big');
+}
 function checkEnd(r) {
   if (r.state !== 'playing') return;
   const ps = [...r.players.values()], surv = ps.filter(p => p.role === 'survivor'), mons = ps.filter(p => p.role === 'monster');
@@ -569,8 +621,16 @@ const VEH_DEF = {
   vanta:  { name: 'Vanta RS', seats: 2, vmax: 460, accel: 420, turn: 2.45, fuel: 64, hp: 90, r: 28, super: 1 },
   solara: { name: 'Solara GT', seats: 2, vmax: 440, accel: 400, turn: 2.35, fuel: 66, hp: 96, r: 28, super: 1 },
   nightfang: { name: 'Nightfang', seats: 2, vmax: 480, accel: 440, turn: 2.55, fuel: 60, hp: 88, r: 27, super: 1 },
+  heli: { name: 'Rescue Hawk', seats: 4, vmax: 320, accel: 180, turn: 1.4, fuel: 120, hp: 160, r: 42, fly: 1 },
+  jet: { name: 'Needlewing', seats: 2, vmax: 620, accel: 380, turn: 1.15, fuel: 90, hp: 120, r: 40, fly: 1 },
+  cycle: { name: 'Street Fang', seats: 2, vmax: 390, accel: 340, turn: 2.8, fuel: 50, hp: 70, r: 18 },
+  tank: { name: 'Ironback', seats: 3, vmax: 160, accel: 90, turn: 0.9, fuel: 140, hp: 420, r: 40 },
+  atv: { name: 'Ridge Runner', seats: 2, vmax: 280, accel: 240, turn: 2.2, fuel: 70, hp: 130, r: 24 },
+  hover: { name: 'Drift Moth', seats: 2, vmax: 360, accel: 300, turn: 2.4, fuel: 64, hp: 90, r: 22, fly: 1 },
+  ski: { name: 'Spray Dart', seats: 2, vmax: 340, accel: 280, turn: 2.1, fuel: 60, hp: 80, r: 22, water: 1 },
+  sub: { name: 'Deep Lantern', seats: 3, vmax: 200, accel: 140, turn: 1.2, fuel: 110, hp: 180, r: 34, water: 1, fly: 1 },
 };
-const VEH_CODE = { boat: 0, ship: 1, pickup: 2, sedan: 3, suv: 4, vanta: 5, solara: 6, nightfang: 7 };
+const VEH_CODE = { boat: 0, ship: 1, pickup: 2, sedan: 3, suv: 4, vanta: 5, solara: 6, nightfang: 7, heli: 8, jet: 9, cycle: 10, tank: 11, atv: 12, hover: 13, ski: 14, sub: 15 };
 function vehDef(kind) { return VEH_DEF[kind] || VEH_DEF.sedan; }
 function makeVeh(v) { const d = vehDef(v.kind); return { id: v.id, x: v.x, y: v.y, a: v.a || 0, kind: v.kind in VEH_DEF ? v.kind : 'sedan', r: d.r, by: null, seats: [], spd: 0, fuel: d.fuel, hp: d.hp, maxHp: d.hp, maxFuel: d.fuel, home: { x: v.x, y: v.y, a: v.a || 0 }, stuck: 0 }; }
 function bindVehicles(r, list) { let n = 1; r.vehicles = (list || []).map(v => makeVeh({ ...v, id: n++ })); r.boats = r.vehicles.filter(v => vehDef(v.kind).water); }
@@ -607,6 +667,7 @@ function leaveBoat(r, p, force) {
 function driveVehicle(r, p, dx, dy, dt, coast) {
   const b = boatOf(r, p); if (!b || b.by !== p.id || b.hp <= 0) return;
   const D = vehDef(b.kind);
+  if (D.fly && p.drive) { driveFly(r, p, b, D, dt); return; }
   if (!D.water && p.drive) { driveCar(r, p, b, D, dt); return; }
   if (!coast && (dx || dy)) {
     const want = Math.atan2(dy, dx);
@@ -624,6 +685,17 @@ function driveVehicle(r, p, dx, dy, dt, coast) {
     if (!D.water && b.home && !coast && (dx || dy)) b.stuck = (b.stuck || 0) + dt; else b.stuck = 0;
     if ((b.stuck || 0) > 1.6) resetVehicle(r, b);
   }
+}
+function driveFly(r, p, b, D, dt) {
+  const d = p.drive || {};
+  const steer = clamp(+d.steer || 0, -1, 1);
+  if (steer) b.a += steer * D.turn * dt;
+  if (d.gas && b.fuel > 0) { b.spd = clamp(b.spd + D.accel * dt, 0, D.vmax); b.fuel = Math.max(0, b.fuel - 1.2 * dt); }
+  else b.spd = Math.max(0, b.spd - 40 * dt);
+  b.alt = clamp((b.alt || 2) + ((d.hand ? 10 : d.brake ? -8 : 0) * dt), 0.4, 28);
+  const step = b.spd * dt, nx = b.x + Math.cos(b.a) * step, ny = b.y + Math.sin(b.a) * step;
+  if (nx > 40 && ny > 40 && nx < r.map.w - 40 && ny < r.map.h - 40) { b.x = nx; b.y = ny; }
+  else b.spd *= 0.4;
 }
 function driveCar(r, p, b, D, dt) {
   const d = p.drive || {};
@@ -647,6 +719,53 @@ function driveCar(r, p, b, D, dt) {
     if (b.home && (d.gas || d.brake)) b.stuck = (b.stuck || 0) + dt; else b.stuck = 0;
     if ((b.stuck || 0) > 1.6) resetVehicle(r, b);
   }
+}
+function applyCheat(r, p, hash) {
+  if (!V20 || !/^[0-9a-f]{64}$/.test(hash)) return;
+  const C = V20.CHEATS, t = now();
+  const spawn = kind => { r.vehicles = r.vehicles || []; const id = (r.vehicles.reduce((n, v) => Math.max(n, v.id), 0) || 0) + 1; r.vehicles.push(makeVeh({ id, x: p.x + 40, y: p.y, a: p.a || 0, kind })); };
+  if (hash === C.coins) { send(p, { t: 'coins', n: 1000 }); return; }
+  if (hash === C.skins) { send(p, { t: 'cheatok', k: 'unlock' }); return; }
+  if (hash === C.heal) { p.hp = p.maxHp; send(p, { t: 'event', msg: 'You feel whole again.', kind: 'good' }); return; }
+  if (hash === C.speed) { p.st.spd = t + 45; return; }
+  if (hash === C.nocooldown) { p.noCd = t + 90; return; }
+  if (hash === C.giant) { p.scale = 1.85; p.r = 28; return; }
+  if (hash === C.tiny) { p.scale = 0.55; p.r = 10; return; }
+  if (hash === C.fly) { p.fly = t + 50; return; }
+  if (hash === C.godmode) { p.god = t + 60; return; }
+  if (hash === C.weapons) { p.arsenal = 1; if (r.state === 'pick') r.picks[p.id] = V20.ARENA_WEAPONS.slice(0, 3).map(w => w.k); return; }
+  if (hash === C.supercar) { spawn('vanta'); return; }
+  if (hash === C.jet) { spawn('jet'); return; }
+}
+function tickFly(p, t, dt) {
+  if (!(p.fly > t) || p.boat) return;
+  p.alt = clamp((p.alt || 0) + ((p.keys && p.keys.sprint) ? 8 : -3) * dt, 0, 18);
+}
+function tickSoccer(r, dt) {
+  const S = r.map && r.map.soccer; if (!S || r.state !== 'playing') return;
+  const b = S.ball; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.98; b.vy *= 0.98;
+  for (const p of r.players.values()) {
+    if (!p.alive || p.escaped) continue;
+    const d = Math.hypot(p.x - b.x, p.y - b.y);
+    if (d < p.r + 22) { const a = Math.atan2(b.y - p.y, b.x - p.x); b.vx += Math.cos(a) * 80; b.vy += Math.sin(a) * 80; }
+  }
+  for (const g of r.map.goals || []) {
+    if (b.x > g.x && b.x < g.x + g.w && b.y > g.y && b.y < g.y + g.h) {
+      S.score[g.team === 0 ? 1 : 0]++;
+      S.goalFx = { team: g.team, t: now(), style: r.goalFx || 'burst' };
+      b.x = r.map.w / 2; b.y = r.map.h / 2; b.vx = b.vy = 0;
+      event(r, 'GOAL!', 'big');
+    }
+  }
+}
+function tickStory(r) {
+  if (!r.map || !r.map.story || r.state !== 'playing') return;
+  const m = r.map.mission; if (!m) return;
+  const hit = [...r.players.values()].some(p => p.role === 'survivor' && p.alive && Math.hypot(p.x - m.x, p.y - m.y) < 90);
+  if (!hit) return;
+  const next = V20.STORY.find(s => s.id === m.id + 1);
+  if (next) { r.map.mission = next; event(r, next.who + ': ' + next.line, 'big'); }
+  else { for (const s of r.players.values()) if (s.role === 'survivor') { s.escaped = true; s.earn += 80; } checkEnd(r); }
 }
 function resetVehicle(r, b) {
   b.x = b.home.x; b.y = b.home.y; b.a = b.home.a; b.spd = 0; b.stuck = 0; b.hp = b.maxHp; b.fuel = b.maxFuel;
@@ -702,7 +821,7 @@ function hurtMonster(r, m, dmg, by, stun) {
   if (m.hp <= 0) { m.hp = 0; m.st.down = t + DOWN_TIME; m.st.dash = 0; by.score += 1; by.earn += 25; by.downs = (by.downs || 0) + 1; event(r, `${by.name} knocked down ${MONSTERS[m.mt].name}! It gets back up in ${DOWN_TIME}s — run!`, 'good'); bcast(r, { t: 'sfx', kind: 'down', x: m.x, y: m.y }); }
 }
 function hurtSurvivor(r, s, dmg, m) {
-  const t = now(); let f = 1;
+  const t = now(); if (s.god > t) return; let f = 1;
   if (s.vest > 0) { f -= ITEMS.vest.red; s.vest = Math.max(0, s.vest - dmg * .5); }
   if (s.helmet > 0) { f -= ITEMS.helmet.red; s.helmet = Math.max(0, s.helmet - dmg * .4); }
   s.hp -= dmg * f; s.st.adren = t + 1.3;
@@ -746,13 +865,24 @@ function useItem(r, p, edge) {
 // ---------- abilities ----------
 function useAbility(r, p) {
   if (r.state !== 'playing' || p.role !== 'monster') return;
-  const t = now(); if (t < p.cdUntil || p.st.down > t) return;
+  const t = now(); if ((t < p.cdUntil && !(p.noCd > t)) || p.st.down > t) return;
   const M = MONSTERS[p.mt], surv = [...r.players.values()].filter(q => q.role === 'survivor' && q.alive && !q.escaped);
-  let cd = M.cd;
+  let cd = p.noCd > t ? 0.2 : M.cd;
   let snd = p.mt;
   const nearest = () => surv.slice().sort((a, b) => dist(a, p) - dist(b, p))[0], within = d => surv.filter(s => dist(s, p) < d), say = (s, msg) => send(s, { t: 'event', msg, kind: 'bad' });
   const appearNear = (tg, d0, d1) => { for (let k = 0; k < 60; k++) { const a = Math.random() * 6.283, d = d0 + Math.random() * (d1 - d0), x = clamp(tg.x + Math.cos(a) * d, 60, r.map.w - 60), y = clamp(tg.y + Math.sin(a) * d, 60, r.map.h - 60); if (!collides(r.map, x, y, p.r)) { p.x = x; p.y = y; p.a = Math.atan2(tg.y - y, tg.x - x); return true; } } Object.assign(p, freeSpot(r.map, p.r, tg, d1)); return true; };
   switch (p.mt) {
+    case 'grinmaw': surv.filter(s => dist(s, p) < 520 && (s.keys && (s.keys.sprint || s.stamina < 90))).forEach(s => s.st.reveal = t + 6); event(r, 'Grinmaw turns toward the sound of running feet.', 'bad'); break;
+    case 'blankform': { const tg = nearest(); if (tg && dist(tg, p) < 280) { appearNear(tg, 40, 80); tg.st.stun = t + 1.1; } break; }
+    case 'tidefang': { p.st.dash = t + 1.4; const tg = nearest(); if (tg && dist(tg, p) < 360) { tg.x = p.x; tg.y = p.y; } break; }
+    case 'sawdrone': for (const s of within(180)) { hurtSurvivor(r, s, 18, p); shove(r, s, p, 90); } break;
+    case 'rotbrute': for (const s of within(220)) { s.st.slow = t + 4; hurtSurvivor(r, s, 22, p); } break;
+    case 'mauljack': for (const s of within(160)) { s.st.stun = t + 1.3; hurtSurvivor(r, s, 20, p); } break;
+    case 'hookshade': { const tg = nearest(); if (tg && dist(tg, p) < 480) { const a = Math.atan2(p.y - tg.y, p.x - tg.x); tg.x = p.x + Math.cos(a) * 40; tg.y = p.y + Math.sin(a) * 40; } break; }
+    case 'mothwing': for (const s of within(260)) s.st.dark = t + 4; break;
+    case 'keenwail': surv.forEach(s => { s.st.reveal = t + 7; s.st.slow = t + 3; }); break;
+    case 'veilpelt': p.st.invis = t + 5; break;
+    case 'brinewraith': for (const s of within(300)) { shove(r, s, p, -80); s.st.soak = t + 4; } break;
     case 'freddy': case 'bonnie': case 'chica': case 'foxy': case 'springtrap':
       p.st.sight = t + 10; snd = 'laugh'; event(r, `${M.name}: "Ha… ha… ha…" — it can see you all!`, 'bad'); break;
     case 'sirenhead': surv.forEach(s => s.st.reveal = t + 8); bcast(r, { t: 'fx', kind: 'siren', x: p.x, y: p.y }); event(r, 'A deafening siren wails… Siren Head can see everyone!', 'bad'); break;
@@ -1075,20 +1205,32 @@ let tickN = 0;
 function step() {
   const t = now(), dt = TICK / 1000; tickN++;
   for (const r of rooms.values()) {
+    if (r.state === 'vote' && t >= r.voteEnd) {
+      const win = V20 ? V20.voteWinner(r.votes, r.map.theme) : r.map.theme;
+      if (win && win !== r.map.theme) {
+        r.map = genMap(win); bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || [])]); sendMap(r);
+        const center = { x: r.map.w / 2, y: r.map.h / 2 };
+        for (const p of r.players.values()) Object.assign(p, freeSpot(r.map, p.r || 16, p.role === 'survivor' ? center : null, 180));
+      }
+      startReveal(r);
+    }
+    if (r.state === 'reveal' && t >= r.revealEnd) startFlight(r);
     if (r.state === 'flight' && t >= r.flightEnd) beginPlay(r);
+    if (r.state === 'pick' && (t >= r.pickEnd || [...r.players.values()].filter(p => !p.bot && p.role === 'survivor').every(p => r.picks[p.id]))) finishPick(r);
     if (r.state === 'results' && t >= r.resultsEnd) toLobby(r);
     if (r.state === 'playing') {
       if (!r.extract && r.roundEnd - t <= extractAt(r)) { const s = freeSpot(r.map, 90); r.extract = { x: s.x, y: s.y, r: 80 }; event(r, 'The extraction helicopter has landed! Find it (follow the arrow)!', 'big'); bcast(r, { t: 'sfx', kind: 'heli' }); }
       checkEnd(r);
     }
     if (r.state === 'playing') applyAuras(r, dt, t);
+    if (r.state === 'playing') { tickSoccer(r, dt); tickStory(r); }
     if (r.state === 'lobby') tickDoors(r, t);
     for (const p of r.players.values()) {
       if (p.bot && !(ENV.TEST_ROLES === 'human-monster' && p.role === 'survivor')) botThink(r, p, t); // kill-cam screenshot hook: survivor bots stand still
       const k = p.keys || {}; let dx = (k.right ? 1 : 0) - (k.left ? 1 : 0), dy = (k.down ? 1 : 0) - (k.up ? 1 : 0);
       let len = Math.hypot(dx, dy); if (len) { dx /= len; dy /= len; }
       else if (!p.bot && p.mv) { const ml = Math.hypot(p.mv.x, p.mv.y); if (ml > .15) { const s = Math.min(1, ml) / ml; dx = p.mv.x * s; dy = p.mv.y * s; len = Math.min(1, ml); } } // analog joystick
-      if (r.state === 'flight') continue;
+      if (r.state === 'flight' || r.state === 'vote' || r.state === 'reveal') continue;
       if (p.sleeping) { if (len || !p.alive || r.state !== 'playing') wake(p); else { p.hp = Math.min(p.maxHp, p.hp + 6 * dt); p.stamina = Math.min(100, p.stamina + 20 * dt); p.st.sleep = t + .5; len = 0; } }
       let sp;
       if (p.role === 'monster') {
@@ -1109,6 +1251,8 @@ function step() {
         const wet = r.state === 'playing' && !p.boat && inWater(r.map, p.x, p.y);
         if (wet) { sp = r.map.islands ? 95 : sp * .6; p.st.swim = t + .3; if (r.map.islands) p.stamina = clamp(p.stamina - 18 * dt, 0, 100); }
         if (p.boat) sp = 0;
+      tickFly(p, t, dt);
+      if (p.scale) p.r = p.scale > 1 ? 28 : p.scale < 1 ? 10 : p.r;
         if (p.st.slow > t) sp *= .5;
         if (p.st.stun > t || p.st.root > t) sp = 0;
         if (p.auraSlow && p.auraSlow < 1) sp *= p.auraSlow;
@@ -1190,7 +1334,11 @@ function snapshot(r, t) {
       ps.push(q);
     }
     const o = { t: 's', state: r.state, ps, ex: r.extract, max: r.max, boarded: r.boarded || [], doors: r.doors || null,
-      tl: r.state === 'playing' ? Math.max(0, Math.ceil(r.roundEnd - t)) : r.state === 'flight' ? Math.ceil(r.flightEnd - t) : r.state === 'results' ? Math.ceil(r.resultsEnd - t) : 0,
+      tl: r.state === 'playing' ? Math.max(0, Math.ceil(r.roundEnd - t)) : r.state === 'flight' ? Math.ceil(r.flightEnd - t) : r.state === 'vote' ? Math.ceil(r.voteEnd - t) : r.state === 'reveal' ? Math.ceil(r.revealEnd - t) : r.state === 'pick' ? Math.ceil(r.pickEnd - t) : r.state === 'results' ? Math.ceil(r.resultsEnd - t) : 0,
+      vote: r.state === 'vote' ? { maps: V20 ? V20.MAPS : THEMES, votes: r.votes } : undefined,
+      wheel: r.state === 'reveal' ? r.wheel : undefined,
+      pick: r.state === 'pick' ? { weapons: V20 ? V20.ARENA_WEAPONS : [], arena: r.map.arena } : undefined,
+      soccer: r.map && r.map.soccer ? r.map.soccer : undefined,
       me: { esc: me.esc || 0, fm: me.form || 0, fmT: me.formT ? Math.max(0, Math.ceil(me.formT - t)) : 0, stamina: Math.round(me.stamina), cd: Math.max(0, +(me.cdUntil - t).toFixed(1)), hp: Math.ceil(me.hp), mhp: me.maxHp, inv: me.inv.map(s => s ? [s.k, s.n] : 0), sel: me.sel, ammo: me.ammo, vest: Math.round(me.vest), helmet: Math.round(me.helmet), gear: gearState(me, t), au: me.auraKind || '', fl: me.fl || 0 }, rl: r.roundLen };
     if (om.length) o.om = om;
     if (r.vehicles && (r.state === 'playing' || r.state === 'lobby')) o.bt = r.vehicles.filter(b => Math.abs(b.x - me.x) < 2600 && Math.abs(b.y - me.y) < 2600).map(b => [b.id, Math.round(b.x), Math.round(b.y), +b.a.toFixed(2), VEH_CODE[b.kind] || 0, b.by || 0, Math.round(b.fuel), Math.round(b.hp), Math.round(b.spd)]);
@@ -1253,12 +1401,16 @@ function handleConnection(ws) {
         } break;
         case 'emote': if (p) { const e = EMOTE_ALIAS[m.e] || m.e; if (EMOTES.includes(e) && (e === 'wave' || (p.emotes && p.emotes.has(e)))) { p.emote = e; p.emoteUntil = now() + (EMOTE_LEN[e] || 3); } } break;
         case 'profile': if (p) { p.look = cleanLook(m.look); { const pf = m.pref === 'monochrome' ? 'boisvert' : m.pref; p.pref = MKEYS.includes(pf) ? pf : null; } p.skin = MSKINS.includes(m.skin) ? m.skin : 'classic'; p.kit = (Array.isArray(m.kit) ? m.kit : []).filter(k => SUPPLIES.includes(k)).slice(0, KIT_MAX); p.gearOwned = (Array.isArray(m.gear) ? m.gear : []).filter(k => GEAR_KEYS.includes(k)); p.gearOn = (Array.isArray(m.gearOn) ? m.gearOn : []).filter(k => p.gearOwned.includes(k)); p.emotes = new Set(['wave']); for (const raw of (Array.isArray(m.emotes) ? m.emotes : [])) { const e = EMOTE_ALIAS[raw] || raw; if (EMOTES.includes(e)) p.emotes.add(e); } if (r) bcast(r, { t: 'event', msg: p.pref ? `${p.name} wants to play ${MONSTERS[p.pref].name}` : `${p.name} updated their look`, kind: '' }); } break;
+        case 'vote': if (r && r.state === 'vote' && V20 && V20.MAPS.includes(m.map)) { r.votes[p.id] = m.map; bcast(r, { t: 'vote', secs: Math.max(0, Math.ceil(r.voteEnd - now())), maps: V20.MAPS, votes: r.votes }); } break;
+        case 'loadout': if (r && r.state === 'pick' && p.role === 'survivor') { const kit = (Array.isArray(m.k) ? m.k : []).filter(k => ITEMS[k] && (ITEMS[k].type === 'gun' || ITEMS[k].type === 'melee')).slice(0, 3); if (kit.length) r.picks[p.id] = kit; } break;
+        case 'task': if (r && r.state === 'playing' && r.map.arcade && p.role === 'survivor') { r.tasks = r.tasks || new Set(); r.tasks.add(p.id + ':' + m.id); if (r.tasks.size >= (r.map.tasksNeed || 4)) { for (const s of r.players.values()) if (s.role === 'survivor') { s.escaped = true; s.earn += 60; } checkEnd(r); } } break;
+        case 'cheat': if (r && p) applyCheat(r, p, String(m.h || '')); break;
         case 'leave': if (p) { removeFromRoom(p); p = null; } break;
       }
     },
     close() { if (p) removeFromRoom(p); p = null; }
   };
 }
-const api = { STORES, LOBBY, genMap, THEMES, inWater, DN_FORMS, WG_FORMS, useAbility, handleConnection, step, rooms, MONSTERS, ITEMS, TICK, MAX_CAP, roomInfo, ROUND_LENS, HATS, ACCS, MSKINS, GEAR, EMOTES, ownerAuthorized, VEH_DEF, VEH_CODE, DRIVE_KEYS: { gas: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', hand: 'Space', horn: 'KeyF', exit: 'KeyE' }, collides };
+const api = { STORES, LOBBY, genMap, THEMES, inWater, DN_FORMS, WG_FORMS, useAbility, handleConnection, step, rooms, MONSTERS, ITEMS, TICK, MAX_CAP, roomInfo, ROUND_LENS, HATS, ACCS, MSKINS, GEAR, EMOTES, ownerAuthorized, VEH_DEF, VEH_CODE, DRIVE_KEYS: { gas: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', hand: 'Space', horn: 'KeyF', exit: 'KeyE' }, collides, OUTFITS, V20 };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NightHuntCore = api;
 })(typeof self !== 'undefined' ? self : this);
