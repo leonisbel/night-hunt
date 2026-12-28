@@ -26,8 +26,9 @@ button.big{background:#a00;border-color:#f44;font-size:18px;padding:10px 18px;fo
 .thumb.harbor{background:linear-gradient(#102030,#f0b070)}
 #wheelcard canvas,#votecard,#pickcard,#minicard,#storycard{z-index:20}
 #pickcard .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
-#trickbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:8;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:96vw;background:#0c1018cc;border:1px solid #7af6ff;border-radius:12px;padding:8px}
-#trickbar button{min-height:40px;font-size:12px}
+#trickbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:14;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:96vw;background:#0c1018cc;border:1px solid #7af6ff;border-radius:12px;padding:8px}
+#trickbar button{min-height:44px;font-size:12px;padding:8px 10px}
+body.touchmode #trickbar{bottom:96px}
 .thumb.any{background:linear-gradient(#201018,#403050)}
 #tab-create.card,#tab-join.card,#tab-browse.card{background:#0e1018aa;border:1px solid #334;border-radius:14px;padding:10px}
 #bcreate,#bjoin,#bplay{min-height:48px;width:100%}

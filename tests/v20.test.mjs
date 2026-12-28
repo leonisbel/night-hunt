@@ -119,11 +119,33 @@ check('arena walls hold players until the pick ends, then drop', () => {
 
 check('soccer tricks, same-size monsters, story entry, and the seven brute roles', () => {
   assert.equal(Core.V20.TRICKS.length, 8);
+  for (const k of ['rainbow', 'stepover', 'elastico', 'roulette', 'nutmeg', 'bicycle', 'scorpion', 'rabona']) assert.ok(Core.V20.TRICKS.some(t => t.k === k), k);
   for (const k of ['sawdrone', 'rotbrute', 'mauljack', 'pickvein', 'hornskew', 'hookshade', 'ironmaul']) assert.ok(Core.MONSTERS[k], k);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const game = readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+  const rend = readFileSync(new URL('../js/render3d.js', import.meta.url), 'utf8');
+  const models = readFileSync(new URL('../js/models.js', import.meta.url), 'utf8');
+  const gfx = readFileSync(new URL('../js/gfx.js', import.meta.url), 'utf8');
   assert.match(html, /id="bstory"/);
   assert.match(html, /id="hstory"/);
   assert.match(html, /id="trickbar"/);
+  assert.match(html, /keys 1–8 perform tricks/);
+  assert.match(game, /Digit\[1-8\]/);
+  assert.match(game, /t: 'trick'/);
+  assert.match(game, /t: 'story'/);
+  assert.match(rend, /function poseTrick/);
+  assert.match(rend, /if \(p\.tr\) poseTrick/);
+  assert.match(rend, /fitSoccerSize/);
+  assert.match(rend, /dressPitch/);
+  assert.match(rend, /1\.78 \/ h/);
+  assert.equal(rend.includes("o.rotation.x = 0; o.position.y = 0"), false);
+  for (const k of ['sawdrone', 'rotbrute', 'mauljack', 'pickvein', 'hornskew', 'hookshade', 'ironmaul']) assert.match(models, new RegExp('B\\.' + k + ' ='));
+  assert.match(models, /chainsaw|1\.05/);
+  assert.match(gfx, /low:   \{ pr: 1,/);
+  assert.match(gfx, /bloom: 8/);
+  assert.match(gfx, /vol: 36/);
+  const pitch = Core.genMap('Night Pitch');
+  assert.ok(Core.V20.STADIUMS.includes(pitch.soccer.stadium));
   process.env.THEME = 'Night Pitch';
   process.env.TEST_ROLES = 'humans-survive';
   const a = { readyState: 1, msgs: [], send(s) { this.msgs.push(JSON.parse(s)); } };

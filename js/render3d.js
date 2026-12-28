@@ -23,15 +23,33 @@ const W3 = (x, y, h = 0) => new THREE.Vector3(x * S, h, y * S);
 const lerp = (a, b, k) => a + (b - a) * k;
 function poseTrick(o, k, t) {
   const parts = o.userData.parts || {}, u = (Math.sin(t * 10) + 1) / 2;
-  if (k === 'rainbow') { o.position.y += 0.35 + u * 0.4; if (parts.legR) parts.legR.rotation.x = -1.4; }
-  else if (k === 'stepover') { if (parts.legL) parts.legL.rotation.x = 1.1; if (parts.legR) parts.legR.rotation.y = 0.6; }
-  else if (k === 'elastico') { o.rotation.z = Math.sin(t * 14) * 0.25; if (parts.legR) parts.legR.rotation.z = 0.8; }
-  else if (k === 'roulette') { o.rotation.y += t * 8; }
-  else if (k === 'nutmeg') { if (parts.legR) parts.legR.rotation.x = -1.2; }
-  else if (k === 'bicycle') { o.rotation.x = -1.2; o.position.y += 0.8; if (parts.legL) parts.legL.rotation.x = -1.6; if (parts.legR) parts.legR.rotation.x = 0.8; }
-  else if (k === 'scorpion') { o.rotation.x = 0.9; if (parts.legR) parts.legR.rotation.x = 1.8; }
-  else if (k === 'rabona') { if (parts.legL) parts.legL.rotation.y = 1.1; if (parts.legR) parts.legR.rotation.x = -0.9; }
+  if (parts.body) parts.body.rotation.set(0, 0, 0);
+  if (k === 'rainbow') { o.position.y += 0.42 + u * 0.28; o.rotation.x = -0.95; if (parts.body) parts.body.rotation.x = -0.35; if (parts.legR) parts.legR.rotation.x = -2.15; if (parts.legL) parts.legL.rotation.x = 0.55; if (parts.armL) parts.armL.rotation.x = -1.1; if (parts.armR) parts.armR.rotation.x = -0.4; }
+  else if (k === 'stepover') { o.rotation.z = 0.18; if (parts.legL) { parts.legL.rotation.x = 1.25; parts.legL.rotation.y = 0.85; } if (parts.legR) parts.legR.rotation.x = -0.25; }
+  else if (k === 'elastico') { o.rotation.z = 0.28; if (parts.legR) { parts.legR.rotation.z = 0.95; parts.legR.rotation.x = -0.7; } if (parts.body) parts.body.rotation.y = -0.35; }
+  else if (k === 'roulette') { o.rotation.y += Math.PI; if (parts.body) parts.body.rotation.y = 0.6; if (parts.legL) parts.legL.rotation.x = 0.7; if (parts.legR) parts.legR.rotation.x = -0.7; }
+  else if (k === 'nutmeg') { o.rotation.x = 0.22; if (parts.legR) parts.legR.rotation.x = -1.35; if (parts.legL) parts.legL.rotation.x = 0.35; }
+  else if (k === 'bicycle') { o.rotation.x = -1.35; o.position.y += 0.95; if (parts.legL) parts.legL.rotation.x = -1.7; if (parts.legR) parts.legR.rotation.x = 1.05; if (parts.armL) parts.armL.rotation.z = -0.8; if (parts.armR) parts.armR.rotation.z = 0.8; }
+  else if (k === 'scorpion') { o.rotation.x = 1.05; o.position.y += 0.35; if (parts.legR) parts.legR.rotation.x = 2.05; if (parts.legL) parts.legL.rotation.x = 0.4; }
+  else if (k === 'rabona') { o.rotation.z = -0.2; if (parts.legL) { parts.legL.rotation.y = 1.25; parts.legL.rotation.x = -0.35; } if (parts.legR) parts.legR.rotation.x = -1.05; }
 }
+function fitSoccerSize(o) {
+  const tag = o.userData.tag, hp = o.userData.hpBar && o.userData.hpBar.s;
+  const tv = tag ? tag.visible : false, hv = hp ? hp.visible : false;
+  if (tag) tag.visible = false; if (hp) hp.visible = false;
+  o.scale.setScalar(1); o.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(o);
+  const h = Math.max(0.55, box.max.y - Math.min(0, box.min.y));
+  const s = 1.78 / h; o.userData.soccerFit = s; o.scale.setScalar(s);
+  if (tag) tag.visible = tv; if (hp) hp.visible = hv;
+}
+const PITCH_LOOK = {
+  'Harbor Bowl': { pitch: '#1f7a32', line: '#f4f7f4', glow: '#3ad0ff', stand: '#1a3040' },
+  'Frost Ring': { pitch: '#cfe6f4', line: '#3a6a9a', glow: '#b8e8ff', stand: '#8ab0c8' },
+  'Neon Cage': { pitch: '#14241a', line: '#ff3ad8', glow: '#7af6ff', stand: '#1a1028' },
+  'Ruin Pitch': { pitch: '#3a4a28', line: '#d8c8a0', glow: '#ffb060', stand: '#3a342c' },
+  'Temple Court': { pitch: '#2a5a28', line: '#e8d070', glow: '#b6ff4a', stand: '#243818' },
+};
 const _bv = new THREE.Vector3();
 const angLerp = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * k; };
 
@@ -55,7 +73,7 @@ const THEMES = {
   'Haunted Ruins': { ground: 'dirt', grep: 4, wall: 'stone', fog: '#141810', dens: .04, sky: '#2a3030', gnd: '#101410', hemi: .55, moon: .6, lamps: 4, tree: 'dead', wisps: 16, wallH: 4, pg: 'trail', prep: 3, hdri: 'storm', skyT: [.22, .26, .22], vd: .06, cg: [[.01, .014, .01], [1, 1.02, 1], [.92, 1.02, .94], .75] },
   'Jungle Temple': { ground: 'grass', grep: 4, wall: 'stone', fog: '#142018', dens: .04, sky: '#2a4030', gnd: '#0c140c', hemi: .7, moon: .6, lamps: 4, tree: 'jungle', wisps: 6, wallH: 4.2, pg: 'forest', prep: 3, hdri: 'storm', skyT: [.2, .3, .2], vd: .05, wet: .5, cg: [[.006, .014, .006], [1, 1.03, 1], [.95, 1.04, .9], .85] },
   'Neon Arcade': { ground: 'asphalt', grep: 6, wall: 'concrete', fog: '#140818', dens: .02, sky: '#201028', gnd: '#100814', hemi: .85, moon: .7, lamps: 0, tree: 'round', wisps: 0, wallH: 4.4, pg: 'asphalt', prep: 5, hdri: 'clear', skyT: [.28, .16, .32], vd: .02, cg: [[.02, .008, .02], [1.04, 1, 1.06], [1.08, .94, 1.1], 1] },
-  'Night Pitch': { ground: 'grass', grep: 4, wall: 'concrete', fog: '#101810', dens: .016, sky: '#1a2830', gnd: '#0c140c', hemi: 1, moon: .9, lamps: 8, tree: 'round', wisps: 0, wallH: 5, pg: 'grass', prep: 3, hdri: 'clear', skyT: [.24, .3, .28], vd: .02, cg: [[.008, .012, .01], [1.02, 1.04, 1], [.96, 1.04, .96], .95] },
+  'Night Pitch': { ground: 'grass', grep: 4, wall: 'concrete', fog: '#142018', dens: .01, sky: '#243848', gnd: '#102018', hemi: 1.45, moon: 1.25, lamps: 12, tree: 'round', wisps: 0, wallH: 5, pg: 'grass', prep: 3, hdri: 'clear', skyT: [.32, .4, .36], vd: .012, cg: [[.01, .016, .012], [1.04, 1.06, 1.02], [.98, 1.06, .98], 1.02] },
   'Vice Harbor': { ground: 'sand', grep: 6, wall: 'concrete', fog: '#d7eef8', dens: .003, sky: '#fff4dc', gnd: '#c8b48a', hemi: 2.4, moon: 2, lamps: 4, tree: 'palm', wisps: 0, wallH: 3.4, pg: 'sand', prep: 4, hdri: 'clear', skyT: [1.2, 1.14, 1.02], vd: .004, cg: [[.04, .03, .02], [1.05, 1.02, .98], [1.12, 1.06, .96], 1.05] },
 };
 
@@ -285,6 +303,30 @@ export class World {
   }
 
   setSky(id) { this.playerSky = skyById(id); }
+  dressPitch(map, L, own) {
+    const look = PITCH_LOOK[map.soccer.stadium] || PITCH_LOOK['Harbor Bowl'];
+    const cx = map.w * S / 2, cz = map.h * S / 2, pw = 68, ph = 44;
+    const pitch = own(new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ color: look.pitch, roughness: .82 })));
+    pitch.rotation.x = -Math.PI / 2; pitch.position.set(cx, .06, cz); L.add(pitch);
+    const lineM = new THREE.MeshBasicMaterial({ color: look.line });
+    const line = (w, d, x, z) => { const m = own(new THREE.Mesh(new THREE.PlaneGeometry(w, d), lineM)); m.rotation.x = -Math.PI / 2; m.position.set(x, .045, z); L.add(m); };
+    line(pw - 2, .12, cx, cz - ph / 2 + 1); line(pw - 2, .12, cx, cz + ph / 2 - 1);
+    line(.12, ph - 2, cx - pw / 2 + 1, cz); line(.12, ph - 2, cx + pw / 2 - 1, cz);
+    line(.12, ph - 2, cx, cz);
+    const ring = own(new THREE.Mesh(new THREE.RingGeometry(5.4, 5.55, 40), lineM)); ring.rotation.x = -Math.PI / 2; ring.position.set(cx, .046, cz); L.add(ring);
+    line(8, .12, cx - pw / 2 + 5, cz - 7); line(8, .12, cx - pw / 2 + 5, cz + 7); line(.12, 14, cx - pw / 2 + 9, cz);
+    line(8, .12, cx + pw / 2 - 5, cz - 7); line(8, .12, cx + pw / 2 - 5, cz + 7); line(.12, 14, cx + pw / 2 - 9, cz);
+    const standM = new THREE.MeshStandardMaterial({ color: look.stand, roughness: .7 });
+    for (const sz of [-1, 1]) {
+      const stand = own(new THREE.Mesh(G.box(pw + 10, 4.2, 6), standM)); stand.position.set(cx, 2.1, cz + sz * (ph / 2 + 5)); L.add(stand);
+      for (let i = 0; i < 18; i++) { const seat = own(new THREE.Mesh(G.box(.7, .35, .7), new THREE.MeshStandardMaterial({ color: i % 2 ? look.glow : '#d8d0c0', roughness: .6 }))); seat.position.set(cx - pw / 2 + 2 + i * 3.6, 4.4, cz + sz * (ph / 2 + 5)); L.add(seat); }
+    }
+    for (const sx of [-1, 1]) { const stand = own(new THREE.Mesh(G.box(6, 4.2, ph + 4), standM)); stand.position.set(cx + sx * (pw / 2 + 5), 2.1, cz); L.add(stand); }
+    for (const [x, z] of [[cx - pw / 2 - 2, cz - ph / 2 - 2], [cx + pw / 2 + 2, cz - ph / 2 - 2], [cx - pw / 2 - 2, cz + ph / 2 + 2], [cx + pw / 2 + 2, cz + ph / 2 + 2]]) {
+      const pole = own(new THREE.Mesh(G.cyl(.12, .16, 9, 8), new THREE.MeshStandardMaterial({ color: '#8a9098', metalness: .6, roughness: .35 }))); pole.position.set(x, 4.5, z); L.add(pole);
+      const lamp = own(new THREE.Mesh(G.box(1.4, .25, .5), new THREE.MeshStandardMaterial({ color: '#fff6d0', emissive: '#ffe8a0', emissiveIntensity: 2.4 }))); lamp.position.set(x, 9.1, z); L.add(lamp);
+    }
+  }
   setMap(map) {
     this.map = map; this.theme = THEMES[map.theme] || THEMES['Foggy Woods'];
     const T = this.theme, L = this.level;
@@ -430,7 +472,7 @@ export class World {
     // scattered rocks + grass tufts for detail
     const free = (x, y, pad) => !map.walls.some(w => x > w.x - pad && x < w.x + w.w + pad && y > w.y - pad && y < w.y + w.h + pad) && !map.trees.some(t => Math.hypot(t.x - x, t.y - y) < t.r + pad);
     const d = new THREE.Object3D(); this.freeFn = free; // rocks, stumps, logs and shrubs are real CC0 scanned models (buildNature, once loaded)
-    if (T.ground === 'grass' || T.ground === 'drygrass' || T.pg === 'meadow' || T.pg === 'forest') { // photo-scanned grass clumps (crossed alpha cards)
+    if (!map.soccer && (T.ground === 'grass' || T.ground === 'drygrass' || T.pg === 'meadow' || T.pg === 'forest')) { // photo-scanned grass clumps (crossed alpha cards)
       const nG = Math.round((this.mobile ? 900 : 2600) * GFX.fol * (T.pg === 'forest' ? .5 : 1)), tm = folMat('grass_card', { amp: .5, flutter: .02, fade: false, at: .45, color: T.ground === 'drygrass' || T.pgc ? '#d8c494' : '#e8f0d8' });
       const tufts = own(new THREE.InstancedMesh(crossGeo(2, 1.3, .55), tm, nG)); let gi = 0; const gc = new THREE.Color();
       for (let k = 0; k < nG * 2 && gi < nG; k++) { const x = R() * map.w, y = R() * map.h; if (!free(x, y, 8)) continue; const sc = .55 + R() * .75; d.position.set(x * S, 0, y * S); d.rotation.set(0, R() * 3, 0); d.scale.set(sc, sc * (.7 + R() * .5), sc); d.updateMatrix(); tufts.setMatrixAt(gi, d.matrix); gc.setRGB(.8 + R() * .3, .85 + R() * .2, .75 + R() * .2); tufts.setColorAt(gi++, gc); }
@@ -491,7 +533,7 @@ export class World {
     }
     for (const l of this.lamps) if (l.broken) { l.obj.userData.glow.visible = false; l.obj.userData.bulb.material.emissiveIntensity = 0; }
     this.buildBiome(map, own, R, gm);
-    this.natureWait.then(() => { if (this.map === map) this.buildNature(map); });
+    if (!map.soccer) this.natureWait.then(() => { if (this.map === map) this.buildNature(map); });
     // lobby helicopter + helipad
     if (map.heli) {
       const pad = own(new THREE.Mesh(new THREE.CircleGeometry(map.heli.r * S, 48), new THREE.MeshStandardMaterial({ map: tex('helipad', 1), roughness: .8 }))); pad.rotation.x = -Math.PI / 2; pad.position.set(map.heli.x * S, .03, map.heli.y * S); L.add(pad);
@@ -516,9 +558,11 @@ export class World {
     if (map.miami) { this.miami = dressMiami(map, GFX.tier); L.add(this.miami.group); } else this.miami = null;
     this.houses = dressHouses(map, GFX.tier); L.add(this.houses);
     if (map.soccer && map.soccer.ball) {
-      const ball = own(new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), new THREE.MeshStandardMaterial({ color: '#f4f4f4', roughness: .4 })));
+      this.dressPitch(map, L, own);
+      const ball = own(new THREE.Mesh(new THREE.SphereGeometry(0.55, 18, 14), new THREE.MeshStandardMaterial({ color: '#f4f4f4', roughness: .35 })));
       ball.position.set(map.soccer.ball.x * S, .55, map.soccer.ball.y * S); L.add(ball); this.soccerBall = ball;
-      for (const g of map.goals || []) { const goal = own(new THREE.Mesh(G.box(g.w * S, 3.2, g.h * S), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#7af6ff', emissiveIntensity: 1.4, transparent: true, opacity: .35 }))); goal.position.set((g.x + g.w / 2) * S, 1.6, (g.y + g.h / 2) * S); L.add(goal); }
+      const look = PITCH_LOOK[map.soccer.stadium] || PITCH_LOOK['Harbor Bowl'];
+      for (const g of map.goals || []) { const goal = own(new THREE.Mesh(G.box(g.w * S, 3.2, g.h * S), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: look.glow, emissiveIntensity: 1.6, transparent: true, opacity: .4 }))); goal.position.set((g.x + g.w / 2) * S, 1.6, (g.y + g.h / 2) * S); L.add(goal); }
     }
     if (map.cabinets) for (const c of map.cabinets) { const cab = own(new THREE.Mesh(G.box(c.w * S, 1.8, c.h * S), new THREE.MeshStandardMaterial({ color: '#1a1020', emissive: '#ff3ad8', emissiveIntensity: .6 }))); cab.position.set((c.x + c.w / 2) * S, .9, (c.y + c.h / 2) * S); L.add(cab); }
     this.lod = []; this.lodT = 0; const tmpS = new THREE.Sphere();
@@ -786,9 +830,8 @@ export class World {
       let yaw = Math.atan2(Math.cos(p.a), Math.sin(p.a)); c.yaw = angLerp(c.yaw, yaw, Math.min(1, dt * 12));
       const feet = d.alt != null ? d.alt : (p.alt != null ? p.alt : (p.fl || 0) * 4.2);
       o.position.set(x, feet, z); o.rotation.y = c.yaw;
-      if (this.map && this.map.soccer && p.role === 'monster' && st !== 'lobby') { const h = monsterHeight(modelKey(p.mt, p.fm)) || 2.2; o.scale.setScalar(1.78 / h); }
-      else o.scale.setScalar(1);
-      if (p.tr) poseTrick(o, p.tr, t);
+      if (this.map && this.map.soccer && p.role === 'monster' && st !== 'lobby') { if (o.userData.dirty || o.userData.soccerFit == null) fitSoccerSize(o); else o.scale.setScalar(o.userData.soccerFit); }
+      else { o.scale.setScalar(1); o.userData.soccerFit = null; }
       if (p.sk) tickSkinFx(o, t);
       const parts = o.userData.parts, sp = Math.min(c.speed / 6, 1.6);
       c.phase += dt * (3 + c.speed * 1.6);
@@ -839,7 +882,7 @@ export class World {
           for (const m of c.trail) if (m.visible) { m.userData.age = (m.userData.age || 0) + dt; const k = 1 - m.userData.age / 1.1; if (k <= 0) m.visible = false; else { m.material.opacity = k * .8; m.scale.setScalar(.4 + k * .8); if (trK === 'fire' || trK === 'stars') m.position.y += dt * .6; } }
         } else if (c.trail) { c.trail.forEach(m => this.dyn.remove(m)); c.trail = null; } }
       // asleep in a bed: lie down on the mattress
-      if (p.st.sleep) { o.rotation.set(-Math.PI / 2, 0, 0, 'YXZ'); o.rotation.y = c.yaw; o.position.y = .62; } else if (o.rotation.x) { o.rotation.x = 0; o.position.y = 0; }
+      if (p.st && p.st.sleep) { o.rotation.set(-Math.PI / 2, 0, 0, 'YXZ'); o.rotation.y = c.yaw; o.position.y = .62; } else if (!p.tr && o.rotation.x) { o.rotation.x = 0; o.rotation.z = 0; o.position.y = feet; }
       else {
         const k = c.kind.split(':')[0];
         if (parts.armL && k !== 'cartooncat') parts.armL.rotation.x = -sw * .6 - .2; if (parts.armR && k !== 'cartooncat') parts.armR.rotation.x = sw * .6 - .2;
@@ -866,6 +909,7 @@ export class World {
       }
       if (p.st && p.st.grav) o.position.y += Math.abs(Math.sin(t * 7 + p.id)) * .55;
       if (p.em && c.kind.startsWith('survivor') && parts.armL && parts.armR) { const pose = applyEmote(parts, p.em, t); if (pose.yaw) o.rotation.y = c.yaw + pose.yaw; if (pose.hop) o.position.y += pose.hop; }
+      if (p.tr) poseTrick(o, p.tr, t);
       if (p.id === me) { if (!c.selfNoShadow) { o.traverse(m => { if (m.isMesh) m.castShadow = false; }); c.selfNoShadow = true; } }
       // visibility styling
       const pGhost = playing && (!p.al || p.es || p.role === 'ghost');

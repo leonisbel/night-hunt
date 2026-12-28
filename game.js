@@ -796,8 +796,9 @@ if (params.has('shot')) {
   }
   else if (['arena', 'pick', 'monster', 'arcade', 'jet', 'heli', 'story', 'clothes', 'soccer', 'vote', 'wheel', 'tricks', 'flick', 'soccersize', 'storymenu', 'newmons'].includes(kind)) {
     shotHold = true; document.body.classList.add('ingame'); $('hud').classList.add('hide'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
-    const theme = kind === 'arcade' ? 'Neon Arcade' : (kind === 'soccer' || kind === 'tricks' || kind === 'flick' || kind === 'soccersize') ? 'Night Pitch' : (kind === 'story' || kind === 'storymenu') ? 'Vice Harbor' : (kind === 'monster' || kind === 'newmons') ? 'Haunted Ruins' : 'Lava Colosseum';
+    const theme = kind === 'arcade' ? 'Neon Arcade' : (kind === 'soccer' || kind === 'tricks' || kind === 'flick' || kind === 'soccersize') ? 'Night Pitch' : (kind === 'story' || kind === 'storymenu') ? 'Vice Harbor' : kind === 'monster' ? 'Haunted Ruins' : kind === 'newmons' ? 'Lava Colosseum' : 'Lava Colosseum';
     const map = (kind === 'jet' || kind === 'heli' || kind === 'clothes') ? NightHuntCore.LOBBY : NightHuntCore.genMap(theme);
+    if (map.soccer) map.soccer.stadium = 'Harbor Bowl';
     world.setMap(map);
     if (kind === 'vote') showVote({ maps: NightHuntCore.THEMES });
     if (kind === 'wheel') showWheelReveal({ secs: 0.2, wheel: { names: ['Alex', 'Blair', 'Casey', 'Drew'] }, roles: [{ name: 'Casey', role: 'monster' }] });
@@ -806,19 +807,38 @@ if (params.has('shot')) {
     if (kind === 'clothes' && locker) locker.open('clothing');
     if (kind === 'arcade') { $('minicard').classList.remove('hide'); startMini('snake', $('minibody'), () => {}); }
     if (kind === 'soccer') { const boom = document.createElement('div'); boom.id = 'goalboom'; boom.textContent = 'GOAL'; boom.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:900 84px Impact,sans-serif;color:#ffe08a;text-shadow:0 0 28px #ff6a1a,0 0 80px #ffd27a;pointer-events:none;z-index:12;background:radial-gradient(circle,rgba(255,180,60,.35),transparent 55%)'; document.body.appendChild(boom); }
-    if (kind === 'tricks' || kind === 'flick') { snap = { state: 'playing', soccer: map.soccer }; paintTricks(); }
-    if (kind === 'storymenu') { $('hud').classList.add('hide'); $('menu').classList.remove('hide'); $('warn').classList.add('hide'); window.NH.shotReady = true; return; }
-    const focus = kind === 'monster' ? { x: map.w / 2, y: map.h / 2 } : kind === 'jet' || kind === 'heli' ? { x: kind === 'jet' ? 1500 : 1680, y: 1180 } : kind === 'story' ? { x: 480, y: 760 } : kind === 'arena' || kind === 'pick' || kind === 'vote' || kind === 'wheel' ? { x: 390, y: 390 } : { x: map.w / 2, y: map.h / 2 };
-    const mt = kind === 'monster' ? 'grinmaw' : kind === 'newmons' ? 'pickvein' : kind === 'soccersize' ? null : null;
-    const ps = [
+    if (kind === 'tricks' || kind === 'flick') { snap = { state: 'playing', soccer: map.soccer }; paintTricks(); if (kind === 'flick' && map.soccer) { map.soccer.ball.h = 2.35; map.soccer.ball.x = map.w / 2 + 18; } }
+    if (kind === 'storymenu') { $('hud').classList.add('hide'); $('menu').classList.remove('hide'); $('warn').classList.add('hide'); const b = $('bstory'); if (b) $('menu').scrollTop = Math.max(0, b.offsetTop - 80); }
+    const focus = kind === 'monster' ? { x: map.w / 2, y: map.h / 2 } : kind === 'newmons' ? { x: map.w / 2 + 40, y: map.h / 2 + 220 } : kind === 'jet' || kind === 'heli' ? { x: kind === 'jet' ? 1500 : 1680, y: 1180 } : kind === 'story' ? { x: 480, y: 760 } : kind === 'arena' || kind === 'pick' || kind === 'vote' || kind === 'wheel' ? { x: 390, y: 390 } : { x: map.w / 2, y: map.h / 2 };
+    const brute = ['sawdrone', 'rotbrute', 'mauljack', 'pickvein', 'hornskew', 'hookshade', 'ironmaul'];
+    const mt = kind === 'monster' ? 'grinmaw' : kind === 'newmons' ? brute[0] : kind === 'soccersize' ? null : null;
+    const ps = kind === 'newmons'
+      ? brute.map((k, i) => ({ id: i + 1, n: ['Sawdrone', 'Rotbrute', 'Mauljack', 'Pickvein', 'Hornskew', 'Hookshade', 'Ironmaul'][i], c: ['#e74c3c', '#2ecc71', '#f1c40f', '#3498db', '#9b59b6', '#1abc9c', '#e67e22'][i], x: focus.x - 150 + i * 50, y: focus.y, a: -Math.PI / 2, role: 'monster', mt: k, al: 1, es: 0, st: {}, lk: '2,1,0' }))
+      : kind === 'soccersize'
+        ? [
+          { id: 1, n: 'Alex', c: '#3498db', x: focus.x - 28, y: focus.y, a: 0.15, role: 'survivor', al: 1, es: 0, st: {}, lk: '2,1,0' },
+          { id: 2, n: 'T-Rex', c: '#e74c3c', x: focus.x + 28, y: focus.y, a: -0.15, role: 'monster', mt: 'trex', al: 1, es: 0, st: {}, lk: '1,2,1', sz: 1 },
+        ]
+      : kind === 'flick'
+        ? [
+          { id: 1, n: 'Alex', c: '#3498db', x: focus.x - 70, y: focus.y + 20, a: 0.4, role: 'survivor', al: 1, es: 0, st: {}, lk: '2,1,0' },
+          { id: 2, n: 'Drew', c: '#f1c40f', x: focus.x, y: focus.y, a: -Math.PI / 2, role: 'survivor', al: 1, es: 0, st: {}, lk: '4,0,2', tr: 'rainbow' },
+        ]
+      : [
       { id: 1, n: 'Alex', c: '#3498db', x: focus.x, y: focus.y, a: 0.4, role: mt ? 'monster' : (kind === 'jet' || kind === 'heli' || kind === 'clothes' ? 'lobby' : 'survivor'), mt, al: 1, es: 0, st: {}, lk: kind === 'clothes' ? '2,1,0,,,none,none,harbor' : '2,1,0' },
-      { id: 2, n: 'Blair', c: '#e74c3c', x: focus.x + 50, y: focus.y + 10, a: 1, role: kind === 'soccersize' ? 'survivor' : 'monster', mt: kind === 'newmons' ? 'hornskew' : 'blankform', al: 1, es: 0, st: {}, lk: '1,2,1' },
-      { id: 3, n: 'Casey', c: '#2ecc71', x: focus.x - 40, y: focus.y + 30, a: 2, role: 'monster', mt: kind === 'newmons' ? 'ironmaul' : kind === 'soccersize' ? 'trex' : 'mothwing', al: 1, es: 0, st: {}, lk: '3,1,0', sz: kind === 'soccersize' ? 1 : undefined },
-      { id: 4, n: 'Drew', c: '#f1c40f', x: focus.x + 10, y: focus.y - 40, a: 3, role: kind === 'flick' ? 'survivor' : 'monster', mt: kind === 'newmons' ? 'pickvein' : 'sawdrone', al: 1, es: 0, st: {}, lk: '4,0,2', tr: kind === 'flick' ? 'rainbow' : undefined },
+      { id: 2, n: 'Blair', c: '#e74c3c', x: focus.x + 50, y: focus.y + 10, a: 1, role: 'monster', mt: 'blankform', al: 1, es: 0, st: {}, lk: '1,2,1' },
+      { id: 3, n: 'Casey', c: '#2ecc71', x: focus.x - 40, y: focus.y + 30, a: 2, role: 'monster', mt: 'mothwing', al: 1, es: 0, st: {}, lk: '3,1,0' },
+      { id: 4, n: 'Drew', c: '#f1c40f', x: focus.x + 10, y: focus.y - 40, a: 3, role: 'monster', mt: 'sawdrone', al: 1, es: 0, st: {}, lk: '4,0,2' },
     ];
-    const disp = { 1: { dx: focus.x, dy: focus.y, alt: 0 }, 2: { dx: focus.x + 50, dy: focus.y + 10, alt: 0 }, 3: { dx: focus.x - 40, dy: focus.y + 30, alt: 0 }, 4: { dx: focus.x + 10, dy: focus.y - 40, alt: 0 } };
+    const disp = Object.fromEntries(ps.map(p => [p.id, { dx: p.x, dy: p.y, alt: 0 }]));
     const camS = kind === 'jet' || kind === 'heli'
       ? { free: { x: focus.x * 0.05 + 7.5, y: 3.2, z: focus.y * 0.05 + 8.5, lx: focus.x * 0.05, ly: 1.4, lz: focus.y * 0.05 } }
+      : kind === 'newmons'
+        ? { free: { x: focus.x * 0.05, y: 2.2, z: focus.y * 0.05 - 12.6, lx: focus.x * 0.05, ly: 1.15, lz: focus.y * 0.05 } }
+      : kind === 'flick' || kind === 'soccersize'
+        ? { free: { x: focus.x * 0.05 + 2.4, y: 1.55, z: focus.y * 0.05 + 3.5, lx: focus.x * 0.05, ly: 1.15, lz: focus.y * 0.05 } }
+      : kind === 'tricks'
+        ? { free: { x: focus.x * 0.05 + 8, y: 6.5, z: focus.y * 0.05 + 14, lx: focus.x * 0.05, ly: 0.6, lz: focus.y * 0.05 } }
       : kind === 'monster'
         ? { free: { x: focus.x * 0.05 + 4.2, y: 2.4, z: focus.y * 0.05 + 5.4, lx: focus.x * 0.05, ly: 1.2, lz: focus.y * 0.05 } }
         : kind === 'arena'
@@ -827,7 +847,7 @@ if (params.has('shot')) {
     const CODE = NightHuntCore.VEH_CODE;
     const bt = map.vehicles ? map.vehicles.map(v => [v.id, v.x, v.y, v.a, CODE[v.kind] || 3, 0, 80, 120, 0]) : null;
     const snapS = { state: kind === 'jet' || kind === 'heli' || kind === 'clothes' ? 'lobby' : 'playing', ps, boarded: [], bt, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 90, soccer: map.soccer };
-    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind !== 'monster', hideSelf: kind !== 'monster' && kind !== 'clothes', aim: 0, cam: camS, day: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'story' }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind !== 'monster' && kind !== 'newmons', hideSelf: false, aim: 0, cam: camS, day: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'story' || kind === 'newmons' || kind === 'tricks' || kind === 'flick' || kind === 'soccersize' }); if (++n === 28) window.NH.shotReady = true; requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   else if (kind === 'house') {

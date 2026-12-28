@@ -1250,29 +1250,50 @@ B.tidefang = r => {
   add(body, G.box(.06, .28, .5), skin, [0, .85, -.7], [.4, 0, 0]);
 };
 B.sawdrone = r => {
-  const steel = mat('#6a7078', { m: .8, r: .3 }), body = grp(r, [0, 0, 0], 'body');
-  add(body, G.box(.7, 1.1, .45), steel, [0, 1.2, 0]);
-  grp(body, [0, 1.85, 0], 'head'); add(body, G.box(.4, .28, .3), mat('#222'), [0, 1.85, .05]);
-  add(body, G.cyl(.28, .28, .06, 16), mat('#c8ccd0', { m: .9, r: .2 }), [.55, 1.1, .2], [0, 0, Math.PI / 2]);
-  for (const sx of [-1, 1]) { const l = limb(body, [sx * .18, .7, 0], .5, .07, steel, steel, .5); l.name = sx < 0 ? 'legL' : 'legR'; }
+  const steel = mat('#6a7078', { m: .82, r: .28 }), dark = mat('#1c2026', { m: .5, r: .4 }), rust = mat('#8a3a22', { m: .45, r: .5 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.box(.78, 1.05, .48), steel, [0, 1.22, 0]);
+  add(body, G.box(.5, .18, .52), dark, [0, 1.78, 0]);
+  const head = grp(body, [0, 1.98, 0], 'head'); add(head, G.box(.42, .3, .34), steel); add(head, G.box(.28, .08, .06), mat('#ff3a2a', { e: '#ff2010', ei: 2.2 }), [0, .02, .18]);
+  add(head, G.cyl(.03, .03, .28, 6), dark, [0, .28, 0]); add(head, G.sph(.05, 8, 6), mat('#ffcc44', { e: '#ffaa22', ei: 1.6 }), [0, .44, 0]);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .2, .72, 0], .52, .08, steel, dark, .5); l.name = sx < 0 ? 'legL' : 'legR'; }
+  const armL = limb(body, [-.48, 1.55, 0], .55, .07, steel, dark, .45); armL.name = 'armL';
+  const armR = limb(body, [.5, 1.52, 0], .42, .08, steel, dark, .28); armR.name = 'armR';
+  add(armR, G.box(.16, .22, .55), rust, [0, -.62, .22]); // chainsaw housing
+  add(armR, G.box(.06, .08, 1.05), mat('#d0d4d8', { m: .9, r: .2 }), [0, -.62, .72]);
+  for (let i = 0; i < 7; i++) add(armR, G.box(.1, .03, .08), dark, [0, -.56, .28 + i * .13]);
 };
 B.rotbrute = r => {
-  const rot = mat('#5a6a3a', { map: 'skin', r: .85 }), body = grp(r, [0, 0, 0], 'body');
-  add(body, G.sph(.5, 16, 12), rot, [0, 1.3, 0], [0, 0, 0], [1.2, 1.3, .9]);
-  const head = grp(body, [0, 2.15, .1], 'head'); add(head, G.sph(.24, 14, 10), rot);
-  for (const sx of [-1, 1]) { const l = limb(body, [sx * .22, .85, 0], .6, .1, rot, rot, .6); l.name = sx < 0 ? 'legL' : 'legR'; const a = limb(body, [sx * .5, 1.7, 0], .7, .1, rot, rot, .6); a.name = sx < 0 ? 'armL' : 'armR'; }
+  const rot = mat('#5a6a3a', { map: 'skin', r: .88 }), flesh = mat('#7a3a32', { r: .7 }), bone = mat('#d8d0b8', { r: .45 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.52, 16, 12), rot, [0, 1.18, .08], [.35, 0, 0], [1.25, 1.05, 1.05]);
+  add(body, G.sph(.28, 12, 10), flesh, [0, 1.22, .38], [0, 0, 0], [1.1, .7, .5]);
+  for (let i = 0; i < 4; i++) add(body, G.tor(.2 - i * .02, .025), bone, [0, 1.28 + i * .07, .28], [Math.PI / 2, 0, 0]);
+  const head = grp(body, [0, 1.78, .28], 'head'); add(head, G.sph(.26, 14, 10), rot, [0, 0, 0], [0, 0, 0], [1.05, .9, 1.15]);
+  add(head, G.sph(.12, 10, 8), flesh, [0, -.08, .2], [0, 0, 0], [1.2, .6, .9]);
+  add(head, G.sph(.04, 8, 6), mat('#f0d060', { e: '#c09020', ei: 1.2 }), [-.08, .06, .2]); add(head, G.sph(.04, 8, 6), mat('#f0d060', { e: '#c09020', ei: 1.2 }), [.08, .06, .2]);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .22, .78, -.04], .52, .12, rot, rot, .48); l.name = sx < 0 ? 'legL' : 'legR'; const a = limb(body, [sx * .52, 1.42, .1], .85, .11, rot, rot, .8); a.name = sx < 0 ? 'armL' : 'armR'; a.rotation.x = .35; }
 };
 B.mauljack = r => {
-  B.rotbrute(r);
-  const arm = r.getObjectByName('armR'); if (arm) { add(arm, G.cyl(.05, .05, .9, 8), mat('#4a3020'), [0, -.9, 0]); add(arm, G.box(.28, .18, .18), mat('#6a6a70', { m: .7, r: .35 }), [0, -1.35, 0]); }
+  const hide = mat('#6a4a38', { map: 'skin', r: .72 }), cloth = mat('#2a2420', { map: 'cloth', r: .8 }), iron = mat('#6a6a70', { m: .72, r: .32 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.48, 16, 12), hide, [0, 1.32, 0], [0, 0, 0], [1.2, 1.2, .9]);
+  add(body, G.box(.7, .55, .28), cloth, [0, 1.15, .22]);
+  const head = grp(body, [0, 2.12, .06], 'head'); add(head, G.sph(.22, 12, 10), hide); add(head, G.box(.28, .1, .18), cloth, [0, .12, .04]);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .22, .82, 0], .58, .11, hide, hide, .52); l.name = sx < 0 ? 'legL' : 'legR'; const a = limb(body, [sx * .5, 1.68, 0], .62, .1, hide, hide, .55); a.name = sx < 0 ? 'armL' : 'armR'; }
+  const arm = body.getObjectByName('armR');
+  add(arm, G.cyl(.045, .045, 1.15, 8), mat('#4a3020'), [0, -1.15, .05]);
+  add(arm, G.box(.42, .22, .22), iron, [0, -1.72, .05]);
 };
 B.hookshade = r => {
-  const cloth = mat('#1a1c22', { map: 'cloth', r: .8 }), body = grp(r, [0, 0, 0], 'body');
-  add(body, G.cap(.22, .9), cloth, [0, 1.2, 0]);
-  const head = grp(body, [0, 1.9, 0], 'head'); add(head, G.sph(.16, 12, 10), mat('#c8b8a0'));
-  for (const sx of [-1, 1]) { const l = limb(body, [sx * .12, .7, 0], .55, .06, cloth, cloth, .55); l.name = sx < 0 ? 'legL' : 'legR'; }
-  const arm = limb(body, [.28, 1.5, 0], .6, .05, cloth, cloth, .55); arm.name = 'armR';
-  add(arm, G.tor(.1, .025), mat('#aaa', { m: .8 }), [0, -.7, .1]);
+  const cloth = mat('#1a1c22', { map: 'cloth', r: .8 }), skin = mat('#c8b8a0'), steel = mat('#b0b4b8', { m: .85, r: .25 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.cap(.22, .95), cloth, [0, 1.22, 0]);
+  add(body, G.box(.5, .7, .18), cloth, [0, 1.35, -.16]);
+  const head = grp(body, [0, 1.95, 0], 'head'); add(head, G.sph(.16, 12, 10), skin); add(head, G.sph(.2, 12, 8, 0, Math.PI * 2, 0, Math.PI * .55), cloth, [0, .06, 0]);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .12, .72, 0], .55, .06, cloth, cloth, .55); l.name = sx < 0 ? 'legL' : 'legR'; }
+  const armL = limb(body, [-.28, 1.52, 0], .55, .05, cloth, cloth, .5); armL.name = 'armL';
+  const arm = limb(body, [.3, 1.52, 0], .58, .05, cloth, cloth, .5); arm.name = 'armR';
+  add(arm, G.tor(.11, .028), steel, [0, -.72, .12], [Math.PI / 2, 0, 0]);
+  add(arm, G.cone(.04, .22, 6), steel, [.1, -.82, .12], [0, 0, -1.1]);
+  add(body, G.tor(.16, .03), steel, [-.22, 1.15, .18], [1.2, 0, 0]);
+  add(body, G.cyl(.015, .015, .7, 6), steel, [-.08, 1.35, .22], [.4, 0, .5]);
 };
 B.mothwing = r => {
   const fur = mat('#3a2a28', { map: 'fur', r: .9 }), body = grp(r, [0, 0, 0], 'body');
@@ -1301,25 +1322,34 @@ B.brinewraith = r => {
   for (const sx of [-1, 1]) { const l = limb(body, [sx * .1, .65, 0], .5, .05, wet, wet, .45); l.name = sx < 0 ? 'legL' : 'legR'; }
 };
 B.pickvein = r => {
-  const cloth = mat('#3a3428', { map: 'cloth', r: .85 }), skin = mat('#8a6a4a', { r: .6 }), body = grp(r, [0, 0, 0], 'body');
-  add(body, G.cap(.2, .85), cloth, [0, 1.15, 0]);
-  const head = grp(body, [0, 1.85, 0], 'head'); add(head, G.sph(.16, 12, 10), skin); add(head, G.cyl(.18, .18, .08, 10), mat('#c8a040', { m: .4 }), [0, .14, 0]);
-  for (const sx of [-1, 1]) { const l = limb(body, [sx * .12, .7, 0], .55, .06, cloth, cloth, .5); l.name = sx < 0 ? 'legL' : 'legR'; }
-  const arm = limb(body, [.26, 1.45, 0], .55, .05, skin, skin, .5); arm.name = 'armR';
-  add(arm, G.cyl(.03, .03, .7, 6), mat('#5a3a20'), [0, -.7, 0]); add(arm, G.box(.22, .06, .08), mat('#8a9098', { m: .7 }), [0, -1.05, .04]);
+  const cloth = mat('#3a3428', { map: 'cloth', r: .85 }), skin = mat('#8a6a4a', { r: .6 }), helm = mat('#c8a040', { m: .45, r: .4 }), steel = mat('#8a9098', { m: .75, r: .3 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.cap(.22, .88), cloth, [0, 1.16, 0]);
+  add(body, G.box(.42, .28, .22), mat('#5a4a28', { r: .8 }), [0, 1.05, .16]);
+  const head = grp(body, [0, 1.88, 0], 'head'); add(head, G.sph(.17, 12, 10), skin);
+  add(head, G.cyl(.2, .2, .1, 12), helm, [0, .14, 0]); add(head, G.sph(.05, 8, 6), mat('#ffe08a', { e: '#ffcc55', ei: 2 }), [0, .12, .18]);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .13, .72, 0], .55, .07, cloth, cloth, .5); l.name = sx < 0 ? 'legL' : 'legR'; add(l, G.box(.16, .1, .18), helm, [0, -.5, .04]); }
+  const armL = limb(body, [-.28, 1.48, 0], .52, .055, skin, skin, .48); armL.name = 'armL';
+  const arm = limb(body, [.28, 1.48, 0], .55, .055, skin, skin, .5); arm.name = 'armR';
+  add(arm, G.cyl(.03, .03, .85, 6), mat('#5a3a20'), [0, -.78, 0]);
+  add(arm, G.box(.08, .08, .42), steel, [0, -1.18, .08]);
+  add(arm, G.cone(.05, .28, 6), steel, [0, -1.18, .28], [Math.PI / 2, 0, 0]);
+  add(arm, G.box(.06, .18, .08), steel, [0, -1.08, -.12]);
 };
 B.hornskew = r => {
-  const hide = mat('#3a2820', { map: 'fur', r: .8 }), bone = mat('#e8dcc0', { r: .4 }), body = grp(r, [0, 0, 0], 'body');
-  add(body, G.sph(.32, 14, 10), hide, [0, 1.15, 0], [0, 0, 0], [1.1, 1.2, .85]);
-  const head = grp(body, [0, 1.75, .1], 'head'); add(head, G.sph(.18, 12, 10), hide);
-  for (const sx of [-1, 1]) { add(head, G.cone(.05, .38, 6), bone, [sx * .12, .22, -.02], [0, 0, sx * .4]); }
-  for (const sx of [-1, 1]) { const l = limb(body, [sx * .14, .7, 0], .55, .07, hide, hide, .5); l.name = sx < 0 ? 'legL' : 'legR'; const a = limb(body, [sx * .32, 1.4, 0], .5, .05, hide, hide, .45); a.name = sx < 0 ? 'armL' : 'armR'; add(a, G.cone(.03, .28, 5), bone, [0, -.7, .08], [Math.PI, 0, 0]); }
+  const hide = mat('#3a2820', { map: 'fur', r: .8 }), bone = mat('#e8dcc0', { r: .4 }), blade = mat('#c8ccd0', { m: .8, r: .25 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.34, 14, 10), hide, [0, 1.18, 0], [.15, 0, 0], [1.15, 1.15, .9]);
+  const head = grp(body, [0, 1.78, .12], 'head'); add(head, G.sph(.2, 12, 10), hide, [0, 0, 0], [0, 0, 0], [1, .9, 1.15]);
+  add(head, G.sph(.08, 10, 8), hide, [0, -.04, .18], [0, 0, 0], [1, .7, 1.3]);
+  for (const sx of [-1, 1]) { add(head, G.cone(.06, .48, 7), bone, [sx * .14, .28, -.04], [-.2, 0, sx * .45]); add(head, G.sph(.035, 8, 6), mat('#ffcc44', { e: '#ffaa22', ei: 1.4 }), [sx * .07, .04, .16]); }
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .15, .72, 0], .55, .075, hide, hide, .5); l.name = sx < 0 ? 'legL' : 'legR'; const a = limb(body, [sx * .34, 1.42, 0], .52, .055, hide, hide, .48); a.name = sx < 0 ? 'armL' : 'armR'; add(a, G.box(.04, .42, .1), blade, [0, -.78, .1], [.2, 0, 0]); add(a, G.cone(.035, .22, 5), blade, [0, -1.05, .14], [Math.PI, 0, 0]); }
 };
 B.ironmaul = r => {
-  const hide = mat('#4a4038', { map: 'skin', r: .7 }), body = grp(r, [0, 0, 0], 'body');
-  add(body, G.sph(.55, 16, 12), hide, [0, 1.35, 0], [0, 0, 0], [1.25, 1.15, .95]);
-  const head = grp(body, [0, 2.2, .08], 'head'); add(head, G.sph(.22, 12, 10), hide);
-  for (const sx of [-1, 1]) { const l = limb(body, [sx * .22, .8, 0], .6, .12, hide, hide, .55); l.name = sx < 0 ? 'legL' : 'legR'; const a = limb(body, [sx * .55, 1.7, 0], .7, .12, hide, hide, .6); a.name = sx < 0 ? 'armL' : 'armR'; add(a, G.sph(.16, 10, 8), hide, [0, -.85, 0]); }
+  const hide = mat('#4a4038', { map: 'skin', r: .7 }), dark = mat('#2a2420', { r: .65 }), body = grp(r, [0, 0, 0], 'body');
+  add(body, G.sph(.62, 16, 12), hide, [0, 1.42, 0], [0, 0, 0], [1.35, 1.2, 1.05]);
+  add(body, G.sph(.38, 14, 10), hide, [0, 1.85, .05], [0, 0, 0], [1.5, .7, .9]);
+  const head = grp(body, [0, 2.28, .1], 'head'); add(head, G.sph(.24, 12, 10), hide, [0, 0, 0], [0, 0, 0], [1.1, .9, 1]);
+  add(head, G.box(.28, .08, .16), dark, [0, .02, .16]);
+  for (const sx of [-1, 1]) { const l = limb(body, [sx * .26, .85, 0], .62, .14, hide, hide, .55); l.name = sx < 0 ? 'legL' : 'legR'; const a = limb(body, [sx * .62, 1.78, 0], .72, .14, hide, hide, .62); a.name = sx < 0 ? 'armL' : 'armR'; add(a, G.sph(.2, 12, 10), hide, [0, -.95, .04], [0, 0, 0], [1.15, 1, 1.2]); add(a, G.sph(.08, 8, 6), dark, [0, -1.08, .12]); }
 };
 
 const TEMPLATE = {};

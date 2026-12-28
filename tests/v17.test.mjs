@@ -70,7 +70,16 @@ function sit(client) {
 }
 function untilPlaying(client) {
   const t0 = Date.now();
-  while (Date.now() - t0 < 16000) { Core.step(); if (snap(client) && snap(client).state === 'playing') return snap(client); }
+  while (Date.now() - t0 < 16000) {
+    for (const room of Core.rooms.values()) {
+      if (room.state === 'vote') room.voteEnd = 0;
+      if (room.state === 'reveal') room.revealEnd = 0;
+      if (room.state === 'flight') room.flightEnd = 0;
+      if (room.state === 'pick') room.pickEnd = 0;
+    }
+    Core.step();
+    if (snap(client) && snap(client).state === 'playing') return snap(client);
+  }
   return snap(client);
 }
 
