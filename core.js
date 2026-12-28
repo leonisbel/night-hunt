@@ -236,7 +236,8 @@ const LOBBY = { w: 4600, h: 2800, walls: [], trees: [], bushes: [], vents: [], p
   ]; }
 // every building is a furnished house (rooms split by an inner wall) or a facility (warehouse/lab/industrial)
 function furnish(m, b) {
-  const { x, y, w, h, t, type } = b; m.bld.push({ x, y, w, h, type, kind: b.kind || (type === 'house' ? pick(['cabin', 'farmhouse', 'bungalow']) : pick(['warehouse', 'lab', 'substation'])), floors: b.floors || 1, light: b.light, name: b.name || '' });
+  const { x, y, w, h, t, type } = b; m.bld.push({ x, y, w, h, type, kind: b.kind || (type === 'house' ? pick(['cabin', 'farmhouse', 'bungalow']) : pick(['warehouse', 'lab', 'substation'])), floors: b.floors || 1, light: b.light, name: b.name || '', shape: b.shape || '' });
+  if (b.kind === 'spire') return; // downtown shells are dressed by the renderer; no warehouse clutter inside
   const P = (k, px, py, pw, ph, solid = true, a = 0) => m.props.push({ k, x: Math.round(px), y: Math.round(py), w: Math.round(pw), h: Math.round(ph), solid, a });
   const ix = x + t, iy = y + t, iw = w - 2 * t, ih = h - 2 * t;
   if (type === 'house') {
@@ -343,17 +344,34 @@ function genMap(theme = pickTheme()) {
     for (const sy of streets) for (let sx = 200; sx < W - 150; sx += 330) m.props.push({ k: 'streetlight', x: sx, y: sy - 90, w: 10, h: 10, solid: false, a: 0 });
     m.streets = streets;     nT = 70; nBush = 34; treeR = [18, 30];
   } else if (theme === 'Neon Spire') {
-    m.future = 1; m.lanes = []; m.rails = [{ y: 1680 }];
-    const names = ['HARBOR SPIRE', 'LUMEN ARC', 'NORTH FORGE', 'VOID MARKET', 'GLASS ORBIT', 'PULSE TOWER', 'ASH CIRCUIT', 'NIGHT ANNEX', 'DRIFT HALL'];
-    for (let gy = 0; gy < 3; gy++) for (let gx = 0; gx < 3; gx++) {
-      const bw = 380 + ((gx * 3 + gy) % 4) * 40, bh = 320 + ((gx + gy * 2) % 3) * 36;
-      const x = 220 + gx * 1600, y = 260 + gy * 1600;
-      if (x + bw > W - 160 || y + bh > H - 160) continue;
-      rooms.push(addBuilding(m, x, y, bw, bh, 'facility', { kind: 'spire', floors: 3 + ((gx + gy) % 5), light: ['#7af0ff', '#ff4ad8', '#ffe08a', '#9d7bff'][(gx + gy) % 4], name: names[(gx + gy * 3) % names.length] }));
+    m.future = 1; m.lanes = []; m.rails = []; m.roadX = []; m.roadY = [];
+    const names = ['HARBOR SPIRE', 'LUMEN ARC', 'NORTH FORGE', 'VOID MARKET', 'GLASS ORBIT', 'PULSE TOWER', 'ASH CIRCUIT', 'NIGHT ANNEX', 'DRIFT HALL', 'COPPER GATE', 'MIST QUAY', 'IRON LANTERN'];
+    const colors = ['#3ee0ff', '#ff3ec8', '#ffb020', '#b388ff', '#7dffc3', '#ff6a4a'];
+    const shapes = ['setback', 'twist', 'taper', 'needle', 'slab', 'setback', 'taper', 'midrise'];
+    const widths = [420, 360, 480, 340, 440, 380, 400, 360];
+    const depths = [380, 340, 420, 360, 400, 320, 440, 360];
+    const gap = 240, cols = [], rows = [];
+    let x = 200; for (const bw of widths) { cols.push({ x, bw }); x += bw + gap; }
+    let y = 200; for (const bh of depths) { rows.push({ y, bh }); y += bh + gap; }
+    let i = 0;
+    for (const row of rows) for (const col of cols) {
+      const shape = shapes[i % shapes.length];
+      const floors = shape === 'slab' || shape === 'midrise' ? 2 + (i % 3) : shape === 'needle' ? 11 + (i % 5) : 5 + (i % 8);
+      rooms.push(addBuilding(m, col.x, row.y, col.bw, row.bh, 'facility', { kind: 'spire', floors, light: colors[i % colors.length], name: names[i % names.length], shape }));
+      i++;
     }
-    for (let i = 0; i < 3; i++) m.lanes.push({ x: 80, y: 1100 + i * 420, w: W - 160, h: 12 });
-    for (let x = 300; x < W - 200; x += 520) m.poles.push({ x, y: 1680, r: 18, rail: 1 });
-    nT = 6; nBush = 4; treeR = [12, 18];
+    for (let r = 0; r < rows.length - 1; r++) {
+      const cy = (rows[r].y + rows[r].bh + rows[r + 1].y) / 2;
+      m.roadY.push(cy); m.lanes.push({ x: 140, y: cy - 10, w: W - 280, h: 20, axis: 'x' });
+    }
+    for (let c = 0; c < cols.length - 1; c++) {
+      const cx = (cols[c].x + cols[c].bw + cols[c + 1].x) / 2;
+      m.roadX.push(cx); m.lanes.push({ x: cx - 10, y: 140, w: 20, h: H - 280, axis: 'z' });
+    }
+    const railY = m.roadY[3];
+    m.rails = [{ y: railY }];
+    for (let px = 320; px < W - 240; px += 640) m.poles.push({ x: px, y: railY + 90, r: 14, rail: 1 });
+    nT = 0; nBush = 0; treeR = [8, 10];
   }
   if (theme !== 'Neon Spire' && !rooms.some(b => b.type === 'house')) tryBuild(1, () => 'house', stdSize, () => (m.islands ? { kind: 'shack' } : {}), m.islands ? () => ({ x: C.x + rand(-200, 200), y: C.y + rand(-200, 200) }) : null);
   nT = N(nT); nBush = N(nBush); for (let i = 0, k = 0; i < nT && k < nT * 20; k++) { const r = rand(treeR[0], treeR[1]), x = rand(0, W), y = rand(0, H); if (free(x, y, r + (forest ? 26 : 40)) && !(forest && nearLine(x, y, 130)) && !(m.streets && m.streets.some(sy => Math.abs(y - sy) < 120))) { m.trees.push({ x, y, r }); i++; } }
