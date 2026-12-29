@@ -505,6 +505,21 @@ function removeFromRoom(p) {
   if (r.state === 'playing') checkEnd(r);
 }
 
+function launchStory(r, p, missionId) {
+  r.themePick = 'Vice Harbor'; r.diff = 'story';
+  const want = Math.max(1, Math.min(4, parseInt(missionId, 10) || 1));
+  r.storyMission = want;
+  if (r.players.size < MIN_START && r.players.size < r.max) {
+    const b = makePlayer(BOT_NAMES.find(n => ![...r.players.values()].some(q => q.name === n)) || 'Bot', null, true);
+    addToRoom(r, b);
+  }
+  for (const q of r.players.values()) { q.seated = true; if (q.boat) leaveBoat(r, q, true); }
+  r.boarded = [...r.players.values()].map(q => q.id);
+  bcast(r, { t: 'settings', max: r.max, isPublic: r.isPublic, roundLen: r.roundLen, map: r.themePick, diff: r.diff });
+  event(r, `${p.name} started Story: Vice Harbor.`, 'good');
+  const err = startRound(r);
+  if (typeof err === 'string') send(p, { t: 'error', msg: err });
+}
 function startRound(r) {
   const ps = [...r.players.values()], n = ps.length;
   if (n < MIN_START) return 'Need at least 2 players (add a bot!)';
@@ -519,8 +534,17 @@ function startRound(r) {
   if (ENV.TEST_ROLES === 'human-monster' && ps.some(p => !p.bot)) mons = [ps.find(p => !p.bot)]; // screenshot hook only (kill cam)
   // the map: a monster player's chosen monster takes the round to its home map (test hooks can force one)
   const prefM = (ENV.TEST_MON && MONSTERS[ENV.TEST_MON] && !ENV.THEME && MONSTERS[ENV.TEST_MON].home !== CLASSIC) ? ENV.TEST_MON : (mons.find(p => p.pref && MONSTERS[p.pref]) || {}).pref;
+  if (r.diff === 'story') {
+    const bots = ps.filter(p => p.bot);
+    mons = bots.length ? [bots[0]] : [pick(ps)];
+  }
   const chosen = (r.diff === 'story' ? 'Vice Harbor' : null) || (r.themePick && THEMES.includes(r.themePick) ? r.themePick : null);
   r.map = genMap(chosen || pickTheme(prefM)); bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || []).filter(b => !(r.map.vehicles || []).includes(b))]);
+  if (r.diff !== 'story' && r.map && r.map.story) { r.map.story = 0; r.map.mission = null; }
+  if (r.diff === 'story' && r.map && r.map.story && V20) {
+    const saved = V20.STORY.find(s => s.id === (r.storyMission || 1));
+    if (saved) r.map.mission = saved;
+  }
   let homePool = MKEYS.filter(k => MONSTERS[k].home.includes(r.map.theme)); if (!homePool.length) homePool = MKEYS.slice();
   const pool = homePool.slice().sort(() => Math.random() - .5);
   while (pool.length < mons.length) pool.unshift(pick(homePool));
@@ -544,7 +568,7 @@ function startRound(r) {
   const ids = ps.map(p => p.id);
   const mon = ps.find(p => p.role === 'monster');
   r.wheel = { ids, names: ps.map(p => p.name), pick: mon ? mon.id : ids[0], seed: ((r.roundN || 1) * 997 + ids.length * 13) >>> 0 };
-  if (!chosen && !ENV.THEME && !ENV.TEST_ROLES) {
+  if (r.diff !== 'story' && !chosen && !ENV.THEME && !ENV.TEST_ROLES) {
     r.state = 'vote'; r.voteEnd = now() + 6;
     bcast(r, { t: 'vote', secs: 6, maps: V20 ? V20.MAPS : THEMES, votes: r.votes });
   } else startReveal(r);
@@ -607,7 +631,12 @@ function beginPlay(r) {
     bcast(r, { t: 'pick', secs: 16, weapons: V20 ? V20.ARENA_WEAPONS : [], arena: r.map.arena });
     return;
   }
-  r.state = 'playing'; r.playStart = now(); if (ENV.TEST_NEAR) { const h = [...r.players.values()].find(p => !p.bot && p.role === 'survivor'), m = [...r.players.values()].find(p => p.role === 'monster'); if (h && m) { m.x = h.x + 160; m.y = h.y; } } /* screenshot hook only */ r.roundEnd = now() + roundTime(r); event(r, `Dropped into ${r.map.theme}. Survive ${fmtTime(roundTime(r))} or reach the extraction helicopter! Search chests and bags for gear.`, 'big');
+  r.state = 'playing'; r.playStart = now(); if (ENV.TEST_NEAR) { const h = [...r.players.values()].find(p => !p.bot && p.role === 'survivor'), m = [...r.players.values()].find(p => p.role === 'monster'); if (h && m) { m.x = h.x + 160; m.y = h.y; } } /* screenshot hook only */ r.roundEnd = now() + roundTime(r);
+  if (r.diff === 'story' && r.map && r.map.story) {
+    const mission = r.map.mission || (V20 && V20.STORY[0]);
+    if (mission) r.map.mission = mission;
+    event(r, mission ? `${mission.who}: ${mission.line}` : 'Vice Harbor story started.', 'big');
+  } else event(r, `Dropped into ${r.map.theme}. Survive ${fmtTime(roundTime(r))} or reach the extraction helicopter! Search chests and bags for gear.`, 'big');
 }
 function checkEnd(r) {
   if (r.state !== 'playing') return;
@@ -796,8 +825,14 @@ function tickStory(r) {
   const hit = [...r.players.values()].some(p => p.role === 'survivor' && p.alive && Math.hypot(p.x - m.x, p.y - m.y) < 90);
   if (!hit) return;
   const next = V20.STORY.find(s => s.id === m.id + 1);
-  if (next) { r.map.mission = next; event(r, next.who + ': ' + next.line, 'big'); }
-  else { for (const s of r.players.values()) if (s.role === 'survivor') { s.escaped = true; s.earn += 80; } checkEnd(r); }
+  if (next) { r.map.mission = next; r.storyMission = next.id; sendMap(r); bcast(r, { t: 'storyprog', mission: next.id, done: false }); event(r, next.who + ': ' + next.line, 'big'); }
+  else { r.storyMission = 5; bcast(r, { t: 'storyprog', mission: 5, done: true }); event(r, 'Story complete. The normal hunt begins.', 'big'); enterNormalGame(r); }
+}
+function enterNormalGame(r) {
+  if (!r) return;
+  r.diff = 'normal'; r.themePick = null; r.storyMission = 0;
+  if (r.state === 'lobby') return;
+  startRound(r);
 }
 function resetVehicle(r, b) {
   b.x = b.home.x; b.y = b.home.y; b.a = b.home.a; b.spd = 0; b.stuck = 0; b.hp = b.maxHp; b.fuel = b.maxFuel;
@@ -1241,9 +1276,10 @@ function step() {
   const t = now(), dt = TICK / 1000; tickN++;
   for (const r of rooms.values()) {
     if (r.state === 'vote' && t >= r.voteEnd) {
+      if (r.diff === 'story') { r.map = genMap('Vice Harbor'); bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || [])]); sendMap(r); startReveal(r); continue; }
       const win = V20 ? V20.voteWinner(r.votes, r.map.theme) : r.map.theme;
       if (win && win !== r.map.theme) {
-        r.map = genMap(win); bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || [])]); sendMap(r);
+        r.map = genMap(win); if (r.diff !== 'story' && r.map && r.map.story) { r.map.story = 0; r.map.mission = null; } bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || [])]); sendMap(r);
         const center = { x: r.map.w / 2, y: r.map.h / 2 };
         for (const p of r.players.values()) Object.assign(p, freeSpot(r.map, p.r || 16, p.role === 'survivor' ? center : null, 180));
         sizeSoccer(r);
@@ -1375,6 +1411,9 @@ function snapshot(r, t) {
       wheel: r.state === 'reveal' ? r.wheel : undefined,
       pick: r.state === 'pick' ? { weapons: V20 ? V20.ARENA_WEAPONS : [], arena: r.map.arena } : undefined,
       soccer: r.map && r.map.soccer ? r.map.soccer : undefined,
+      story: r.map && r.map.story ? 1 : 0,
+      mission: r.map && r.map.mission ? r.map.mission : undefined,
+      diff: r.diff || 'normal',
       me: { esc: me.esc || 0, fm: me.form || 0, fmT: me.formT ? Math.max(0, Math.ceil(me.formT - t)) : 0, stamina: Math.round(me.stamina), cd: Math.max(0, +(me.cdUntil - t).toFixed(1)), hp: Math.ceil(me.hp), mhp: me.maxHp, inv: me.inv.map(s => s ? [s.k, s.n] : 0), sel: me.sel, ammo: me.ammo, vest: Math.round(me.vest), helmet: Math.round(me.helmet), gear: gearState(me, t), au: me.auraKind || '', fl: me.fl || 0 }, rl: r.roundLen };
     if (om.length) o.om = om;
     if (r.vehicles && (r.state === 'playing' || r.state === 'lobby')) o.bt = r.vehicles.filter(b => Math.abs(b.x - me.x) < 2600 && Math.abs(b.y - me.y) < 2600).map(b => [b.id, Math.round(b.x), Math.round(b.y), +b.a.toFixed(2), VEH_CODE[b.kind] || 0, b.by || 0, Math.round(b.fuel), Math.round(b.hp), Math.round(b.spd)]);
@@ -1444,7 +1483,8 @@ function handleConnection(ws) {
         case 'task': if (r && r.state === 'playing' && r.map.arcade && p.role === 'survivor') { r.tasks = r.tasks || new Set(); r.tasks.add(p.id + ':' + m.id); if (r.tasks.size >= (r.map.tasksNeed || 4)) { for (const s of r.players.values()) if (s.role === 'survivor') { s.escaped = true; s.earn += 60; } checkEnd(r); } } break;
         case 'cheat': if (r && p) applyCheat(r, p, String(m.h || '')); break;
         case 'trick': if (r && p) doTrick(r, p, String(m.k || '')); break;
-        case 'story': if (r && r.state === 'lobby') { r.themePick = 'Vice Harbor'; r.diff = 'story'; bcast(r, { t: 'settings', max: r.max, isPublic: r.isPublic, roundLen: r.roundLen, map: r.themePick, diff: r.diff }); event(r, `${p.name} picked Story: Vice Harbor.`, 'good'); } break;
+        case 'story': if (r && r.state === 'lobby' && r.host === p.id) launchStory(r, p, m.mission); break;
+        case 'leaveStory': if (r && (r.diff === 'story' || (r.map && r.map.story))) { bcast(r, { t: 'storyprog', mission: r.storyMission || (r.map && r.map.mission && r.map.mission.id) || 1, done: false }); event(r, `${p.name} left the story. Normal game starting.`, 'good'); enterNormalGame(r); } break;
         case 'leave': if (p) { removeFromRoom(p); p = null; } break;
       }
     },

@@ -169,9 +169,7 @@ check('soccer tricks, same-size monsters, story entry, and the seven brute roles
   const code = a.msgs.find(m => m.t === 'joined').code;
   cb.message(JSON.stringify({ t: 'join', code, player: 'Blair' }));
   const room = [...Core.rooms.values()].find(r => r.code === code);
-  ca.message(JSON.stringify({ t: 'story' }));
-  assert.equal(room.themePick, 'Vice Harbor');
-  room.themePick = 'Night Pitch'; room.diff = 'normal';
+  assert.equal(room.themePick, 'Night Pitch');
   ca.message(JSON.stringify({ t: 'addBot' }));
   room.boarded = [...room.players.values()].map(p => p.id);
   ca.message(JSON.stringify({ t: 'start' }));

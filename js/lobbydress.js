@@ -1,7 +1,8 @@
 // Lobby city and mall dressing. Instanced where it repeats. Low tier keeps the centerpiece and skips the dense scatter.
 import * as THREE from '../vendor/three.module.min.js';
-import { pbrMat } from './gfx.js';
+import { pbrMat, natTex } from './gfx.js';
 import { newYearNumber } from './season.js';
+import { XMAS, xmasPlatformTop, xmasTrunkCenterY, xmasBranchRadius, xmasOrnamentRadius } from './xmastree.js';
 
 const S = 1 / 20;
 const BUDGET = {
@@ -211,7 +212,7 @@ function buildMallFacade(group, anim, map, mall, tier, focus, doorSnap) {
     box(0.4, 0.7, 0.4, std('#3a3d42', { m: 0.4, r: 0.45 }), 2064 * S, 0.4, y * S);
   }
 }
-function buildMallInterior(group, anim, map, mall, tier, cx, cz, focus, doorSnap) {
+function buildMallInterior(group, anim, map, mall, tier, cx, cz, focus, doorSnap, season) {
   const info = map.mall, atr = info && info.atrium;
   const ax = atr ? (atr.x + atr.w / 2) * S : cx, az = atr ? (atr.y + atr.h / 2) * S : cz;
   const aw = atr ? atr.w * S : 16, ad = atr ? atr.h * S : 16;
@@ -294,13 +295,15 @@ function buildMallInterior(group, anim, map, mall, tier, cx, cz, focus, doorSnap
       }));
     }
   }
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.45, tier === 'low' ? 10 : 20), pbrMat('castle', 1, 1, { color: '#d9d4cc' }));
-  ring.position.set(ax, 0.28, az); group.add(ring);
-  const water = new THREE.Mesh(new THREE.CircleGeometry(2.15, 18), new THREE.MeshPhysicalMaterial({ color: '#7eb8d4', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.75 }));
-  water.rotation.x = -Math.PI / 2; water.position.set(ax, 0.42, az); group.add(water);
-  const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, 1.4, 8), new THREE.MeshBasicMaterial({ color: '#e8f6ff', transparent: true, opacity: 0.65 }));
-  jet.position.set(ax, 1.1, az); group.add(jet);
-  anim.push(t => { jet.scale.y = 0.85 + Math.sin(t * 3) * 0.12; jet.position.y = 1.05 + Math.sin(t * 3) * 0.05; });
+  if (season !== 'christmas') {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.45, tier === 'low' ? 10 : 20), pbrMat('castle', 1, 1, { color: '#d9d4cc' }));
+    ring.position.set(ax, 0.28, az); group.add(ring);
+    const water = new THREE.Mesh(new THREE.CircleGeometry(2.15, 18), new THREE.MeshPhysicalMaterial({ color: '#7eb8d4', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.75 }));
+    water.rotation.x = -Math.PI / 2; water.position.set(ax, 0.42, az); group.add(water);
+    const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, 1.4, 8), new THREE.MeshBasicMaterial({ color: '#e8f6ff', transparent: true, opacity: 0.65 }));
+    jet.position.set(ax, 1.1, az); group.add(jet);
+    anim.push(t => { jet.scale.y = 0.85 + Math.sin(t * 3) * 0.12; jet.position.y = 1.05 + Math.sin(t * 3) * 0.05; });
+  }
   buildMallFacade(group, anim, map, mall, tier, focus, doorSnap);
 }
 
@@ -423,9 +426,12 @@ export function dressLobby(map, season, tier, when = new Date()) {
     grnM.emissiveIntensity = phase > 6 ? 1.8 : 0.12;
   });
 
-  if (mall) buildMallInterior(group, anim, map, mall, tier, cx, cz, focus, doorSnap);
+  if (mall) buildMallInterior(group, anim, map, mall, tier, cx, cz, focus, doorSnap, season);
 
-  const hub = new THREE.Group(); hub.position.set(cx, 0, cz); group.add(hub);
+  const atr = mall && map.mall && map.mall.atrium;
+  const hubX = season === 'christmas' && atr ? (atr.x + atr.w / 2) * S : cx;
+  const hubZ = season === 'christmas' && atr ? (atr.y + atr.h / 2) * S : cz;
+  const hub = new THREE.Group(); hub.position.set(hubX, 0, hubZ); group.add(hub);
   buildSeason(hub, group, season, tier, B, when, anim, cx, cz, leafMat, sand);
   return done();
 }
@@ -474,43 +480,70 @@ function drift(group, anim, n, box, color, size, speed) {
 
 function christmas(hub, group, B, anim, tier) {
   const green = std('#1f7a3c', { r: 0.72 });
-  const wood = std('#6b4428', { r: 0.8 });
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 1.1, 10), wood); trunk.position.y = 0.55; hub.add(trunk);
-  for (let i = 0; i < 5; i++) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.45 - i * 0.38, 1.55, tier === 'low' ? 8 : 16), green);
-    cone.position.y = 1.2 + i * 1.12; hub.add(cone);
-    const skirt = new THREE.Mesh(new THREE.TorusGeometry(2.15 - i * 0.34, 0.05, 6, 18), std('#d4a017', { e: '#c89620', ei: 0.35, m: 0.4, r: 0.35 }));
-    skirt.rotation.x = Math.PI / 2; skirt.position.y = 0.72 + i * 1.12; hub.add(skirt);
+  const wood = pbrMat('planks', 1, 1, { color: '#c4a574', r: 0.72 });
+  const top = xmasPlatformTop();
+  const platform = new THREE.Mesh(new THREE.CylinderGeometry(XMAS.platformR, XMAS.platformR + 0.08, XMAS.platformH, tier === 'low' ? 16 : 28), wood);
+  platform.position.set(0, XMAS.floorY + XMAS.platformH / 2, 0); platform.userData.xmas = 'platform'; hub.add(platform);
+  const bark = pbrMat('bark', 1, 2, { color: '#7a5a40', r: 0.9 });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(XMAS.trunkR0, XMAS.trunkR1, XMAS.trunkH, 14), bark);
+  trunk.position.set(0, xmasTrunkCenterY(), 0); trunk.userData.xmas = 'trunk'; trunk.castShadow = true; hub.add(trunk);
+  const needleMat = new THREE.MeshStandardMaterial({ map: typeof document !== 'undefined' ? natTex('fir_card') : null, color: '#6f9a62', roughness: 0.9, alphaTest: 0.32, side: THREE.DoubleSide });
+  const layers = tier === 'low' ? 12 : 22;
+  const branchTips = [];
+  for (let i = 0; i < layers; i++) {
+    const y = top + 0.42 + i * (5.15 / layers);
+    const rad = xmasBranchRadius(y);
+    const cards = tier === 'low' ? 10 : 18;
+    const core = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.55, 0.42, tier === 'low' ? 8 : 14), green);
+    core.position.y = y; hub.add(core);
+    for (let k = 0; k < cards; k++) {
+      const a = k / cards * Math.PI * 2 + i * 0.29;
+      const card = new THREE.Mesh(new THREE.PlaneGeometry(rad * 1.05, 0.58), needleMat);
+      card.position.set(Math.cos(a) * rad * 0.42, y - 0.02, Math.sin(a) * rad * 0.42);
+      card.rotation.y = a + Math.PI / 2; card.rotation.x = -0.55;
+      card.castShadow = true; hub.add(card);
+      const droop = new THREE.Mesh(new THREE.PlaneGeometry(rad * 0.72, 0.46), needleMat);
+      droop.position.set(Math.cos(a + 0.16) * rad * 0.62, y - 0.16, Math.sin(a + 0.16) * rad * 0.62);
+      droop.rotation.y = a + Math.PI / 2; droop.rotation.x = -1.05;
+      hub.add(droop);
+      branchTips.push({ x: Math.cos(a) * rad * 0.7, y: y - 0.12, z: Math.sin(a) * rad * 0.7, rad });
+    }
   }
   const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.42), std('#ffe38a', { e: '#ffe38a', ei: 2.2 }));
-  star.position.y = 6.85; hub.add(star);
+  star.position.y = top + 5.7; hub.add(star);
   const dummy = new THREE.Object3D();
-  const ornamentN = Math.max(B.ornaments, tier === 'low' ? 8 : 28);
+  const ornamentN = Math.max(B.ornaments, tier === 'low' ? 12 : 40);
   const baubleCols = ['#c0392b', '#d4a017', '#1f6b8a', '#f4f1e4'];
+  const hookMat = std('#d8c48a', { r: 0.35, m: 0.7 });
   for (let c = 0; c < baubleCols.length; c++) {
     const n = Math.ceil(ornamentN / baubleCols.length);
-    const baubles = inst(new THREE.SphereGeometry(0.13, 10, 8), std(baubleCols[c], { e: baubleCols[c], ei: 0.45, r: 0.22, m: 0.45 }), n, hub);
+    const baubles = inst(new THREE.SphereGeometry(0.068, 14, 12), new THREE.MeshPhysicalMaterial({ color: baubleCols[c], roughness: 0.12, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.08, emissive: baubleCols[c], emissiveIntensity: 0.04 }), n, hub);
     for (let i = 0; i < n; i++) {
-      const k = c + i * baubleCols.length;
-      const h = 1.25 + (k / ornamentN) * 4.8;
-      const rad = 2.05 - (h - 1.25) * 0.3;
-      const a = k * 2.4;
-      put(baubles, dummy, Math.cos(a) * rad, h, Math.sin(a) * rad);
+      const tip = branchTips[(c + i * baubleCols.length) % Math.max(1, branchTips.length)];
+      const rad = Math.min(tip.rad * 0.78, xmasOrnamentRadius(tip.y));
+      const a = Math.atan2(tip.z, tip.x);
+      const x = Math.cos(a) * rad, z = Math.sin(a) * rad, y = tip.y - 0.07;
+      put(baubles, dummy, x, y, z);
+      const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.07, 5), hookMat);
+      hook.position.set(x, y + 0.07, z); hub.add(hook);
     }
     baubles.instanceMatrix.needsUpdate = true;
+    baubles.userData.xmas = 'ornaments';
   }
   const cols = ['#b43333', '#1f6b45', '#d4a017', '#244e86', '#8a2040', '#f4f1e4'];
   for (let i = 0; i < (tier === 'low' ? 4 : 8); i++) {
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.46, 0.56), std(cols[i % cols.length], { r: 0.55 }));
-    const a = i / 8 * Math.PI * 2; box.position.set(Math.cos(a) * 1.85, 0.24, Math.sin(a) * 1.85); box.rotation.y = a; hub.add(box);
+    const a = i / 8 * Math.PI * 2; box.position.set(Math.cos(a) * 1.85, top + 0.23, Math.sin(a) * 1.85); box.rotation.y = a; hub.add(box);
     const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.48, 0.58), std('#f4e8c0', { r: 0.4 }));
     ribbon.position.copy(box.position); ribbon.rotation.y = a; hub.add(ribbon);
   }
-  const bulbs = inst(new THREE.SphereGeometry(0.09, 8, 6), std('#fff6d0', { e: '#ffe29a', ei: 1.8 }), Math.max(B.lights, 24), hub);
-  const lightN = Math.max(B.lights, 24);
+  const bulbs = inst(new THREE.SphereGeometry(0.035, 8, 6), std('#fff6d0', { e: '#ffe29a', ei: 1.15 }), Math.max(B.lights, 36), hub);
+  const lightN = Math.max(B.lights, 36);
   for (let i = 0; i < lightN; i++) {
-    const a = i / lightN * Math.PI * 10;
-    put(bulbs, dummy, Math.cos(a) * (2.25 - i * 0.035), 1.35 + (i / lightN) * 4.6, Math.sin(a) * (2.25 - i * 0.035));
+    const y = top + 0.7 + (i / lightN) * 4.7;
+    const rad = xmasOrnamentRadius(y) * 0.7;
+    const a = i / lightN * Math.PI * 12;
+    put(bulbs, dummy, Math.cos(a) * rad, y, Math.sin(a) * rad);
   }
   bulbs.instanceMatrix.needsUpdate = true;
   const glow = bulbs.material;

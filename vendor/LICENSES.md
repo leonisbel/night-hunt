@@ -1,5 +1,5 @@
 # Third-party libraries and assets
-- three.js r170 (core, GLTFLoader, SkeletonUtils, BufferGeometryUtils addons): MIT License, https://github.com/mrdoob/three.js
+- three.js r170 (core, GLTFLoader, RGBELoader, SkeletonUtils, BufferGeometryUtils addons): MIT License, https://github.com/mrdoob/three.js
 - PeerJS: MIT License, https://github.com/peers/peerjs
 - nostr-tools (bundle): Unlicense, https://github.com/nbd-wtf/nostr-tools
 
@@ -36,6 +36,11 @@ Poly Haven models (CC0): rock_09, moon_rock_02, tree_stump_01, dead_tree_trunk, 
 - Ambience beds (rain, crickets, wolf howls, cave drips, wind) were trimmed, looped and levelled from CC0 recordings on OpenGameArt.org by Ylmir, Wolfgang_ (Ted Kerr), JaggedStone and SketchMan3, and from Wikimedia Commons (user Tvabutzku1234, CC0).
 - Ocean waves: "Alki Beach waves" by jasinski (freesound.org #18363), CC0, as shared on OpenGameArt.org by qubodup.
 - Footsteps on grass, concrete, snow, wood and carpet: "Impact Sounds" by Kenney (www.kenney.nl), CC0.
+
+## v2.1 realism assets (CC0 1.0)
+- ambientCG Facade001, Facade002, Facade003, Facade006, Facade008, Facade009, Facade014, Facade015 (https://ambientcg.com), stored as compressed 1K maps in `models/facade`.
+- Poly Haven concrete_pavement, pavement_04, metal_plate_02, white_stucco, grey_roof_tiles, exterior_wall_cladding, brick_wall_006, denim_fabric (https://polyhaven.com), stored compressed in `models/ground` and `models/tex`.
+- Poly Haven HDRIs qwantani_noon_puresky, kloofendal_48d_partly_cloudy_puresky, and docklands_02, stored in `models/hdri`. Tone-mapped panoramas are in `models/sky/noon.jpg`, `models/sky/puresky.jpg`, and `models/sky/docklands.jpg`.
 
 ## Network services (v1.6.0 join fix)
 No code is bundled from these. They are public services the game connects to at runtime:

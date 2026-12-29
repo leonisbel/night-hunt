@@ -1,6 +1,8 @@
 // Neon Spire dressing: a dense downtown of glass and steel towers, storefronts, traffic and a far skyline.
 // Traffic, drones, bridges and the horizon skyline do not collide. Counts shrink on the low tier.
 import * as THREE from '../vendor/three.module.min.js';
+import { pbrMat } from './gfx.js';
+import { facadeMat, facadeTile, tiledBox as facadeBox } from './facade.js';
 
 const S = 1 / 20;
 const BUDGET = {
@@ -72,11 +74,11 @@ export function dressFuture(map, tier) {
   const facade = (accent, stone) => {
     const key = accent + stone;
     if (facades[key]) return facades[key];
-    const tex = facadeTex(accent, stone);
-    return facades[key] = new THREE.MeshPhysicalMaterial({
-      map: tex, emissiveMap: tex, color: '#e7eef4', emissive: '#ffffff', emissiveIntensity: low ? 0.5 : 0.78,
-      roughness: 0.28, metalness: 0.42, envMapIntensity: 1.35, clearcoat: low ? 0.15 : 0.55, clearcoatRoughness: 0.18,
-    });
+    const ids = ['Facade014', 'Facade015', 'Facade001', 'Facade009', 'Facade008', 'Facade002'];
+    const id = ids[Math.abs(accent.length + stone.length + key.length) % ids.length];
+    const mat = facadeMat(id, { night: true, color: '#f4f1ea', ei: low ? 0.55 : 0.9 });
+    mat.userData.tile = facadeTile(id);
+    return facades[key] = mat;
   };
   const neonMats = NEON.map(c => std('#10141c', { e: c, ei: 2.4, m: 0.3, r: 0.28 }));
   const spires = (map.bld || []).filter(b => b.kind === 'spire');
@@ -84,7 +86,7 @@ export function dressFuture(map, tier) {
   const flick = [];
 
   const addBox = (w, h, d, mat, x, y, z, ry = 0, tile = 0) => {
-    const geo = tile ? tiledBox(w, h, d, tile) : new THREE.BoxGeometry(w, h, d);
+    const geo = tile ? facadeBox(w, h, d, tile) : new THREE.BoxGeometry(w, h, d);
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = !low; m.receiveShadow = true; group.add(m); return m;
   };
@@ -96,7 +98,7 @@ export function dressFuture(map, tier) {
     const col = b.light || NEON[i % NEON.length];
     const mat = facade(col, STONE[i % STONE.length]);
     const shape = b.shape || 'setback';
-    const shaft = (bw, bh, bd, x, y, z, ry = 0) => addBox(bw, bh, bd, mat, x, y, z, ry, 7.2);
+    const shaft = (bw, bh, bd, x, y, z, ry = 0) => addBox(bw, bh, bd, mat, x, y, z, ry, mat.userData.tile || 36);
     if (low || shape === 'slab' || shape === 'midrise') {
       shaft(w, H, d, cx, H / 2, cz);
     } else if (shape === 'needle') {
@@ -324,7 +326,7 @@ export function dressFuture(map, tier) {
   }
 
   const skyN = B.sky;
-  const skyMesh = new THREE.InstancedMesh(tiledBox(1, 1, 1, 0.35), facade(NEON[1], '#6d7884'), skyN);
+  const skyMesh = new THREE.InstancedMesh(facadeBox(1, 1, 1, 0.22), facade(NEON[1], '#6d7884'), skyN);
   skyMesh.count = 0; group.add(skyMesh);
   for (let i = 0; i < skyN; i++) {
     const side = i % 4;

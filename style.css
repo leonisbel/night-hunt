@@ -25,6 +25,21 @@ button.big{background:#a00;border-color:#f44;font-size:18px;padding:10px 18px;fo
 .thumb.pitch{background:linear-gradient(#0a2010,#3aaa4a)}
 .thumb.harbor{background:linear-gradient(#102030,#f0b070)}
 #wheelcard canvas,#votecard,#pickcard,#minicard,#storycard{z-index:20}
+#storycard{top:auto;bottom:18px;transform:translate(-50%,0);width:min(420px,92vw);padding:12px 14px}
+#storycut{position:fixed;inset:0;z-index:30;pointer-events:auto;background:transparent}
+body.storycut #storycard,body.storycut #keyguide,body.storycut #hud,body.storycut #radiobar,body.storycut #touch,body.storycut #storyleave{visibility:hidden}
+#storyleave{position:fixed;right:12px;bottom:18px;z-index:22;min-height:44px}
+body.touchmode #storyleave{bottom:168px}
+#storycutleave{margin-top:8px;min-height:44px}
+#storycut .bar{position:absolute;left:0;right:0;height:12vh;background:#000;display:block}
+#storycut .bar.top{top:0}#storycut .bar.bot{bottom:0}
+#storycut .cutcopy{position:absolute;left:50%;bottom:14vh;transform:translateX(-50%);text-align:center;color:#fff;text-shadow:0 2px 12px #000;width:min(640px,92vw)}
+#storycut .cutcopy b{display:block;font-size:34px;letter-spacing:3px}
+#storycut .cutcopy span{display:block;margin-top:6px;font-size:16px}
+#radiobar{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:22;display:flex;gap:6px;align-items:center;background:#0c1018dd;border:1px solid #f0b070;border-radius:12px;padding:6px 8px}
+#radiobar button{min-height:44px}
+body.touchmode #radiobar{bottom:168px}
+body.touchmode #storycard{bottom:168px}
 #pickcard .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
 #trickbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:14;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:96vw;background:#0c1018cc;border:1px solid #7af6ff;border-radius:12px;padding:8px}
 #trickbar button{min-height:44px;font-size:12px;padding:8px 10px}

@@ -40,7 +40,7 @@ float nhNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f
 export function patch(m, key, fn) {
   const L = m.userData._nhp || (m.userData._nhp = []); if (L.some(p => p.key === key)) return m;
   L.push({ key, fn });
-  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GU); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + NH_GLSL); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + NH_GLSL); for (const p of L) p.fn(sh, m); };
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GU); for (const p of L) p.fn(sh, m); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + NH_GLSL); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + NH_GLSL); };
   m.customProgramCacheKey = () => L.map(p => p.key).join('|'); m.needsUpdate = true; return m;
 }
 const WPOS_VS = (instanced = true) => `
@@ -152,7 +152,10 @@ float getShadow( sampler2D shadowMap`;
 const SKYTEX = {};
 export function skyTex(k) { return SKYTEX[k] || (SKYTEX[k] = (() => { const t = TL.load(new URL('../models/sky/' + k + '.jpg', import.meta.url).href); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t; })()); }
 const SKY_FN = `
-uniform sampler2D tSky; uniform vec3 uTint, uFogC, uMoonDir, uMoonC; uniform float uRot, uMoonI, uKind, uTime, uLite;
+uniform sampler2D tSky; uniform vec3 uTint, uFogC, uMoonDir, uMoonC; uniform float uRot, uMoonI, uKind, uLite, uSkyLo;
+#ifndef NH_COMMON
+uniform float uTime;
+#endif
 float nhH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float nhN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(nhH(i), nhH(i + vec2(1., 0.)), f.x), mix(nhH(i + vec2(0., 1.)), nhH(i + vec2(1., 1.)), f.x), f.y); }
@@ -238,15 +241,16 @@ vec3 skyTheme(vec3 d) {
 }
 vec3 skyCol(vec3 d) {
   if (uKind > .5) return skyTheme(d);
-  float el = asin(clamp(d.y, -1., 1.)); float v = 1. - (1.5708 - el) / (.53 * 3.14159);
+  float el = asin(clamp(d.y, -1., 1.));
+  float v = uSkyLo > .001 ? mix(uSkyLo, .995, pow(clamp(max(el, 0.) / 1.5708, 0., 1.), .78)) : 1. - (1.5708 - max(el, 0.)) / (.53 * 3.14159);
   vec3 c = texture2D(tSky, vec2(atan(d.z, d.x) / 6.2832 + .5 + uRot, clamp(v, .002, .998))).rgb * uTint;
-  c = mix(uFogC, c, smoothstep(-.02, .32, d.y));
+  c = mix(c, uFogC, smoothstep(.01, -.10, d.y));
   float md = dot(d, uMoonDir); c += uMoonC * (pow(max(md, 0.), 900.) * 1.2 + pow(max(md, 0.), 40.) * .05) * uMoonI;
   return c;
 }`;
 export function makeSky() {
   const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { tSky: { value: skyTex('milky') }, uTint: { value: new THREE.Color(.3, .3, .35) }, uFogC: { value: new THREE.Color() }, uMoonDir: { value: new THREE.Vector3(0, .5, -1).normalize() }, uMoonC: { value: new THREE.Color('#dfe6ff') }, uRot: { value: 0 }, uMoonI: { value: 1 }, uKind: { value: 0 }, uTime: { value: 0 }, uLite: { value: 0 } },
+    uniforms: { tSky: { value: skyTex('milky') }, uTint: { value: new THREE.Color(.3, .3, .35) }, uFogC: { value: new THREE.Color() }, uMoonDir: { value: new THREE.Vector3(0, .5, -1).normalize() }, uMoonC: { value: new THREE.Color('#dfe6ff') }, uRot: { value: 0 }, uMoonI: { value: 1 }, uKind: { value: 0 }, uTime: { value: 0 }, uLite: { value: 0 }, uSkyLo: { value: 0 } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position = p.xyww; }',
     fragmentShader: SKY_FN + `
 varying vec3 vD;
@@ -263,17 +267,21 @@ void main(){ vec3 d = normalize(vD); vec3 c = skyCol(d);
 export function waterMat(o = {}) {
   const m = new THREE.MeshStandardMaterial({ color: o.deep || '#0b2630', roughness: .06, metalness: 0, transparent: !!o.alpha, opacity: o.alpha || 1 });
   m.userData.water = { tSky: { value: o.sky || skyTex('milky') }, uTint: { value: new THREE.Color(.3, .3, .35) }, uFogC: { value: new THREE.Color() }, uMoonDir: { value: new THREE.Vector3(0, .5, -1).normalize() }, uMoonC: { value: new THREE.Color('#dfe6ff') }, uRot: { value: 0 }, uMoonI: { value: 1 }, uKind: { value: 0 }, uTime: { value: 0 }, uLite: { value: 0 },
-    uShal: { value: new THREE.Color(o.shallow || '#2c6a70') }, uFoamC: { value: new THREE.Color(o.foam || '#c8d4d8') }, uAmp: { value: o.amp ?? 1 }, uIsl: { value: new Array(16).fill(0).map(() => new THREE.Vector3(-1e5, -1e5, 0)) }, uIslN: { value: 0 }, uMurk: { value: o.murk ?? 0 } };
+    uShal: { value: new THREE.Color(o.shallow || '#2c6a70') }, uFoamC: { value: new THREE.Color(o.foam || '#c8d4d8') }, uAmp: { value: o.amp ?? 1 }, uIsl: { value: new Array(16).fill(0).map(() => new THREE.Vector3(-1e5, -1e5, 0)) }, uIslN: { value: 0 }, uMurk: { value: o.murk ?? 0 }, uSkyLo: { value: 0 } };
   return patch(m, 'water' + (o.murk ? 'm' : ''), sh => {
     Object.assign(sh.uniforms, m.userData.water); worldVaryings(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY_FN + `
-uniform vec3 uShal, uFoamC; uniform float uAmp, uMurk; uniform vec3 uIsl[16]; uniform int uIslN;
+    const WAVE = `
+uniform float uAmp;
 float nhWaveH(vec2 p, out vec2 g) { g = vec2(0.); float h = 0.;
   vec4 W[5]; W[0] = vec4(.86, .5, .23, .55); W[1] = vec4(-.6, .8, .37, .35); W[2] = vec4(.2, -.98, .61, .22); W[3] = vec4(-.93, -.36, 1.13, .12); W[4] = vec4(.5, .86, 1.9, .06);
   for (int i = 0; i < 5; i++) { vec2 d = W[i].xy; float k = W[i].z, a = W[i].w * uAmp, ph = dot(d, p) * k + uTime * sqrt(9.8 * k) * .7;
     h += a * sin(ph); g += d * a * k * cos(ph); }
   vec2 q = p * 1.7 + uTime * vec2(.31, .17); float n0 = nhNoise(q), nx = nhNoise(q + vec2(.05, 0.)), nz = nhNoise(q + vec2(0., .05));
-  g += vec2(nx - n0, nz - n0) / .05 * .08 * uAmp; h += n0 * .15 * uAmp; return h; }
+  g += vec2(nx - n0, nz - n0) / .05 * .08 * uAmp; h += n0 * .15 * uAmp; return h; }`;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + WAVE).replace('#include <begin_vertex>', `#include <begin_vertex>
+  { vec2 g; float h = nhWaveH(position.xy, g); transformed.z += h * .085; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY_FN + WAVE + `
+uniform vec3 uShal, uFoamC; uniform float uMurk; uniform vec3 uIsl[16]; uniform int uIslN;
 float nhShore(vec2 p) { float s = 1e4; for (int i = 0; i < 16; i++) { if (i >= uIslN) break; s = min(s, length(p - uIsl[i].xy) - uIsl[i].z); } return s; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   vec2 wG; float wH = nhWaveH(vNhW.xz, wG);
