@@ -18,3 +18,13 @@ export function xmasAlign() {
     centered: true,
   };
 }
+// Fir silhouette used by the lobby tree. Ornaments sit on the branch tips, not outside the foliage.
+export function xmasBranchRadius(y) {
+  const base = xmasPlatformTop() + 0.42;
+  const tip = xmasPlatformTop() + 5.55;
+  const t = Math.max(0, Math.min(1, (y - base) / (tip - base)));
+  return 2.08 * (1 - t) * (1 - t * 0.15) + 0.14;
+}
+export function xmasOrnamentRadius(y) {
+  return Math.max(0.1, xmasBranchRadius(y) * 0.74);
+}

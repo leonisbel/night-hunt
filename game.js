@@ -947,9 +947,9 @@ if (params.has('shot')) {
     let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind === 'super' || kind === 'miami', hideSelf: kind === 'drive' || kind === 'drivephone' || kind === 'super' || kind === 'miami', aim: spot.yaw, cam: camS, day: lobby }); if (++n === 16) window.NH.shotReady = true; if (n < 24) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
-  else if (['arena', 'arenafrost', 'pick', 'monster', 'arcade', 'jet', 'heli', 'story', 'clothes', 'soccer', 'vote', 'wheel', 'tricks', 'flick', 'soccersize', 'storymenu', 'newmons', 'othermons', 'monclose', 'harbor', 'towers', 'supercars', 'fits'].includes(kind)) {
+  else if (['arena', 'arenafrost', 'pick', 'monster', 'arcade', 'jet', 'heli', 'story', 'clothes', 'soccer', 'vote', 'wheel', 'tricks', 'flick', 'soccersize', 'storymenu', 'newmons', 'othermons', 'monclose', 'harbor', 'cutscene', 'towers', 'supercars', 'fits'].includes(kind)) {
     shotHold = true; document.body.classList.add('ingame'); $('hud').classList.add('hide'); $('menu').classList.add('hide'); $('warn').classList.add('hide');
-    const theme = kind === 'arcade' ? 'Neon Arcade' : (kind === 'soccer' || kind === 'tricks' || kind === 'flick' || kind === 'soccersize') ? 'Night Pitch' : (kind === 'story' || kind === 'storymenu' || kind === 'harbor') ? 'Vice Harbor' : kind === 'arenafrost' ? 'Frozen Citadel' : kind === 'monster' || kind === 'monclose' || kind === 'newmons' || kind === 'othermons' ? 'Haunted Ruins' : 'Lava Colosseum';
+    const theme = kind === 'arcade' ? 'Neon Arcade' : (kind === 'soccer' || kind === 'tricks' || kind === 'flick' || kind === 'soccersize') ? 'Night Pitch' : (kind === 'story' || kind === 'storymenu' || kind === 'harbor' || kind === 'cutscene') ? 'Vice Harbor' : kind === 'arenafrost' ? 'Frozen Citadel' : kind === 'monster' || kind === 'monclose' || kind === 'newmons' || kind === 'othermons' ? 'Haunted Ruins' : 'Lava Colosseum';
     const map = (kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'fits' || kind === 'towers' || kind === 'supercars') ? NightHuntCore.LOBBY : NightHuntCore.genMap(theme);
     if (map.soccer) map.soccer.stadium = 'Harbor Bowl';
     world.setMap(map);
@@ -998,7 +998,7 @@ if (params.has('shot')) {
       : kind === 'newmons' || kind === 'othermons'
         ? { free: { x: focus.x * 0.05, y: 2.15, z: focus.y * 0.05 + 15.4, lx: focus.x * 0.05, ly: 1.28, lz: focus.y * 0.05 } }
       : kind === 'fits'
-        ? { free: { x: 64.5, y: 1.7, z: 78.2, lx: 64.5, ly: 1.05, lz: 70.5 } }
+        ? { free: { x: 61.2, y: 1.85, z: 74.6, lx: 64.6, ly: 1.15, lz: 70.4 } }
       : kind === 'flick' || kind === 'soccersize'
         ? { free: { x: focus.x * 0.05 + 2.4, y: 1.55, z: focus.y * 0.05 + 3.5, lx: focus.x * 0.05, ly: 1.15, lz: focus.y * 0.05 } }
       : kind === 'tricks'
@@ -1010,16 +1010,18 @@ if (params.has('shot')) {
         : kind === 'towers'
           ? { free: { x: 198, y: 34, z: 176, lx: 292, ly: 52, lz: 82 } }
         : kind === 'supercars'
-          ? { free: { x: 66, y: 2.35, z: 86.8, lx: 66, ly: 0.62, lz: 74.5 } }
+          ? { free: { x: 64.2, y: 1.28, z: 79.4, lx: 66.2, ly: 0.52, lz: 74.6 } }
+        : kind === 'cutscene'
+          ? { free: { x: 230, y: 128, z: 214, lx: 230, ly: 22, lz: 36 } }
         : kind === 'harbor'
-          ? { free: { x: 42, y: 16, z: 54, lx: 118, ly: 18, lz: 16 } }
+          ? { free: { x: 48, y: 3.1, z: 40.6, lx: 118, ly: 7.5, lz: 40.6 } }
           : { free: { x: focus.x * 0.05 + 10, y: 7, z: focus.y * 0.05 + 12, lx: focus.x * 0.05, ly: 2, lz: focus.y * 0.05 } };
     const CODE = NightHuntCore.VEH_CODE;
     const allBt = map.vehicles ? map.vehicles.map(v => [v.id, v.x, v.y, v.a, CODE[v.kind] || 3, 0, 80, 120, 0]) : null;
     const bt = !allBt ? null : kind === 'jet' ? [[17, focus.x, focus.y, 0.55, 9, 0, 80, 120, 0]] : kind === 'heli' ? allBt.filter(b => b[4] === 8) : kind === 'supercars' ? [[20, 1080, 1490, 0.18, 16, 0, 80, 120, 0], [10, 1280, 1490, 0.12, 6, 0, 80, 120, 0], [21, 1480, 1490, 0.06, 17, 0, 80, 120, 0], [11, 1680, 1490, 0.02, 7, 0, 80, 120, 0]] : allBt;
-    const snapS = { state: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'fits' || kind === 'towers' || kind === 'supercars' ? 'lobby' : 'playing', ps: (kind === 'jet' || kind === 'heli' || kind === 'supercars' || kind === 'towers' || kind === 'harbor') ? [ps[0]] : ps, boarded: [], bt, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 90, soccer: map.soccer };
+    const snapS = { state: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'fits' || kind === 'towers' || kind === 'supercars' ? 'lobby' : 'playing', ps: (kind === 'jet' || kind === 'heli' || kind === 'supercars' || kind === 'towers' || kind === 'harbor' || kind === 'cutscene') ? [ps[0]] : ps, boarded: [], bt, me: { stamina: 100, cd: 0, hp: 100, mhp: 100, inv: [], sel: 0, ammo: {}, vest: 0, helmet: 0, fm: 0, fmT: 0, gear: {} }, tl: 90, soccer: map.soccer };
     const showcase = kind === 'jet' || kind === 'heli' || kind === 'newmons' || kind === 'othermons' || kind === 'monclose' || kind === 'monster' || kind === 'fits' || kind === 'supercars' || kind === 'arena' || kind === 'arenafrost';
-    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind !== 'monster' && kind !== 'newmons' && kind !== 'othermons' && kind !== 'monclose' && kind !== 'fits', hideSelf: kind === 'towers' || kind === 'supercars' || kind === 'harbor' || kind === 'jet' || kind === 'heli', aim: 0, cam: camS, showcase, day: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'fits' || kind === 'story' || kind === 'newmons' || kind === 'othermons' || kind === 'tricks' || kind === 'flick' || kind === 'soccersize' || kind === 'towers' || kind === 'supercars' || kind === 'harbor' || kind === 'monclose' || kind === 'monster' || kind === 'arena' || kind === 'arenafrost' }); if (++n === 28) window.NH.shotReady = true; requestAnimationFrame(loop); };
+    let n = 0; const loop = t => { world.frame(1 / 60, t / 1000, { snap: snapS, disp, me: 1, mp: ps[0], ghost: kind !== 'monster' && kind !== 'newmons' && kind !== 'othermons' && kind !== 'monclose' && kind !== 'fits', hideSelf: kind === 'towers' || kind === 'supercars' || kind === 'harbor' || kind === 'cutscene' || kind === 'jet' || kind === 'heli', aim: 0, cam: camS, showcase, day: kind === 'jet' || kind === 'heli' || kind === 'clothes' || kind === 'fits' || kind === 'story' || kind === 'cutscene' || kind === 'newmons' || kind === 'othermons' || kind === 'tricks' || kind === 'flick' || kind === 'soccersize' || kind === 'towers' || kind === 'supercars' || kind === 'harbor' || kind === 'monclose' || kind === 'monster' || kind === 'arena' || kind === 'arenafrost' }); if (++n === 48) window.NH.shotReady = true; requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   else if (kind === 'house') {

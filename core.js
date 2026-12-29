@@ -540,6 +540,7 @@ function startRound(r) {
   }
   const chosen = (r.diff === 'story' ? 'Vice Harbor' : null) || (r.themePick && THEMES.includes(r.themePick) ? r.themePick : null);
   r.map = genMap(chosen || pickTheme(prefM)); bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || []).filter(b => !(r.map.vehicles || []).includes(b))]);
+  if (r.diff !== 'story' && r.map && r.map.story) { r.map.story = 0; r.map.mission = null; }
   if (r.diff === 'story' && r.map && r.map.story && V20) {
     const saved = V20.STORY.find(s => s.id === (r.storyMission || 1));
     if (saved) r.map.mission = saved;
@@ -1278,7 +1279,7 @@ function step() {
       if (r.diff === 'story') { r.map = genMap('Vice Harbor'); bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || [])]); sendMap(r); startReveal(r); continue; }
       const win = V20 ? V20.voteWinner(r.votes, r.map.theme) : r.map.theme;
       if (win && win !== r.map.theme) {
-        r.map = genMap(win); bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || [])]); sendMap(r);
+        r.map = genMap(win); if (r.diff !== 'story' && r.map && r.map.story) { r.map.story = 0; r.map.mission = null; } bindVehicles(r, [...(r.map.vehicles || []), ...(r.map.boats || [])]); sendMap(r);
         const center = { x: r.map.w / 2, y: r.map.h / 2 };
         for (const p of r.players.values()) Object.assign(p, freeSpot(r.map, p.r || 16, p.role === 'survivor' ? center : null, 180));
         sizeSoccer(r);

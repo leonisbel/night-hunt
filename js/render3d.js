@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { tex, glowTex, softTex, beamTex, textSprite, oldWallpaper } from './textures.js';
 import { GFX, GU, PostFX, patch, antiTile, wet, wind, pbrMat, pbrSet, pbrRep, natTex, installPCSS, makeSky, skyTex, waterMat as gfxWater } from './gfx.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
+import { RGBELoader } from '../vendor/RGBELoader.js';
 import { buildMonster, buildSurvivor, buildHelicopter, buildLamp, monsterHeight, G, mat, buildItem, heldItem, itemClass, buildChest, buildBag, towerBeams, applySkin, buildProp, modelKey, animTick, wiggleTick, buildPet, realSetup, lodTick, buildVehicle } from './models.js';
 import { tickSkinFx } from './skinfx.js';
 import { applyEmote } from './emotes.js';
@@ -55,7 +56,7 @@ const _bv = new THREE.Vector3();
 const angLerp = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * k; };
 
 const THEMES = {
-  'Helipad Lobby': { ground: 'sand', grep: 6, wall: 'concrete', fog: '#d7eef8', dens: .0024, sky: '#fff4dc', gnd: '#c8b48a', hemi: 2.8, moon: 2.4, moonC: '#fff1d2', lamps: 4, tree: 'palm', dust: '#fff6d8', wisps: 0, wallH: 3.2 , pg: 'sand', prep: 4, hdri: 'clear', skyT: [1.25, 1.18, 1.05], vd: .003, cg: [[.04, .03, .02], [1.05, 1.02, .98], [1.12, 1.06, .96], 1.05] },
+  'Helipad Lobby': { ground: 'sand', grep: 6, wall: 'concrete', fog: '#c5d5de', dens: .0013, sky: '#e7f1f6', gnd: '#8d8068', hemi: 0.85, moon: 2.2, moonC: '#fff1d2', lamps: 4, tree: 'palm', dust: '#fff6d8', wisps: 0, wallH: 3.2 , pg: 'sand', prep: 4, hdri: 'puresky', skyT: [1.02, 1.0, 0.98], vd: .002, cg: [[.01, .012, .016], [.97, .99, 1.02], [1.03, 1.01, .98], 1.08] },
   'Abandoned Pizzeria Town': { ground: 'asphalt', grep: 5, wall: 'brick', fog: '#120d0c', dens: .045, sky: '#3a3050', gnd: '#120c0a', hemi: .6, moon: .55, lamps: 16, tree: 'dead', dust: '#ffd2a0', wisps: 14, wallH: 3.6 , pg: 'asphalt', prep: 4, pg2: 'concrete', hdri: 'storm', skyT: [.3, .24, .24], vd: .055, cg: [[.02, .012, .008], [1.03, 1, .96], [1.08, .98, .86], .85] },
   'Powerline Forest': { ground: 'grass', grep: 4, ground2: 'dirt', wall: 'wood', fog: '#18201f', dens: .05, sky: '#34464c', gnd: '#0c120a', hemi: .62, moon: .6, lamps: 4, tree: 'pine', dense: true, dust: '#d8ff8a', wisps: 40, wallH: 3.2, ferns: true , pg: 'forest', prep: 3, pg2: 'trail', hdri: 'milky', skyT: [.24, .3, .3], vd: .065, cg: [[.006, .012, .01], [1, 1.02, 1], [.93, 1.03, .97], .82] },
   'Foggy Woods': { ground: 'grass', grep: 4, ground2: 'dirt', wall: 'wood', fog: '#151c1b', dens: .06, sky: '#2c3a40', gnd: '#0c120a', hemi: .55, moon: .5, lamps: 7, tree: 'pine', dust: '#d8ff8a', wisps: 34, wallH: 3.2 , pg: 'leaves', prep: 3, pg2: 'mud', hdri: 'storm', skyT: [.2, .25, .25], vd: .09, cg: [[.01, .016, .016], [1, 1.02, 1.02], [.9, 1, 1], .72] },
@@ -75,7 +76,7 @@ const THEMES = {
   'Jungle Temple': { ground: 'grass', grep: 4, wall: 'stone', fog: '#142018', dens: .04, sky: '#2a4030', gnd: '#0c140c', hemi: .7, moon: .6, lamps: 4, tree: 'jungle', wisps: 6, wallH: 4.2, pg: 'forest', prep: 3, hdri: 'storm', skyT: [.2, .3, .2], vd: .05, wet: .5, cg: [[.006, .014, .006], [1, 1.03, 1], [.95, 1.04, .9], .85] },
   'Neon Arcade': { ground: 'asphalt', grep: 6, wall: 'concrete', fog: '#140818', dens: .02, sky: '#201028', gnd: '#100814', hemi: .85, moon: .7, lamps: 0, tree: 'round', wisps: 0, wallH: 4.4, pg: 'asphalt', prep: 5, hdri: 'clear', skyT: [.28, .16, .32], vd: .02, cg: [[.02, .008, .02], [1.04, 1, 1.06], [1.08, .94, 1.1], 1] },
   'Night Pitch': { ground: 'grass', grep: 4, wall: 'concrete', fog: '#142018', dens: .01, sky: '#243848', gnd: '#102018', hemi: 1.45, moon: 1.25, lamps: 12, tree: 'round', wisps: 0, wallH: 5, pg: 'grass', prep: 3, hdri: 'clear', skyT: [.32, .4, .36], vd: .012, cg: [[.01, .016, .012], [1.04, 1.06, 1.02], [.98, 1.06, .98], 1.02] },
-  'Vice Harbor': { ground: 'asphalt', grep: 6, wall: 'concrete', fog: '#d7eef8', dens: .0022, sky: '#fff4dc', gnd: '#8a9098', hemi: 2.4, moon: 2, lamps: 8, tree: 'palm', wisps: 0, wallH: 3.4, pg: 'asphalt', prep: 5, hdri: 'clear', skyT: [1.2, 1.14, 1.02], vd: .003, wet: .55, cg: [[.04, .03, .02], [1.05, 1.02, .98], [1.12, 1.06, .96], 1.05] },
+  'Vice Harbor': { ground: 'asphalt', grep: 6, wall: 'concrete', fog: '#b7c6d0', dens: .0007, sky: '#d5e4ee', gnd: '#6e767e', hemi: 0.72, moon: 2.35, lamps: 8, tree: 'palm', wisps: 0, wallH: 3.4, pg: 'asphalt', prep: 5, hdri: 'puresky', skyT: [1.0, 0.99, 0.98], vd: .0014, wet: .28, cg: [[.008, .01, .016], [.98, .99, 1.02], [1.05, 1.02, .98], 1.12] },
 };
 
 // Screen-space "see-through" hole around the player for level geometry between camera and player
@@ -256,6 +257,7 @@ export class World {
     this.fxList = [];
     this.raycaster = new THREE.Raycaster(); this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1);
     this.buildScene(); this.buildMenu(); this.buildFlight(); this.buildScare();
+    this.loadCinemaEnv();
     this.resize();
   }
 
@@ -392,6 +394,19 @@ export class World {
       const lamp = own(new THREE.Mesh(G.box(1.4, .25, .5), new THREE.MeshStandardMaterial({ color: '#fff6d0', emissive: '#ffe8a0', emissiveIntensity: 2.4 }))); lamp.position.set(x, 9.1, z); L.add(lamp);
     }
   }
+  loadCinemaEnv() {
+    const pm = new THREE.PMREMGenerator(this.renderer);
+    const loader = new RGBELoader();
+    const apply = (file, key) => loader.load(new URL('../models/hdri/' + file, import.meta.url).href, tex => {
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      const env = pm.fromEquirectangular(tex).texture;
+      this[key] = env;
+      tex.dispose();
+      if (key === 'dayEnv' && !this.scene.environment) this.scene.environment = env;
+    });
+    apply('qwantani_noon_puresky_1k.hdr', 'dayEnv');
+    apply('docklands_02_1k.hdr', 'nightEnv');
+  }
   setMap(map) {
     this.map = map; this.theme = THEMES[map.theme] || THEMES['Foggy Woods']; this.auraBits = [];
     const T = this.theme, L = this.level;
@@ -400,7 +415,7 @@ export class World {
     for (const c of this.chars.values()) this.dyn.remove(c.obj); this.chars.clear();
     const s = this.scene; s.fog.color.set(T.fog); s.fog.density = T.dens; s.background.set(T.fog).multiplyScalar(.6); this.natG = null;
     { // v1.6: HDRI night sky, volumetric fog density, per-map colour grade, rain wetness + wind strength
-      const sk = this.sky.material.uniforms; sk.tSky.value = skyTex(T.hdri || 'milky'); sk.uTint.value.setRGB(...(T.skyT || [.3, .3, .35])); sk.uFogC.value.set(T.fog); sk.uMoonC.value.set(map.theme === 'Vampire Castle' ? '#ff5a40' : '#e4ebff'); sk.uMoonI.value = map.theme === 'Vampire Castle' ? 1.4 : 1;
+      const sk = this.sky.material.uniforms; sk.tSky.value = skyTex(T.hdri || 'milky'); sk.uSkyLo.value = 0; sk.uTint.value.setRGB(...(T.skyT || [.3, .3, .35])); sk.uFogC.value.set(T.fog); sk.uMoonC.value.set(map.theme === 'Vampire Castle' ? '#ff5a40' : '#e4ebff'); sk.uMoonI.value = map.theme === 'Vampire Castle' ? 1.4 : 1;
       Object.assign(this.mainVol, { moon: this.moon, flash: this.flash, lights: this.lampPool, dens: T.vd ?? .05, hf: T.ocean ? .2 : .12, far: 70, on: true });
       this.mainCG = T.cg || NEUTRAL_CG;
       GU.uWet.value = T.wet ?? (T.rain ? 1 : 0); GU.uRain.value = T.rain ? 1 : 0; GU.uWind.value = T.ocean || T.rain ? 1.7 : T.snow ? 1.3 : 1; }
@@ -429,7 +444,7 @@ export class World {
     const outer = (w) => w.x <= 0 || w.y <= 0 || w.x + w.w >= map.w || w.y + w.h >= map.h;
     const stoneMat = pbrWall('castle', { color: '#b8b4bc' });
     const storeMat = pbrWall('brick', { color: '#e8d8c8' });
-    const mallWhite = new THREE.MeshStandardMaterial({ color: '#f7f7f5', roughness: 0.36, metalness: 0.02 });
+    const mallWhite = pbrWall('stucco', { color: '#f3f1ec', r: 0.72 });
     const spireMat = new THREE.MeshStandardMaterial({ color: '#1a2030', roughness: 0.35, metalness: 0.62 });
     const fenceMat = pbrWall('oldwood', { color: '#a08060' });
     const winMats = new Map(), winMat = c => { if (!winMats.has(c)) winMats.set(c, new THREE.MeshStandardMaterial({ color: '#3a3020', map: windowTex(), emissiveMap: windowTex(), emissive: c === 'off' ? '#000' : c === 'flicker' ? '#ffd890' : c, emissiveIntensity: c === 'off' ? 0 : 4.1, roughness: .08, metalness: .18 })); return winMats.get(c); };
@@ -621,7 +636,7 @@ export class World {
       }
     }
     if (map.future) { this.future = dressFuture(map, GFX.tier); L.add(this.future.group); }
-    if (map.miami) { this.miami = dressMiami(map, GFX.tier); L.add(this.miami.group); } else this.miami = null;
+    if (map.miami) { this.miami = dressMiami(map, GFX.tier); L.add(this.miami.group); if (this.miami.water) this.waters.push(this.miami.water); } else this.miami = null;
     if (map.story) { this.harbor = dressHarbor(map, GFX.tier); L.add(this.harbor.group); } else this.harbor = null;
     if (map.arena) this.dressArena(map, L, own);
     this.houses = dressHouses(map, GFX.tier); L.add(this.houses);
@@ -779,7 +794,7 @@ export class World {
       if (PS && sk.uKind) { sk.uKind.value = PS.kind; sk.uTime.value = t; sk.uLite.value = GFX.tier === 'low' ? 1 : 0;
         if (PS.kind > 0) { this.scene.fog.color.set(PS.fog); this.hemi.color.set(PS.hemi); this.hemi.groundColor.set(PS.ground); this.moon.color.set(PS.moon); this.moon.intensity = (this.theme.moon || 1) * PS.moonI; }
         else if (this.themeFog) { this.scene.fog.color.set(this.themeFog); this.hemi.color.set(this.themeHemi); this.hemi.groundColor.set(this.themeGround); this.moon.color.set(this.themeMoonC); this.moon.intensity = this.theme.moon || 1; } }
-      for (const w of this.waters || []) { const wu = w.userData.water; wu.tSky.value = sk.tSky.value; wu.uTint.value.copy(sk.uTint.value); wu.uFogC.value.copy(sk.uFogC.value); wu.uMoonDir.value.copy(sk.uMoonDir.value); wu.uMoonC.value.copy(sk.uMoonC.value); wu.uRot.value = sk.uRot.value; if (wu.uKind) { wu.uKind.value = sk.uKind.value; wu.uTime.value = t; wu.uLite.value = sk.uLite.value; } wu.uAmp.value = wu.uMurk.value > 0 ? .06 : 1 + (this.storm || 0) * .8; } }
+      for (const w of this.waters || []) { const wu = w.userData.water; wu.tSky.value = sk.tSky.value; wu.uTint.value.copy(sk.uTint.value); wu.uFogC.value.copy(sk.uFogC.value); wu.uMoonDir.value.copy(sk.uMoonDir.value); wu.uMoonC.value.copy(sk.uMoonC.value); wu.uRot.value = sk.uRot.value; if (wu.uSkyLo) wu.uSkyLo.value = sk.uSkyLo.value; if (wu.uKind) { wu.uKind.value = sk.uKind.value; wu.uTime.value = t; wu.uLite.value = sk.uLite.value; } wu.uAmp.value = wu.uMurk.value > 0 ? .06 : 1 + (this.storm || 0) * .8; } }
     if (this.spinners) for (const s2 of this.spinners) s2.rotation.y = t * .6;
     if (this.animProps) for (const o of this.animProps) { const u = o.userData;
       if (u.spin) { o.children.forEach(c => {}); o.position.y = .15 + Math.sin(t * 2 + o.position.x) * .12; o.rotation.y = (o.userData.a0 ??= o.rotation.y) + t * .8; }
@@ -1028,8 +1043,8 @@ export class World {
       const reach = Math.min(7.5, Math.max(3.2, span * .42));
       this.moon.position.set(tx + fx * 8 + 3.5, Math.max(cy + 8, 12), tz + fz * 8); this.moon.target.position.set(tx, ty, tz);
       this.moon.intensity = Math.max(this.moon.intensity, 2.8); this.moon.color.set('#fff3dc');
-      this.showKey.position.set(tx + fx * reach + 1.8, ty + 2.8, tz + fz * reach); this.showKey.intensity = 54;
-      this.showFill.position.set(tx + fx * (reach * .7) - 2.6, ty + 1.7, tz + fz * (reach * .7)); this.showFill.intensity = 26;
+      this.showKey.position.set(tx + fx * reach + 1.8, ty + 2.8, tz + fz * reach); this.showKey.intensity = 28;
+      this.showFill.position.set(tx + fx * (reach * .7) - 2.6, ty + 1.7, tz + fz * (reach * .7)); this.showFill.intensity = 14;
       this.showRim.position.set(tx - fx * 4.2, ty + 2.6, tz - fz * 4.2); this.showRim.intensity = 18;
     } else { this.showKey.intensity = 0; this.showFill.intensity = 0; this.showRim.intensity = 0; }
     this.mainVol.dens = (this.theme.vd ?? .05) * (isMon && playing ? .6 : ghost ? .4 : 1) * (mp.st.fog ? 2 : 1);
@@ -1124,9 +1139,21 @@ export class World {
     u.uGrey.value = lerp(u.uGrey.value, mp.st.grey ? 1 : 0, Math.min(1, dt * 4));
     u.uRed.value = danger * (.25 + .2 * Math.sin(t * 9)) + (isMon && playing ? .08 : 0);
     u.uVig.value = 1.05 + danger * .35 + (mp.st.blind ? .5 : 0); u.uGrain.value = this.theme.staticNoise ? .06 : .045; u.uAb.value = .6 + danger * 3; { const gk = (performance.now() - (this.glitchT || -1e9)) / 700; if (gk < 1) { u.uAb.value += (1 - gk) * 22 * Math.random(); u.uGrain.value += (1 - gk) * .35; } } // Doctor Nowhere's form-change glitch
-    u.uExp.value = st === 'lobby' ? 1.5 : 1.7; u.uFade.value = 0; u.uFlash.value = Math.max(0, u.uFlash.value - dt * 3);
-    u.uBloom.value = GFX.tier === 'low' ? 0 : (this.map && this.map.theme === 'Neon Spire' ? 0.94 : 0.78);
-    if (v.day || (this.map && this.map.theme === 'Helipad Lobby' && !(this.lobbyDress && this.lobbyDress.night))) { this.hemi.intensity = 1.55; this.hemi.color.set('#fff4dc'); this.scene.fog.color.set('#cfe8f4'); this.scene.fog.density = 0.0046; this.moon.intensity = Math.max(this.moon.intensity, 1.15); this.moon.color.set('#fff1d0'); u.uExp.value = 0.92; u.uVig.value = 0.88; u.uGrain.value = 0.035; u.uBloom.value = GFX.tier === 'low' ? 0 : 0.28; if (this.sky) { const sk = this.sky.material.uniforms; sk.uTint.value.setRGB(1.12, 1.06, 0.98); sk.uMoonI.value = 0.12; sk.uFogC.value.set('#d5e8f2'); } }
+    u.uExp.value = st === 'lobby' ? 1.12 : 1.22; u.uFade.value = 0; u.uFlash.value = Math.max(0, u.uFlash.value - dt * 3);
+    u.uBloom.value = GFX.tier === 'low' ? 0 : (this.map && this.map.theme === 'Neon Spire' ? 0.72 : 0.55);
+    if (this.moon.shadow) {
+      const span = this.map && (this.map.story || this.map.miami || this.map.future) ? 86 : 36;
+      const cam = this.moon.shadow.camera;
+      if (cam.right !== span) { cam.left = -span; cam.right = span; cam.top = span; cam.bottom = -span; cam.far = span * 3.2; cam.updateProjectionMatrix(); }
+    }
+    if (v.day || (this.map && this.map.theme === 'Helipad Lobby' && !(this.lobbyDress && this.lobbyDress.night))) {
+      this.hemi.intensity = 0.48; this.hemi.color.set('#d5e4f2'); this.hemi.groundColor.set('#5c564c');
+      this.scene.fog.color.set('#c5d2dc'); this.scene.fog.density = 0.00028;
+      this.moon.intensity = Math.max(this.moon.intensity, 2.85); this.moon.color.set('#fff1dc');
+      u.uExp.value = 1.02; u.uVig.value = 1.12; u.uGrain.value = 0.028; u.uBloom.value = GFX.tier === 'low' ? 0 : 0.16;
+      if (this.dayEnv) { this.scene.environment = this.dayEnv; this.scene.environmentIntensity = 1.18; }
+      if (this.sky) { const sk = this.sky.material.uniforms; sk.tSky.value = skyTex('puresky'); sk.uTint.value.setRGB(1.02, 1.01, 1.0); sk.uMoonI.value = 0.55; sk.uFogC.value.set('#c5d2dc'); sk.uSkyLo.value = 0.34; }
+    } else if (this.nightEnv) { this.scene.environment = this.nightEnv; this.scene.environmentIntensity = 0.55; }
     this.render(this.scene, this.camera);
     return { danger, myPos };
   }

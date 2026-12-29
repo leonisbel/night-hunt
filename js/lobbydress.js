@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { pbrMat, natTex } from './gfx.js';
 import { newYearNumber } from './season.js';
-import { XMAS, xmasPlatformTop, xmasTrunkCenterY } from './xmastree.js';
+import { XMAS, xmasPlatformTop, xmasTrunkCenterY, xmasBranchRadius, xmasOrnamentRadius } from './xmastree.js';
 
 const S = 1 / 20;
 const BUDGET = {
@@ -484,40 +484,51 @@ function christmas(hub, group, B, anim, tier) {
   const top = xmasPlatformTop();
   const platform = new THREE.Mesh(new THREE.CylinderGeometry(XMAS.platformR, XMAS.platformR + 0.08, XMAS.platformH, tier === 'low' ? 16 : 28), wood);
   platform.position.set(0, XMAS.floorY + XMAS.platformH / 2, 0); platform.userData.xmas = 'platform'; hub.add(platform);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(XMAS.trunkR0, XMAS.trunkR1, XMAS.trunkH, 12), std('#6b4428', { r: 0.8 }));
-  trunk.position.set(0, xmasTrunkCenterY(), 0); trunk.userData.xmas = 'trunk'; hub.add(trunk);
-  const needleMat = new THREE.MeshStandardMaterial({ map: typeof document !== 'undefined' ? natTex('fir_card') : null, color: '#d8f0d0', roughness: 0.85, alphaTest: 0.35, side: THREE.DoubleSide });
-  const layers = tier === 'low' ? 7 : 12;
+  const bark = pbrMat('bark', 1, 2, { color: '#7a5a40', r: 0.9 });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(XMAS.trunkR0, XMAS.trunkR1, XMAS.trunkH, 14), bark);
+  trunk.position.set(0, xmasTrunkCenterY(), 0); trunk.userData.xmas = 'trunk'; trunk.castShadow = true; hub.add(trunk);
+  const needleMat = new THREE.MeshStandardMaterial({ map: typeof document !== 'undefined' ? natTex('fir_card') : null, color: '#6f9a62', roughness: 0.9, alphaTest: 0.32, side: THREE.DoubleSide });
+  const layers = tier === 'low' ? 12 : 22;
+  const branchTips = [];
   for (let i = 0; i < layers; i++) {
-    const y = top + 0.55 + i * 0.42;
-    const rad = 2.15 - i * 0.14;
-    const cards = tier === 'low' ? 6 : 10;
+    const y = top + 0.42 + i * (5.15 / layers);
+    const rad = xmasBranchRadius(y);
+    const cards = tier === 'low' ? 10 : 18;
+    const core = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.55, 0.42, tier === 'low' ? 8 : 14), green);
+    core.position.y = y; hub.add(core);
     for (let k = 0; k < cards; k++) {
-      const card = new THREE.Mesh(new THREE.PlaneGeometry(rad * 0.95, 0.85), needleMat);
-      const a = k / cards * Math.PI * 2 + i * 0.3;
-      card.position.set(Math.cos(a) * rad * 0.35, y, Math.sin(a) * rad * 0.35);
-      card.rotation.y = a; card.rotation.x = -0.55;
-      hub.add(card);
+      const a = k / cards * Math.PI * 2 + i * 0.29;
+      const card = new THREE.Mesh(new THREE.PlaneGeometry(rad * 1.05, 0.58), needleMat);
+      card.position.set(Math.cos(a) * rad * 0.42, y - 0.02, Math.sin(a) * rad * 0.42);
+      card.rotation.y = a + Math.PI / 2; card.rotation.x = -0.55;
+      card.castShadow = true; hub.add(card);
+      const droop = new THREE.Mesh(new THREE.PlaneGeometry(rad * 0.72, 0.46), needleMat);
+      droop.position.set(Math.cos(a + 0.16) * rad * 0.62, y - 0.16, Math.sin(a + 0.16) * rad * 0.62);
+      droop.rotation.y = a + Math.PI / 2; droop.rotation.x = -1.05;
+      hub.add(droop);
+      branchTips.push({ x: Math.cos(a) * rad * 0.7, y: y - 0.12, z: Math.sin(a) * rad * 0.7, rad });
     }
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(rad, 0.7, tier === 'low' ? 8 : 14), green);
-    cone.position.y = y; hub.add(cone);
   }
   const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.42), std('#ffe38a', { e: '#ffe38a', ei: 2.2 }));
-  star.position.y = 6.85; hub.add(star);
+  star.position.y = top + 5.7; hub.add(star);
   const dummy = new THREE.Object3D();
-  const ornamentN = Math.max(B.ornaments, tier === 'low' ? 8 : 28);
+  const ornamentN = Math.max(B.ornaments, tier === 'low' ? 12 : 40);
   const baubleCols = ['#c0392b', '#d4a017', '#1f6b8a', '#f4f1e4'];
+  const hookMat = std('#d8c48a', { r: 0.35, m: 0.7 });
   for (let c = 0; c < baubleCols.length; c++) {
     const n = Math.ceil(ornamentN / baubleCols.length);
-    const baubles = inst(new THREE.SphereGeometry(0.13, 10, 8), std(baubleCols[c], { e: baubleCols[c], ei: 0.45, r: 0.22, m: 0.45 }), n, hub);
+    const baubles = inst(new THREE.SphereGeometry(0.068, 14, 12), new THREE.MeshPhysicalMaterial({ color: baubleCols[c], roughness: 0.12, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.08, emissive: baubleCols[c], emissiveIntensity: 0.04 }), n, hub);
     for (let i = 0; i < n; i++) {
-      const k = c + i * baubleCols.length;
-      const h = 1.25 + (k / ornamentN) * 4.8;
-      const rad = 2.05 - (h - 1.25) * 0.3;
-      const a = k * 2.4;
-      put(baubles, dummy, Math.cos(a) * rad, h, Math.sin(a) * rad);
+      const tip = branchTips[(c + i * baubleCols.length) % Math.max(1, branchTips.length)];
+      const rad = Math.min(tip.rad * 0.78, xmasOrnamentRadius(tip.y));
+      const a = Math.atan2(tip.z, tip.x);
+      const x = Math.cos(a) * rad, z = Math.sin(a) * rad, y = tip.y - 0.07;
+      put(baubles, dummy, x, y, z);
+      const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.07, 5), hookMat);
+      hook.position.set(x, y + 0.07, z); hub.add(hook);
     }
     baubles.instanceMatrix.needsUpdate = true;
+    baubles.userData.xmas = 'ornaments';
   }
   const cols = ['#b43333', '#1f6b45', '#d4a017', '#244e86', '#8a2040', '#f4f1e4'];
   for (let i = 0; i < (tier === 'low' ? 4 : 8); i++) {
@@ -526,11 +537,13 @@ function christmas(hub, group, B, anim, tier) {
     const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.48, 0.58), std('#f4e8c0', { r: 0.4 }));
     ribbon.position.copy(box.position); ribbon.rotation.y = a; hub.add(ribbon);
   }
-  const bulbs = inst(new THREE.SphereGeometry(0.09, 8, 6), std('#fff6d0', { e: '#ffe29a', ei: 1.8 }), Math.max(B.lights, 24), hub);
-  const lightN = Math.max(B.lights, 24);
+  const bulbs = inst(new THREE.SphereGeometry(0.035, 8, 6), std('#fff6d0', { e: '#ffe29a', ei: 1.15 }), Math.max(B.lights, 36), hub);
+  const lightN = Math.max(B.lights, 36);
   for (let i = 0; i < lightN; i++) {
-    const a = i / lightN * Math.PI * 10;
-    put(bulbs, dummy, Math.cos(a) * (2.25 - i * 0.035), 1.35 + (i / lightN) * 4.6, Math.sin(a) * (2.25 - i * 0.035));
+    const y = top + 0.7 + (i / lightN) * 4.7;
+    const rad = xmasOrnamentRadius(y) * 0.7;
+    const a = i / lightN * Math.PI * 12;
+    put(bulbs, dummy, Math.cos(a) * rad, y, Math.sin(a) * rad);
   }
   bulbs.instanceMatrix.needsUpdate = true;
   const glow = bulbs.material;

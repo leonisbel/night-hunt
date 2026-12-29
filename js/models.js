@@ -1638,6 +1638,17 @@ export function buildSurvivor(color, look) {
   const jacket = mat(color, { map: 'cloth', bump: 'cloth', bs: .6, r: .88 });
   const jacketDark = mat(new THREE.Color(color).multiplyScalar(.55), { map: 'cloth', r: .9 });
   const jeans = mat(L.pants || ['#2c3e60', '#3a3a3a', '#4a4030', '#25303f'][h % 4], { map: 'cloth', bump: 'cloth', bs: .5, r: .92 });
+  if (typeof document !== 'undefined') {
+    const denim = new THREE.TextureLoader().load(new URL('../models/tex/denim_col.jpg', import.meta.url).href);
+    denim.wrapS = denim.wrapT = THREE.RepeatWrapping; denim.repeat.set(2, 3); denim.colorSpace = THREE.SRGBColorSpace;
+    jeans.map = denim;
+    const denimN = new THREE.TextureLoader().load(new URL('../models/tex/denim_nor.jpg', import.meta.url).href);
+    denimN.wrapS = denimN.wrapT = THREE.RepeatWrapping; denimN.repeat.set(2, 3);
+    jeans.normalMap = denimN; jeans.normalScale = new THREE.Vector2(0.7, 0.7);
+    const denimR = new THREE.TextureLoader().load(new URL('../models/tex/denim_rough.jpg', import.meta.url).href);
+    denimR.wrapS = denimR.wrapT = THREE.RepeatWrapping; denimR.repeat.set(2, 3);
+    jeans.roughnessMap = denimR;
+  }
   const shoe = mat('#1c1a18', { r: .6 }), sole = mat('#d8d2c4', { r: .7 }), hair = mat(HAIRS[L.hc % HAIRS.length], { map: 'fur', r: .9 });
   const strap = mat('#2a2622', { r: .7 }), pack = mat(['#3d4a2e', '#5a2a22', '#22303e', '#4a3a28'][(h >> 5) % 4], { map: 'cloth', r: .9 });
   for (const [m, sv] of [[skin, 'face'], [jacket, 'cotton'], [jacketDark, 'cotton'], [jeans, 'denim'], [pack, 'canvas'], [shoe, 'leather'], [strap, 'leather'], [sole, 'rubber']]) m.userData.sv = sv; // v1.6 PBR cloth / skin
@@ -1886,8 +1897,8 @@ export function buildHelicopter(color = '#2d4a34') {
 // Generic vehicles. No brand marks. kind: pickup, sedan, suv, boat, ship.
 export function buildVehicle(kind = 'sedan') {
   const g = new THREE.Group();
-  const paint = mat(kind === 'pickup' ? '#6d2e24' : kind === 'suv' ? '#2c3a32' : kind === 'boat' ? '#b23a2a' : kind === 'ship' ? '#d8d2c4' : '#3a4660', { m: .45, r: .38, map: 'metal' });
-  const glass = new THREE.MeshPhysicalMaterial({ color: '#c5d6e4', roughness: .05, metalness: .05, transparent: true, opacity: .45 });
+  const paint = new THREE.MeshPhysicalMaterial({ color: kind === 'pickup' ? '#6d2e24' : kind === 'suv' ? '#2c3a32' : kind === 'boat' ? '#b23a2a' : kind === 'ship' ? '#d8d2c4' : '#3a4660', roughness: .22, metalness: .62, clearcoat: .9, clearcoatRoughness: .12, envMapIntensity: 1.55 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#c5d6e4', roughness: .04, metalness: .08, transparent: true, opacity: .38, clearcoat: 1, envMapIntensity: 1.7 });
   const dark = mat('#1a1c20', { m: .3, r: .6 }), rubber = mat('#151515', { r: .95 }), lamp = mat('#fff4d0', { e: '#fff1c4', ei: 2.2 });
   const wheel = (x, z, rad = .38) => { add(g, G.cyl(rad, rad, .22, 14), rubber, [x, rad, z], [0, 0, Math.PI / 2]); add(g, G.cyl(rad * .45, rad * .45, .24, 10), dark, [x, rad, z], [0, 0, Math.PI / 2]); };
   if (kind === 'boat' || kind === 'ship') {
@@ -1910,7 +1921,7 @@ export function buildVehicle(kind = 'sedan') {
     const body = kind === 'jet' ? '#c8d0d8' : kind === 'tank' ? '#4a5438' : kind === 'cycle' ? '#1a1c22' : kind === 'hover' ? '#2a3858' : kind === 'ski' ? '#e8f0f4' : kind === 'sub' ? '#2a4a58' : '#6a4a28';
     const pm = mat(body, { m: .55, r: .35, map: 'metal' });
     if (kind === 'jet') {
-      const skin = new THREE.MeshPhysicalMaterial({ color: '#b7c0c8', roughness: .24, metalness: .78, clearcoat: .65, clearcoatRoughness: .18, envMapIntensity: 1.7 });
+      const skin = new THREE.MeshPhysicalMaterial({ color: '#7f8992', roughness: .34, metalness: .68, clearcoat: .35, clearcoatRoughness: .28, envMapIntensity: 1.05 });
       const panel = mat('#6a7380', { m: .7, r: .34, map: 'metal' });
       const canopy = new THREE.MeshPhysicalMaterial({ color: '#6aa0b8', roughness: .04, metalness: .15, transparent: true, opacity: .42, clearcoat: 1, envMapIntensity: 1.8 });
       add(g, G.cap(.42, 3.6), skin, [0, .95, -.15], [Math.PI / 2, 0, 0], [1.15, 1, .72]);
@@ -2075,9 +2086,16 @@ export function buildVehicle(kind = 'sedan') {
     return g;
   }
   const L = pickup ? 4.8 : suv ? 4.3 : 4.4, H = suv ? 1.55 : pickup ? 1.45 : 1.15, W = suv ? 1.85 : 1.75;
-  add(g, G.box(W, .45, L), paint, [0, .62, 0]);
-  if (pickup) { add(g, G.box(W * .96, .35, L * .42), paint, [0, .95, -L * .22]); add(g, G.box(W * .9, H * .7, L * .38), paint, [0, 1.15, L * .12]); add(g, G.box(W * .82, .45, L * .32), glass, [0, 1.35, L * .14]); }
-  else { add(g, G.box(W * .92, H * .72, L * (suv ? .62 : .48)), paint, [0, .95 + H * .2, suv ? .05 : .15]); add(g, G.box(W * .84, H * .42, L * (suv ? .55 : .42)), glass, [0, 1.15 + H * .15, suv ? .08 : .18]); }
+  const profile = new THREE.Shape();
+  const hl = L / 2;
+  profile.moveTo(-hl, 0.22); profile.lineTo(-hl, 0.48); profile.lineTo(-hl * 0.72, 0.56);
+  profile.lineTo(-hl * 0.42, H); profile.lineTo(hl * 0.18, H); profile.lineTo(hl * 0.55, 0.62);
+  profile.lineTo(hl, 0.42); profile.lineTo(hl, 0.2); profile.lineTo(-hl, 0.22);
+  const bodyGeo = new THREE.ExtrudeGeometry(profile, { depth: W * 0.86, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2 });
+  bodyGeo.translate(0, 0, -W * 0.43); bodyGeo.rotateY(-Math.PI / 2);
+  const shell = new THREE.Mesh(bodyGeo, paint); shell.castShadow = true; g.add(shell);
+  if (pickup) { add(g, G.box(W * .9, .28, L * .38), paint, [0, .92, -L * .22]); add(g, G.box(W * .78, .38, L * .28), glass, [0, 1.28, L * .12]); }
+  else { add(g, G.box(W * .78, H * .38, L * (suv ? .5 : .4)), glass, [0, H * 0.78, suv ? .04 : .12]); }
   wheel(-W * .48, L * .32); wheel(W * .48, L * .32); wheel(-W * .48, -L * .32); wheel(W * .48, -L * .32);
   add(g, G.box(.28, .12, .08), lamp, [-W * .28, .72, L * .5]); add(g, G.box(.28, .12, .08), lamp, [W * .28, .72, L * .5]);
   add(g, G.box(.22, .08, .06), mat('#ff3030', { e: '#ff2020', ei: 1.4 }), [-W * .3, .7, -L * .5]); add(g, G.box(.22, .08, .06), mat('#ff3030', { e: '#ff2020', ei: 1.4 }), [W * .3, .7, -L * .5]);

@@ -1,6 +1,8 @@
 // Miami waterfront dressing for the expanded lobby: ocean, beach, palms, boardwalk, boats, pastel towers.
 // Collision stays in the lobby walls. Low tier keeps the shoreline and a few palms.
 import * as THREE from '../vendor/three.module.min.js';
+import { pbrMat, waterMat } from './gfx.js';
+import { facadeMat, facadeTile, tiledBox } from './facade.js';
 const S = 1 / 20;
 
 function std(color, o = {}) {
@@ -14,7 +16,9 @@ function palm(x, z, h = 6.4) {
     seg.position.set(Math.sin(i * 0.18) * 0.08, (i + 0.5) * (h / 5), 0);
     seg.rotation.z = 0.06; seg.castShadow = true; g.add(seg);
   }
-  const leafM = new THREE.MeshStandardMaterial({ color: '#2f9a42', roughness: 0.58, side: THREE.DoubleSide });
+  const leafMap = typeof document !== 'undefined' ? new THREE.TextureLoader().load(new URL('../models/nature/palm_card.png', import.meta.url).href) : null;
+  if (leafMap) leafMap.colorSpace = THREE.SRGBColorSpace;
+  const leafM = new THREE.MeshStandardMaterial({ map: leafMap, color: '#d7efc4', roughness: 0.62, alphaTest: 0.32, side: THREE.DoubleSide });
   for (let i = 0; i < 11; i++) {
     const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 2.35), leafM);
     const a = i / 11 * Math.PI * 2;
@@ -29,41 +33,32 @@ function palm(x, z, h = 6.4) {
 }
 function artDeco(x, z, w, d, h, color) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), std(color, { r: 0.42, m: 0.08, env: 1.15 }));
-  body.position.y = h / 2; body.castShadow = true; body.receiveShadow = true; g.add(body);
-  const step = new THREE.Mesh(new THREE.BoxGeometry(w * 0.74, h * 0.14, d * 0.74), std(color, { r: 0.4 }));
-  step.position.y = h + h * 0.07; g.add(step);
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.4, h * 0.1, d * 0.4), std('#fff8ee', { r: 0.32 }));
-  cap.position.y = h + h * 0.18; g.add(cap);
-  const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.2, d + 0.4), std('#fff6ea', { r: 0.36 }));
-  trim.position.y = h * 0.82; g.add(trim);
-  const fin = std('#fffaf2', { r: 0.38 });
+  const podium = new THREE.Mesh(tiledBox(w * 1.04, 3.4, d * 1.04, [5.5, 5.5]), pbrMat('stucco', 2, 1, { color, r: 0.82 }));
+  podium.position.y = 1.7; podium.castShadow = true; podium.receiveShadow = true; g.add(podium);
+  const body = new THREE.Mesh(tiledBox(w, h - 3.2, d, facadeTile('Facade015')), facadeMat('Facade015', { color: '#f7f4ee', r: 0.62 }));
+  body.position.y = 3.2 + (h - 3.2) / 2; body.castShadow = true; body.receiveShadow = true; g.add(body);
+  const roof = new THREE.Mesh(tiledBox(w * 0.98, 0.18, d * 0.98, [3, 3]), pbrMat('pavement', 3, 3, { color: '#6d6860', r: 0.94 }));
+  roof.position.y = h + 0.08; g.add(roof);
+  const parapet = new THREE.Mesh(tiledBox(w * 1.02, 0.7, d * 1.02, [4, 4]), pbrMat('stucco', 2, 1, { color: '#f7f1e6', r: 0.8 }));
+  parapet.position.y = h + 0.42; g.add(parapet);
+  const fin = pbrMat('stucco', 1, 2, { color: '#fffaf2', r: 0.55 });
   for (const sx of [-1, 1]) {
-    const f = new THREE.Mesh(new THREE.BoxGeometry(0.18, h * 0.78, 0.18), fin);
-    f.position.set(sx * w * 0.44, h * 0.42, d / 2 + 0.06); g.add(f);
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.16, h * 0.72, 0.16), fin);
+    f.position.set(sx * w * 0.46, h * 0.48, d / 2 + 0.05); g.add(f);
   }
-  const winM = new THREE.MeshStandardMaterial({ color: '#e7f6ff', emissive: '#ffe7b0', emissiveIntensity: 0.55, roughness: 0.1, metalness: 0.28 });
-  const rows = Math.max(3, Math.round(h / 3.2));
-  for (let row = 0; row < rows; row++) for (let col = 0; col < 4; col++) {
-    const win = new THREE.Mesh(new THREE.BoxGeometry(w * 0.14, 0.85, 0.06), winM);
-    win.position.set((col - 1.5) * w * 0.2, 2.1 + row * ((h - 3.2) / rows), d / 2 + 0.04); g.add(win);
-  }
-  const awning = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, 0.08, 1.2), std('#ff8aa0', { r: 0.5 }));
-  awning.position.set(0, 2.6, d / 2 + 0.55); g.add(awning);
-  const neon = new THREE.Mesh(new THREE.BoxGeometry(w * 0.55, 0.18, 0.08), new THREE.MeshStandardMaterial({ color: '#ffd0e4', emissive: '#ff7ab0', emissiveIntensity: 1.4, roughness: 0.3 }));
-  neon.position.set(0, 3.5, d / 2 + 0.08); g.add(neon);
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, 0.08, 1.2), std('#c45d6e', { r: 0.55 }));
+  awning.position.set(0, 2.7, d / 2 + 0.55); g.add(awning);
   g.position.set(x, 0, z);
   return g;
 }
 function glassTower(x, z, w, d, h) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshPhysicalMaterial({ color: '#d5e6f2', roughness: 0.06, metalness: 0.5, clearcoat: 0.85, clearcoatRoughness: 0.08, envMapIntensity: 1.55 }));
-  body.position.y = h / 2; body.castShadow = true; g.add(body);
-  const band = new THREE.MeshStandardMaterial({ color: '#f4fbff', emissive: '#cfe8ff', emissiveIntensity: 0.4, roughness: 0.12, metalness: 0.35 });
-  for (let y = 2.2; y < h - 1; y += 2.2) {
-    const row = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, 0.62, 0.06), band);
-    row.position.set(0, y, d / 2 + 0.04); g.add(row);
-  }
+  const body = new THREE.Mesh(tiledBox(w, h, d, facadeTile('Facade014')), facadeMat('Facade014', { color: '#eef3f6', r: 0.42, m: 0.28 }));
+  body.position.y = h / 2; body.castShadow = true; body.receiveShadow = true; g.add(body);
+  const roof = new THREE.Mesh(tiledBox(w * 0.96, 0.16, d * 0.96, [3, 3]), pbrMat('pavement', 3, 3, { color: '#5a5854', r: 0.94 }));
+  roof.position.y = h + 0.08; g.add(roof);
+  const parapet = new THREE.Mesh(new THREE.BoxGeometry(w * 1.02, 0.65, d * 1.02), pbrMat('concrete', 2, 1, { color: '#d5dbe0', r: 0.7 }));
+  parapet.position.y = h + 0.38; g.add(parapet);
   g.position.set(x, 0, z);
   return g;
 }
@@ -92,29 +87,26 @@ function umbrella(x, z, color) {
 
 function megaTower(x, z, style, h) {
   const g = new THREE.Group();
-  const glassM = (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.05, metalness: 0.48, clearcoat: 0.9, clearcoatRoughness: 0.06, envMapIntensity: 1.6 });
+  const glassId = style === 'gold' ? 'Facade002' : 'Facade014';
+  const glassM = () => facadeMat(glassId, { color: '#f4f7f8' });
   const add = (geo, mat, y, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.rotation.y = ry; m.castShadow = true; g.add(m); return m; };
   if (style === 'twist') {
-    for (let i = 0; i < 8; i++) add(new THREE.BoxGeometry(11 - i * 0.45, h / 8 + 0.3, 11 - i * 0.45), glassM('#cfe6f6'), (i + 0.5) * h / 8, i * 0.18);
+    for (let i = 0; i < 8; i++) add(tiledBox(11 - i * 0.45, h / 8 + 0.3, 11 - i * 0.45, facadeTile('Facade014')), glassM(), (i + 0.5) * h / 8, i * 0.12);
   } else if (style === 'spire') {
-    add(new THREE.CylinderGeometry(2.2, 7.2, h * 0.78, 12), glassM('#d7ecf8'), h * 0.39);
-    add(new THREE.ConeGeometry(2.1, h * 0.28, 10), glassM('#f4fbff'), h * 0.9);
+    add(new THREE.CylinderGeometry(2.2, 7.2, h * 0.78, 16), glassM(), h * 0.39);
+    add(new THREE.ConeGeometry(2.1, h * 0.28, 12), facadeMat('Facade001'), h * 0.9);
   } else if (style === 'deco') {
-    add(new THREE.BoxGeometry(14, h * 0.62, 12), std('#f6e2c4', { r: 0.38 }), h * 0.31);
-    add(new THREE.BoxGeometry(10, h * 0.22, 9), std('#fff6ea', { r: 0.32 }), h * 0.72);
-    add(new THREE.BoxGeometry(5, h * 0.16, 5), std('#ffe7b0', { e: '#ffd080', ei: 0.35 }), h * 0.9);
+    add(tiledBox(14, h * 0.62, 12, facadeTile('Facade006')), facadeMat('Facade006', { color: '#f7f1e6' }), h * 0.31);
+    add(tiledBox(10, h * 0.22, 9, facadeTile('Facade002')), facadeMat('Facade002'), h * 0.72);
+    add(tiledBox(5, h * 0.16, 5, facadeTile('Facade015')), facadeMat('Facade015'), h * 0.9);
   } else if (style === 'cantilever') {
-    add(new THREE.BoxGeometry(9, h, 9), glassM('#b9d4ea'), h / 2);
-    add(new THREE.BoxGeometry(16, h * 0.14, 7), glassM('#e8f4fc'), h * 0.62);
+    add(tiledBox(9, h, 9, facadeTile('Facade014')), glassM(), h / 2);
+    add(tiledBox(16, h * 0.14, 7, facadeTile('Facade001')), facadeMat('Facade001'), h * 0.62);
   } else {
-    add(new THREE.BoxGeometry(12, h, 10), glassM(style === 'gold' ? '#e6d3a0' : '#9ec4e4'), h / 2);
-    for (let y = 4; y < h - 2; y += 3.4) add(new THREE.BoxGeometry(11.2, 0.18, 10.2), std('#f4fbff', { e: '#cfe8ff', ei: 0.25 }), y);
-    for (let y = 3; y < h - 3; y += 4.2) add(new THREE.BoxGeometry(10.4, 1.1, 10.3), std('#1a2834', { e: '#ffe2a8', ei: 0.35, r: 0.2 }), y);
+    add(tiledBox(12, h, 10, facadeTile(glassId)), glassM(), h / 2);
   }
-  for (let y = 6; y < h - 6; y += 5.2) {
-    const band = new THREE.Mesh(new THREE.BoxGeometry(style === 'spire' ? 6.4 : 10.6, 0.7, style === 'spire' ? 6.4 : 10.4), std('#15202c', { e: '#ffe6b0', ei: 0.42, r: 0.18 }));
-    band.position.y = y; g.add(band);
-  }
+  const podium = new THREE.Mesh(tiledBox(style === 'spire' ? 12 : 14.5, 4.4, style === 'spire' ? 12 : 12.5, [6, 6]), pbrMat('concrete', 2, 1, { color: '#ddd6cc', r: 0.86 }));
+  podium.position.y = 2.2; g.add(podium);
   const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 8, 6), std('#e8eef4', { m: 0.6 }));
   crown.position.y = h + 4; g.add(crown);
   g.position.set(x, 0, z);
@@ -127,14 +119,15 @@ export function dressMiami(map, tier) {
   const low = tier === 'low';
   const M = map.miami;
   const gw = map.w * S, shore = M.shore * S, sand0 = M.sand * S;
-  const sand = new THREE.Mesh(new THREE.PlaneGeometry(gw - 2, Math.max(8, shore - sand0 + 6)), std('#f3ddb0', { r: 0.94 }));
+  const sand = new THREE.Mesh(new THREE.PlaneGeometry(gw - 2, Math.max(8, shore - sand0 + 6)), pbrMat('sand', Math.max(4, (gw - 2) / 4), Math.max(2, (shore - sand0 + 6) / 4), { tile: true, color: '#f0d7a8' }));
   sand.rotation.x = -Math.PI / 2; sand.position.set(gw / 2, 0.03, (sand0 + shore) / 2); sand.receiveShadow = true; group.add(sand);
+  const waterM = waterMat({ deep: '#083044', shallow: '#146878', foam: '#d5e2e6', amp: 1.15 });
   const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(gw + 90, Math.max(18, map.h * S - shore + 50)),
-    new THREE.MeshPhysicalMaterial({ color: '#1496b4', roughness: 0.05, metalness: 0.48, clearcoat: 0.9, clearcoatRoughness: 0.06, emissive: '#0a5060', emissiveIntensity: 0.16 }),
+    new THREE.PlaneGeometry(gw + 90, Math.max(18, map.h * S - shore + 50), 96, 48),
+    waterM,
   );
-  water.rotation.x = -Math.PI / 2; water.position.set(gw / 2, 0.015, shore + (map.h * S - shore) / 2 + 8); group.add(water);
-  const walk = new THREE.Mesh(new THREE.BoxGeometry(gw - 8, 0.16, 4.6), std('#efe0c4', { r: 0.62 }));
+  water.rotation.x = -Math.PI / 2; water.position.set(gw / 2, 0.02, shore + (map.h * S - shore) / 2 + 8); water.receiveShadow = true; group.add(water);
+  const walk = new THREE.Mesh(new THREE.BoxGeometry(gw - 8, 0.16, 4.6), pbrMat('sidewalk', Math.max(2, (gw - 8) / 3), 1.4, { tile: true, color: '#efe4d2' }));
   walk.position.set(gw / 2, 0.1, sand0 - 1.4); walk.receiveShadow = true; group.add(walk);
   const rail = new THREE.Mesh(new THREE.BoxGeometry(gw - 10, 0.08, 0.08), std('#f7f1e4', { r: 0.4, m: 0.2 }));
   rail.position.set(gw / 2, 0.85, sand0 + 0.6); group.add(rail);
@@ -180,8 +173,10 @@ export function dressMiami(map, tier) {
 
   return {
     group,
+    water: waterM,
     tick(t) {
-      water.position.y = 0.015 + Math.sin(t * 0.7) * 0.035;
+      waterM.userData.water.uTime.value = t;
+      water.position.y = 0.02 + Math.sin(t * 0.7) * 0.02;
     },
   };
 }
